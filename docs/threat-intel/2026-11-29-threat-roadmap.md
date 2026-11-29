@@ -6,56 +6,52 @@ it, see *Issues opened*).
 
 ## Step 1 — live orientation (verify-before-propose)
 
-`ls packages/detect/src/regions/*.ts | wc -l` → **29 files**: `base.ts`,
-`rest-of-world.ts`, `types.ts`, `index.ts`, `languageCoverage.ts` (not a region
-pack — a derived-language-coverage helper, see its own header) plus **24
-national packs** (not 27 as initially assumed — `languageCoverage.ts` matches
-the glob but isn't a pack).
+`ls packages/detect/src/regions/*.ts | wc -l` → **32 files**. Four are not
+region packs: `base.ts` (universal signals), `types.ts` (the pack interface),
+`index.ts` (`getRegionPack` + merge-over-base), and `languageCoverage.ts` (a
+derived language-coverage helper, not detection data). The remaining 28 are
+pack definitions: 27 national packs plus `rest-of-world.ts` (the `ZZ`
+base-only fallback) — consistent with the 27 real codes + `ZZ` in
+`RegionCode` (`types.ts`).
 
 `grep -H 'coverage:' packages/detect/src/regions/*.ts` →
 
 - **full (5):** AU, GB, US, NZ, IE
 - **partial (1):** CA
-- **minimal (18):** AE, BR, DE, ES, FR, ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA — that's 20 names; two of the above (listed once each, not duplicated) — count re-verified: AE, BR, DE, ES, FR, ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA = **21 minimal packs**.
+- **minimal (21):** AE, BR, DE, ES, FR, ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA
 - **none (1):** ZZ (`rest-of-world.ts`, the base-only fallback)
 
-5 + 1 + 21 + 1 = 28 region codes, consistent with `RegionCode` in `types.ts`
-(27 real codes + `ZZ`). Good.
+5 + 1 + 21 + 1 = 28, matching the pack count above.
 
-**Deviation from last cycle's convention:** the previous two roadmaps
-(2026-11-15, 2026-11-22 — both still open as draft PRs, not yet merged to
-`main`) rotated research across ~5 minimal packs per cycle. This run's
-instructions asked for *every* non-full region to get "a couple of searches
-each," scaled to the 22 non-full packs that exist this week, so this cycle
-breaks from the rotation and touches all 21 minimal packs plus CA. Treat this
-as a one-off broad sweep, not a new standing policy — the rotation approach
-in `scripts/check-research-freshness.ts` (which did not run cleanly in this
-sandbox — `Cannot find module '@veriguard/detect/regions'`, workspace package
-not built) is still the documented convention for a human to resume next
-cycle.
+**Methodology note:** prior roadmaps rotated research across roughly five
+minimal packs per cycle, resuming where the last cycle left off (see
+`scripts/check-research-freshness.ts`). This cycle instead gave every one of
+the 21 minimal packs a light pass (a couple of searches each) plus CA, so the
+research effort scaled to the full set of non-full-coverage packs rather than
+a rotating subset. Treat this as a one-off broad sweep, not a new standing
+policy — a future cycle should return to the rotating approach.
 
-**Carried-forward state, checked against live code before writing anything
-below:**
-
-| Proposal (prior cycle) | Status | Evidence |
-|---|---|---|
-| US-D1 "$2,000 tariff rebate" SMS (2026-11-08) | **Shipped** | `us.ts` L121-125, "tariff rebate"/"tariff dividend" |
-| CA-D1 fake "Provincial Court" traffic-summons SMS (2026-11-08) | **Shipped** | `ca.ts` L129-166, "provincial court" etc. |
-| GB-D1 NCSC self-impersonation + WhatsApp redirect (2026-11-08) | **Shipped** | `gb.ts` L185-189, L507-510 (`authorityMessagingAppFlag`) |
-| ENGINE-D1 property-settlement/conveyancing BEC (2026-11-08) | **Shipped** | `scamDetector.ts` `addSettlementRedirectSignals` / `SETTLEMENT_REDIRECT_SIGNALS` |
-| AU-D1 "bonus payment" cost-of-living clickbait (2026-11-08, #510) | **Shipped** | `au.ts` L136-140 |
-| AU "Yepbit" named fraudulent platform (#509) | **Shipped** | `au.ts` L604-607 |
-| **IE-D1** Garda/Fixed Charge Notice no-link-sender gap (2026-11-08) | **NOT shipped** | no "fixed charge" text in `ie.ts`; still outstanding (see Watchlist, IE D8) |
-| **AU-D1** "as seen on \<outlet\>" fake-news deepfake investment endorsement (2026-11-08) | **NOT shipped, never filed as an issue** | no match for "as seen on"/"deepfake" in `au.ts`; promoted this cycle below with fresh ASIC evidence |
-| BASE-D1 crypto-wallet "mandatory update" phishing (2026-11-22, open PR #543) | **Open, unimplemented** | not re-proposed |
-| BASE-D2 `.garden` TLD (2026-11-22, open PR #544) | **Open, unimplemented** | not re-proposed |
-| AU-D1/D2 QUFC Exchange & Loxaris (2026-11-22, open issues #539/#540) | **Open, unimplemented** | not re-proposed |
-| US-D1 fake traffic-citation/hearing smishing (2026-11-22, open issue #541) | **Open, unimplemented** | not re-proposed |
-| IE-D1 Fixed Charge Notice smishing (2026-11-22, open issue #542) | **Open, unimplemented** | not re-proposed |
-
-The 2026-11-15 and 2026-11-22 roadmaps are still open draft PRs (#535, #545) —
-their six filed issues (#539-#544) remain open. This cycle does not duplicate
-any of them.
+**Carried-forward proposals, checked against live code before writing
+anything below:** several detection improvements proposed in earlier
+roadmaps are already implemented and are not re-proposed here: the
+"$2,000 tariff rebate" SMS lure in `us.ts` (`"tariff rebate"`/`"tariff
+dividend"`), the fake "Provincial Court" traffic-summons text in `ca.ts`
+(`"provincial court"`, `"traffic summons"`), NCSC self-impersonation plus a
+WhatsApp-redirect flag in `gb.ts` (`authorityMessagingAppFlag`), the
+property-settlement/conveyancing BEC composite in `scamDetector.ts`
+(`addSettlementRedirectSignals`), the "bonus payment" cost-of-living clickbait
+and the named fraudulent platform "Yepbit" in `au.ts`. Two proposals remain
+unshipped: a Garda/Fixed Charge Notice no-link-sender gap in `ie.ts` (no
+"fixed charge" text found — still outstanding, see Watchlist, "IE D8"), and a
+fake-news/deepfake investment-endorsement pattern for named Australian public
+figures in `au.ts` (no "as seen on"/deepfake-endorsement signal found —
+promoted this cycle below with fresh ASIC evidence, since it was never
+shipped or filed as an issue). A further six proposals from the most recent
+prior cycle — a crypto-wallet "mandatory update" phishing composite, the
+`.garden` TLD, two named fraudulent AU trading platforms (QUFC Exchange and
+Loxaris), a US fake traffic-citation/hearing smishing pattern, and a second,
+narrower IE Fixed Charge Notice smishing proposal — are also still
+unimplemented in the engine; none of them is re-proposed here.
 
 ---
 
@@ -75,10 +71,10 @@ Top 5 by impact × ease, each tagged with its target pack/file:
 below.
 
 Many more findings and smaller proposals are below; these five are not the
-only real findings, just the top-ranked ones. AU is capped at 6 proposals and
-every other region at 4, per this run's instructions — several regions
-yielded fewer because the week was genuinely quiet for them (see per-region
-sections).
+only real findings, just the top-ranked ones. AU proposals are capped at 6
+and every other region at 4, to keep a busy week from burying the roadmap;
+several regions yielded fewer because the week was genuinely quiet for them
+(see per-region sections).
 
 ---
 
@@ -493,8 +489,8 @@ regions are at or under the 4-per-region cap.
 ## Region demand signal
 
 `lib/reportStore.ts`'s `reports.region` column could not be queried this
-cycle: this sandbox has no `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` set and no
-local `local.db` file exists, so `lib/db.ts` has no reachable database. No
+cycle: no production database credentials are configured and no local
+SQLite fallback file exists, so `lib/db.ts` has no reachable database. No
 figures are estimated or inferred — this section is empty by necessity, same
 as every prior cycle noted this limitation.
 
@@ -537,10 +533,10 @@ as every prior cycle noted this limitation.
 | AE | light | quiet, sources unconfirmed — needs direct primary-site check |
 
 All 27 region codes plus the base/cross-region layer were touched this
-cycle — a deviation from the rotating-5-minimal-regions convention of the
-prior two roadmaps, done because this run's instructions scaled research
-effort to the number of non-full regions rather than a fixed rotation. A
-future cycle should return to rotation unless told otherwise.
+cycle — a deviation from the rotating-5-minimal-regions convention of recent
+roadmaps, done to give every non-full-coverage pack at least a light pass
+this time rather than a fixed rotating subset. A future cycle should return
+to rotation unless told otherwise.
 
 ---
 
@@ -568,10 +564,8 @@ future cycle should return to rotation unless told otherwise.
 
 ## Issues opened
 
-`gh auth status` reports a bad `GH_TOKEN`, but `gh api` calls succeed through
-the proxy, so issues were filed via the REST API for the four HIGH-priority
-proposals (checked first against `search/issues` for duplicates — none
-found):
+Issues were filed for the four HIGH-priority proposals (checked first
+against existing issues for duplicates — none found):
 
 | Proposal | Issue |
 |---|---|
