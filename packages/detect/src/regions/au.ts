@@ -604,7 +604,18 @@ export const AU: RegionDefinition = {
   // ASIC's Investor Alert List has repeatedly, by name, warned on Yepbit
   // through Sep-Oct 2026 (#509). AU previously set no entries of its own here,
   // inheriting only base's four generic names.
-  fakeInvestmentPlatforms: ["yepbit"],
+  //
+  // November 2026, both from ASIC's own warnings (2026-11-22 sweep):
+  //  - QUFC Exchange (#539): on ASIC's investment scam alerts page, posing as
+  //    Macquarie Group with its executives' names, images and AI-generated
+  //    video; 20+ copycat sites taken down and more still appearing. Matched by
+  //    full name, spaced or glued as in a domain, never the bare "qufc": some
+  //    university football clubs abbreviate themselves that way, and a +50
+  //    platform hit on a training-day text would be a false scam verdict.
+  //  - Loxaris (#540): ASIC Investor Alert List 18 Nov 2026, passed to
+  //    IOSCO's I-SCAN network 19 Nov 2026. Substring match also covers its
+  //    loxaris.net domain.
+  fakeInvestmentPlatforms: ["yepbit", "qufc exchange", "qufcexchange", "loxaris"],
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only, matching every other pack.

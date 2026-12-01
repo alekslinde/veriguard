@@ -335,6 +335,21 @@ const SUSPICIOUS_TLDS = [
   // (Malwarebytes, Oct 2026). Rests on a single named campaign, not an
   // independent base-rate study. See docs/threat-intel (2026-10-18 sweep).
   ".info", ".works",
+  // Interisle Phishing Landscape 2026 (May 2025 - April 2026) ranks .GARDEN
+  // 4th by abuse score, directly behind .xin, .win and .icu, all listed above
+  // on the same methodology (2026-11-22 sweep, #544).
+  ".garden",
+  // Interisle Cybercrime Supply Chain 2026 (20 Oct 2026, 30M+ attacks; via
+  // Domain Name Wire): of the TLDs not already listed, .QPON and .HELP carry
+  // the highest per-capita Cybercrime Scores, put down to cheap bulk
+  // registration (2026-11-29 sweep, #550). .help has some legitimate
+  // support-site use, so like .shop/.store it relies on compound scoring: the
+  // TLD alone reaches "suspicious", never a scam verdict.
+  //
+  // "garden" and "help" are also ordinary words, so bareHost.ts lists both in
+  // AMBIGUOUS_BARE_TLDS: as schemeless tokens in prose they need a path or
+  // www. before they count as a link.
+  ".qpon", ".help",
 ];
 
 // Public IPFS gateways — decentralised hosting used for takedown-resistant
