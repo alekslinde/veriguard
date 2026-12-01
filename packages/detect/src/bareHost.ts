@@ -70,11 +70,18 @@ const BARE_HOST_TLDS = new Set([
 //              cannot catch it without also letting shouty scam hosts through.
 //              Health-emergency messages are exactly the context where a false
 //              scam verdict does most harm.
+//   help       a plea that ends a message, where the end-of-input guard
+//              cannot catch it: "Can someone please.help", "any tips.help".
+//              Asking for help is how innocent messages to this app begin.
+//   garden     everyday household vocabulary: "out in the back.garden",
+//              "dropped it at the community.garden".
+//
+// qpon, listed beside .help, needs no entry: it is not a word.
 //
 // Both bond and xin are 100% maliciously registered per Interisle 2025, so the
 // TLD itself is genuinely high-risk — this guard is about the BARE-TOKEN form
 // in prose, not about the TLD's reputation. See docs/threat-intel/sources.yml.
-const AMBIGUOUS_BARE_TLDS = new Set(["zip", "mov", "bond", "xin", "icu"]);
+const AMBIGUOUS_BARE_TLDS = new Set(["zip", "mov", "bond", "xin", "icu", "help", "garden"]);
 
 // English function words that turn up on the LEFT of a word-like TLD in
 // ordinary prose — "tune in.live for the announcement", "order it in store
