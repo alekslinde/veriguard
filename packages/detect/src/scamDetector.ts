@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseEmailHeaders, analyseEmailIdentities, domainOf } from "./emailHeaders";
-import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount } from "./urlSanitizer";
+import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount, stripTrailingPunctuation } from "./urlSanitizer";
 import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
 import { stem } from "./stemGuess";
@@ -1450,7 +1450,7 @@ function pointsOnlyAtNamedBrand(
   const emailDomains = [...rest.matchAll(/(?<!\S)\S+@(\S+)/g)].map((m) => m[1]);
 
   return [...urls, ...extractBareHosts(text, pack.suspiciousTlds), ...emailDomains].every((raw) => {
-    const token = raw.trim().replace(/[.,;:!?)]+$/, "");
+    const token = stripTrailingPunctuation(raw.trim());
     let link: URL;
     try {
       link = new URL(/^https?:\/\//i.test(token) ? token : `https://${token}`);
