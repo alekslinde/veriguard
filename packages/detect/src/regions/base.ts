@@ -147,6 +147,26 @@ const REQUEST_WORDS = [
   // say "pick up" or "collect from the branch", never the imperative form.
   "courier will collect", "send a courier", "collect your card",
   "hand over your card", "withdraw cash and",
+  // The gold variant of the same script (2026-11-15 sweep, #552): the victim is
+  // told their savings are at risk, to convert them to gold, then to hand the
+  // gold to a "courier" or "officer" for "safekeeping". FBI IC3 PSA I-012924:
+  // scammers instruct victims to "buy gold, silver, or other precious metals to
+  // protect their funds" and send couriers to collect it; "The US Government
+  // and legitimate businesses will never request you purchase gold or other
+  // precious metals." IC3 reported $311.8M in US losses in 2025
+  // (ConsumerAffairs, 11 Nov 2026); Nova Scotia RCMP warned 5 Oct 2026.
+  //
+  // Anchored on the safekeeping pretext and the handoff, never bare "gold":
+  // bullion dealers do offer vault storage, so "store your gold for
+  // safekeeping" scores +15 here, below "suspicious" on its own. "buy gold to
+  // protect" is left out for the same reason: it is ordinary gold-dealer
+  // marketing. One handoff family only ("gold to the courier"), so "hand the
+  // gold to the courier" is one hit, not two.
+  "gold for safekeeping", "gold bars for safekeeping",
+  "convert your savings to gold", "convert your savings into gold",
+  "convert your money to gold", "convert your money into gold",
+  "gold to the courier", "gold to our courier",
+  "gold to the officer", "gold to our officer",
   // ClickFix fake-CAPTCHA social engineering (D3 / #74 / ACSC advisory May 2026).
   // Compromised sites display a fake Cloudflare overlay telling users to press
   // Win+R, paste a PowerShell command and run it. No legitimate site asks this;

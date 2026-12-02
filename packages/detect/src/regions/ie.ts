@@ -181,6 +181,12 @@ const NO_LINK_SENDERS = [
   // The NTMA sells State Savings through An Post and by post; it does not send
   // unsolicited SMS links (#271).
   "ntma", "state savings",
+  // Gardaí send all correspondence, Fixed Charge Notices included, by post and
+  // never put a link in a text (2026-11-15 sweep, #553). Already authority
+  // mentions, so a Garda-branded text with a link scored 40 where the same
+  // text naming Revenue scored 55. A link to garda.ie stays exempt: it is in
+  // LEGIT_DOMAINS, and the official-link exemption runs first.
+  "garda", "gardai", "an garda siochana", "garda siochana",
 ];
 
 // Interpol/Europol plus the shared Chinese-authority terms (see base.ts).
@@ -394,7 +400,7 @@ export const IE: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "Revenue, the Department of Social Protection, An Post and the NTMA (State Savings) all state they never send texts with links asking for personal or payment details — a message from one of these with a clickable link is a scam. Log in at revenue.ie, gov.ie or statesavings.ie directly instead.",
+    "Revenue, the Department of Social Protection, An Post, the NTMA (State Savings) and An Garda Síochána all state they never send texts with links asking for personal or payment details — a message from one of these with a clickable link is a scam. Gardaí send Fixed Charge Notices by post only. Log in at revenue.ie, gov.ie or statesavings.ie directly instead, and contact your local Garda station about anything Garda-related.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
