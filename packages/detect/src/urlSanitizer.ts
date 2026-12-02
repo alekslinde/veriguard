@@ -430,7 +430,7 @@ const EMAIL_IN_TEXT =
 // index scan instead of a regex — CodeQL flags `/[.,;:!?)]+$/` as polynomial
 // on attacker-controlled length, since the trailing `+` can retry from many
 // starting offsets on a long run of punctuation.
-function stripTrailingPunctuation(url: string): string {
+export function stripTrailingPunctuation(url: string): string {
   const PUNCT = new Set([".", ",", ";", ":", "!", "?", ")"]);
   let end = url.length;
   while (end > 0 && PUNCT.has(url[end - 1])) end--;

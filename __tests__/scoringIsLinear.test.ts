@@ -72,6 +72,17 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "--" + " ".repeat(n) + "forwarded message" + " ".repeat(n),
   },
   {
+    // A brand's own-site link with a long run of "!" inside its path. The SMS
+    // own-site check trimmed each link's trailing punctuation with
+    // `/[.,;:!?)]+$/`, which retries from every "!" of a run that does not end
+    // the link. CodeQL flagged it as `js/polynomial-redos`. Through checkSms a
+    // run of 2,000 took 3.5ms, 8,000 took 34ms and 32,000 took 530ms. The trim
+    // is an index scan now. The run is twice `n` so that it, and not the rest
+    // of the message, sets the cost.
+    label: "own-site link with a long run of punctuation inside it",
+    build: (n) => "Amazon: your order has shipped. Track it at https://www.amazon.com.au/" + "!".repeat(2 * n) + "x",
+  },
+  {
     // Many scaffold-shaped lines rather than one long one, so the per-line loop
     // and its cap are exercised too.
     label: "many near-miss scaffold lines",
