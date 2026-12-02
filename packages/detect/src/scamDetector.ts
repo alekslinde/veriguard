@@ -1689,6 +1689,81 @@ function addSplicedWordingSignals(
   }
 }
 
+/**
+ * The host that a brand-entry match in `lower` sits in, or null when the text
+ * around the match is not a host.
+ *
+ * Reads outwards from the match over host characters, no further than a DNS
+ * name can run (253). Null, so the caller keeps its squat reading, when the
+ * run is longer than that or when its neighbours say it is not a site:
+ *
+ *   · Before it, only a scheme's "://", whitespace, "@", or an opening bracket
+ *     or quote. A bare "/" makes the run a path ("secure-pay.net/nbnco.com.au")
+ *     and "=" a query value ("?u=nbnco.com.au").
+ *   · After it, only whitespace, a path, port, query or fragment delimiter, a
+ *     closing bracket or quote, or sentence punctuation. "@" makes the run a
+ *     userinfo prefix or an email's local part ("nbnco.com.au@gmail.com"), and
+ *     "%" or a non-ASCII letter means the real host carries on past what was
+ *     read ("nbnco.com.au%2esecure-pay.net").
+ *
+ * Dots and hyphens at either end are dropped: a trailing dot ends a sentence,
+ * or is the DNS root.
+ */
+function hostAround(lower: string, start: number, end: number): string | null {
+  const hostChar = /[a-z0-9.-]/;
+  let from = start;
+  while (from > 0 && hostChar.test(lower[from - 1])) {
+    if (end - --from > 253) return null;
+  }
+  let to = end;
+  while (to < lower.length && hostChar.test(lower[to])) {
+    if (++to - from > 253) return null;
+  }
+
+  const opens =
+    from === 0 || /[\s([<"'@]/.test(lower[from - 1]) || lower.slice(Math.max(0, from - 3), from) === "://";
+  const closes = to === lower.length || /[\s/:?#)\]>"',;!]/.test(lower[to]);
+  if (!opens || !closes) return null;
+
+  const host = lower.slice(from, to).replace(/^[.-]+|[.-]+$/g, "");
+  return /^[a-z0-9.-]+$/.test(host) ? host : null;
+}
+
+/**
+ * Does every place a brand entry sits glued into a host fall on a listed
+ * brand's own site?
+ *
+ * The brand-in-hostname rule judges each entry alone, so a short entry inside
+ * a longer one's label read that brand's real site as a squat of the short
+ * one: "nbn" inside nbnco.com.au, "esb" inside esbnetworks.ie, "dunnes" inside
+ * dunnesstores.com. "NBN Co: your new service is ready. Details at
+ * www.nbnco.com.au/connect" scored 20/suspicious on that alone, and 35 with
+ * the link written out; the two IE pairs scored the same.
+ *
+ * A listed brand's own site is a host whose registrable label IS an entry,
+ * spaces removed ("nbn co" owns nbnco), on one of the region's brandSuffixes.
+ * The Public Suffix List decides what the registrable label is, so
+ * nbnco.com.au.evil.tk belongs to "evil" and nbnco-support.top to
+ * "nbnco-support". Every occurrence must qualify, so a real host does not
+ * excuse a squat elsewhere in the same message — which the ownDomain guard,
+ * testing the whole message at once, cannot promise.
+ */
+function gluedOnlyOnListedBrandSites(
+  lower: string,
+  glued: RegExp,
+  brandLabels: ReadonlySet<string>,
+  brandSuffixes: readonly string[],
+): boolean {
+  for (const match of lower.matchAll(new RegExp(glued.source, "gi"))) {
+    const start = match.index ?? 0;
+    const host = hostAround(lower, start, start + match[0].length);
+    if (!host || !brandLabels.has(registrableLabel(host)) || !brandSuffixes.includes(publicSuffix(host))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function checkSms(
   text: string,
   blocklist?: HostLookup,
@@ -2462,6 +2537,11 @@ export function checkSms(
   // writes their own name that way. A brand in prose ("Your Amazon order has
   // shipped") is what a genuine message DOES contain, so only that half is
   // deferred. Without this split "Verify at amazonsupport.tk now" scored 0.
+  //
+  // Entries as the registrable label each would own: "nbn co" is nbnco.
+  const brandLabels: ReadonlySet<string> = new Set(
+    [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].map((b) => b.toLowerCase().replace(/\s+/g, "")),
+  );
   const brandInHostname = [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].some((b) => {
     const brand = b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // The brand appears inside a hostname label.
@@ -2493,7 +2573,14 @@ export function checkSms(
       `(?:^|[\\s/@.])${brand}\\.[a-z]{2,}(?:\\.[a-z]{2,})?(?![a-z0-9-]|\\.[a-z0-9-])`,
       "i",
     );
-    return glued.test(lower) && !ownDomain.test(lower);
+    // …nor only ever inside another listed brand's own site. Judged alone, a
+    // short entry reads a longer one's real domain as a squat of itself — "nbn"
+    // in nbnco.com.au. See gluedOnlyOnListedBrandSites.
+    return (
+      glued.test(lower) &&
+      !ownDomain.test(lower) &&
+      !gluedOnlyOnListedBrandSites(lower, glued, brandLabels, PACK.brandSuffixes)
+    );
   });
   if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => containsLoose(lower, b))) {
     // Deferred for the same reason as the agency mention above: naming a brand

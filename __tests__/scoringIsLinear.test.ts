@@ -88,6 +88,18 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     label: "many near-miss scaffold lines",
     build: (n) => Array.from({ length: Math.floor(n / 10) }, () => "Note: x").join("\n"),
   },
+  {
+    // A listed brand's real site with a short brand entry glued into every
+    // label of a long subdomain chain: "nbn0.nbn1.….nbnco.com.au". The
+    // brand-in-hostname rule reads outwards from each "nbn" to find the host it
+    // sits in, so an unbounded read covered the whole chain once per label —
+    // 6.4s at 63 KB through checkSms. The read stops where a DNS name must.
+    label: "brand entry glued into every label of a long host",
+    build: (n) =>
+      "NBN Co: details at " +
+      Array.from({ length: Math.ceil(n / 6) }, (_, i) => `nbn${i % 100}`).join(".") +
+      ".nbnco.com.au",
+  },
 ];
 
 /** Median of three runs, so one scheduling hiccup does not decide the result. */
