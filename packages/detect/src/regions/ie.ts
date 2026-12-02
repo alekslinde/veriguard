@@ -31,6 +31,14 @@ const URGENCY_TOLL = [
   // vehicle's road-legal status, and both are genuinely enforceable.
   "motor tax is due", "your motor tax",
   "nct expired", "nct is due", "vehicle is untaxed",
+  // Fake "unpaid Fixed Charge Notice" texts posing as An Garda Síochána, which
+  // sends genuine FCNs by post only (Cork City Council 27 Mar 2026, Cork Safety
+  // Alerts, Donegal Daily, Irish Examiner; 2026-11-22 sweep, #542). Only the
+  // payment-chasing forms: the bare term is ordinary in news ("Gardaí issued
+  // 1,200 fixed charge notices"), and alongside the Garda mention one urgency
+  // hit is enough to make a forwarded news item suspicious. "fcn" is a short
+  // token, so mentions() matches it on word boundaries only.
+  "unpaid fixed charge notice", "outstanding fixed charge notice", "fcn",
 ];
 
 // An Post / Fastway parcel-redelivery lures. An Post explicitly warns that it

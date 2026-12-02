@@ -30,6 +30,24 @@ const URGENCY_TOLL = [
   // escalation, and the same threat shape: your vehicle's legal status.
   "vehicle registration will be suspended", "registration suspension",
   "dmv record",
+  // Fake traffic-ticket and traffic-hearing texts posing as state courts and
+  // DMVs (FTC consumer alert, 14 Apr 2026; 2026-11-22 sweep, #541): an image
+  // styled as an "official notice of a traffic hearing" with a fake case
+  // number, offering "go to the hearing, or pay the fine now" by QR code.
+  //
+  // The FTC does not say courts never text, and many do send genuine hearing
+  // and citation reminders, often with a link that already scores 15. So the
+  // sweep's bare "traffic hearing" and "traffic citation", and "pay your
+  // traffic fine", are left out: any one of them tipped a genuine reminder to
+  // suspicious. What is listed is the unpaid-ticket chase, the notice the FTC
+  // names, and the licence threat as the 2025 "outstanding traffic ticket"
+  // wave worded it: "Suspend driving privileges for 30 days", in the text the
+  // Alabama Department of Revenue reproduced in its scam alert of 6 Jun 2025.
+  "unpaid traffic ticket", "outstanding traffic ticket",
+  "unpaid traffic citation", "unpaid traffic violation",
+  "notice of traffic hearing",
+  "suspend driving privileges", "suspend your driving privileges",
+  "driving privileges will be suspended",
 ];
 
 // USPS / UPS / FedEx redelivery lures. "Shipping address is incomplete" is the
