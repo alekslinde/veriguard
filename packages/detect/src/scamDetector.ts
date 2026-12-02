@@ -1575,7 +1575,13 @@ function hostAround(lower: string, start: number, end: number): string | null {
   const closes = to === lower.length || /[\s/:?#)\]>"',;!]/.test(lower[to]);
   if (!opens || !closes) return null;
 
-  const host = lower.slice(from, to).replace(/^[.-]+|[.-]+$/g, "");
+  // Trimmed by index: CodeQL flags `/[.-]+$/` as polynomial. The 253 cap keeps
+  // the run short here, but nothing in the pattern says so.
+  let first = from;
+  let last = to;
+  while (first < last && (lower[first] === "." || lower[first] === "-")) first++;
+  while (last > first && (lower[last - 1] === "." || lower[last - 1] === "-")) last--;
+  const host = lower.slice(first, last);
   return /^[a-z0-9.-]+$/.test(host) ? host : null;
 }
 
