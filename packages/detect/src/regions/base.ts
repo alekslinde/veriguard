@@ -310,6 +310,31 @@ export const SCAM_COACHING_PHRASES = [
   "do not discuss this case", "don't discuss this case",
 ];
 
+// The workplace form of the same coaching (2026-11-29 sweep, #549): fake-CEO
+// payment fraud, where a cloned executive and a fake "lawyer" tell an employee
+// to wire money and keep it from colleagues. A US indictment reported in
+// November 2026 charged three people over more than $129M wired this way; one
+// of them kept a handwritten "Lawyer Call" script with lines meant to keep
+// victims from discussing the calls with their colleagues (Help Net Security,
+// 9 Nov 2026). Scored by the same rule as SCAM_COACHING_PHRASES, once per
+// message, with its own flag wording: telling someone to hide a transfer from
+// their colleagues is not hiding it from their bank.
+//
+// Every entry pairs the secrecy with the transfer itself. Not listed, though
+// the sweep proposed them: "keep this transaction confidential" (ordinary in
+// genuine M&A mail, where deals really are confidential), "outside counsel
+// will be in touch" (ordinary legal correspondence, and not a secrecy
+// instruction at all), and "do not discuss this with your colleagues" (HR
+// salary and disciplinary letters say it). "This payment" is left out too:
+// bonus letters ask staff not to discuss a payment.
+export const TRANSFER_SECRECY_PHRASES = [
+  "do not discuss this transfer", "don't discuss this transfer",
+  "do not discuss this wire", "don't discuss this wire",
+  "do not mention this transfer", "don't mention this transfer",
+  "keep this transfer confidential", "keep this wire confidential",
+  "keep this transfer between us", "keep this wire between us",
+];
+
 const SCAM_DOMAINS = [
   "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "short.io",
   "rb.gy", "cutt.ly", "is.gd", "v.gd", "tiny.cc", "shorte.st",

@@ -519,6 +519,16 @@ const BRAND_MENTIONS = [
   // already match those phrases, and listing both puts one brand in both halves
   // of the BrandSet for no gain.
   "medibank", "bupa",
+  // EasyPark parking-payment smishing (2026-11-29 sweep, #548). CommBank's
+  // scam alerts (Nov 2026) describe texts about a parking payment or account
+  // problem linking to a fake EasyPark site that harvests card details and can
+  // chain into a cloned NetBank logon. Genuine messages sign off "EasyPark ANZ"
+  // and never ask for codes, PINs or transfers. Distinctive enough for a
+  // substring entry, which is what catches it glued into a lookalike domain
+  // ("easypark-au-billing.com"); the real easypark.com.au is excluded by the
+  // own-domain guard. In prose it is deferred like every brand here: a
+  // genuine "EasyPark ANZ: your parking ends in 10 minutes" stays safe.
+  "easypark",
 ];
 
 // "agl" would fire on "bagel", "eagle" and "flagship" as a bare substring.
