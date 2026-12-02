@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseEmailHeaders, analyseEmailIdentities, domainOf } from "./emailHeaders";
-import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount } from "./urlSanitizer";
+import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount, stripTrailingPunctuation } from "./urlSanitizer";
 import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
 import { stem } from "./stemGuess";
@@ -707,6 +707,31 @@ const GLOBAL_BRANDS: ReadonlySet<string> = new Set(BASE_SIGNALS.typosquatBrands)
 // URL checker
 // ────────────────────────────────────────────────────────────────────────────
 
+/**
+ * A link as found in a message, made ready for `new URL()`: trimmed of the
+ * punctuation it picked up from the prose around it, and given a scheme if it
+ * has none.
+ *
+ * The trim happens here, where links are parsed, rather than at each regex
+ * that extracts one, so every caller gets it. Left on, the punctuation parses
+ * into the hostname. The "," of "…amazon.com.au, thanks" made the host
+ * "www.amazon.com.au,", which Amazon does not own, so the brand read as
+ * squatting it and a genuine link scored 45 as a lookalike. It hid evidence
+ * too: "amazon-support.tk)" has no ".tk" top-level domain to score. See
+ * stripTrailingPunctuation, which keeps a balanced ")".
+ *
+ * A link that is nothing but punctuation, after its scheme or without one, is
+ * kept whole. "https://..." is a link someone elided, not "https://" and a
+ * full stop, and trimmed to nothing it would fail to parse, which checkUrl
+ * scores as a malformed link.
+ */
+function parseableLink(raw: string): string {
+  const written = raw.trim();
+  const trimmed = stripTrailingPunctuation(written);
+  const link = trimmed === "" || trimmed.endsWith("://") ? written : trimmed;
+  return link.startsWith("http") ? link : `https://${link}`;
+}
+
 export function checkUrl(
   raw: string,
   blocklist?: HostLookup,
@@ -738,7 +763,7 @@ export function checkUrl(
   const sig = new Signals();
   let urlObj: URL | null = null;
 
-  const input = raw.trim().startsWith("http") ? raw.trim() : `https://${raw.trim()}`;
+  const input = parseableLink(raw);
 
   try {
     urlObj = new URL(input);
@@ -1235,7 +1260,9 @@ function allLinksOnLegitDomains(
   return urls.every((u) => {
     let link: URL;
     try {
-      link = new URL(u.trim().startsWith("http") ? u.trim() : `https://${u.trim()}`);
+      // Read as checkUrl reads it, or "(https://my.gov.au)" fails the allowlist
+      // on the host "my.gov.au)".
+      link = new URL(parseableLink(u));
     } catch {
       return false;
     }
@@ -3315,7 +3342,7 @@ export async function analyzeContent(content: string, blocklist?: HostLookup, re
   // Distinct URLs found anywhere in the input (trailing punctuation trimmed),
   // plus schemeless hostnames — scam SMS routinely drops the scheme, and those
   // previously produced no URL card at all. See extractBareHosts.
-  const schemed = (text.match(URL_GLOBAL) || []).map((u) => u.replace(/[.,;:!?)]+$/, ""));
+  const schemed = (text.match(URL_GLOBAL) || []).map((u) => stripTrailingPunctuation(u));
   const bare = extractBareHosts(text, resolveRegionPack(region).suspiciousTlds);
   const urls = Array.from(new Set([...schemed, ...bare])).slice(0, 3);
 
