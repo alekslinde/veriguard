@@ -81,6 +81,7 @@ export const VN: RegionDefinition = {
   // deliberately absent — it is open to any registrant, the same reasoning as
   // `.co.uk` in GB.
   trustedHostSuffixes: [".gov.vn"],
+  governmentHostSuffixes: [".gov.vn"],
   brandSuffixes: ["vn", "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

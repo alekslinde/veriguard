@@ -74,6 +74,7 @@ export const TH: RegionDefinition = {
   // deliberately absent — it is open to any registrant with a light
   // documentation check, not an eligibility bar.
   trustedHostSuffixes: [".go.th"],
+  governmentHostSuffixes: [".go.th"],
   brandSuffixes: ["th", "co.th", "or.th", "net.th", "in.th", "ac.th", "go.th", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

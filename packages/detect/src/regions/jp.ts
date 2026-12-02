@@ -123,6 +123,11 @@ export const JP: RegionDefinition = {
   // than an eligibility one — the same distinction that keeps `.com.sg` out of
   // SG's trusted list. A scammer who incorporates a company clears it.
   trustedHostSuffixes: [".go.jp", ".ac.jp", ".lg.jp", ".or.jp"],
+  // National and local government only. `.ac.jp` and `.or.jp` are vetted but
+  // admit schools and non-profits, so neither is an agency's official channel.
+  // NHK and the Japan Legal Support Center sit on `.or.jp`, so a genuine link to
+  // either still draws the authority flag here.
+  governmentHostSuffixes: [".go.jp", ".lg.jp"],
   brandSuffixes: ["co.jp", "jp", "ne.jp", "or.jp", "go.jp", "ac.jp", "lg.jp", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

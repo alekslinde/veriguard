@@ -71,6 +71,7 @@ export const SE: RegionDefinition = {
   // agencies each publish under their own `.se` domain rather than a shared
   // gated second-level namespace, and `.se` itself is open to anyone via IIS.
   trustedHostSuffixes: [],
+  governmentHostSuffixes: [],
   brandSuffixes: ["se", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

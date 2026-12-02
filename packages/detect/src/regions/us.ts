@@ -499,6 +499,12 @@ export const US: RegionDefinition = {
   // on `.com` are handled by the registrable-label rule in checkUrl and by
   // legitDomains, not by a blanket suffix exemption.
   trustedHostSuffixes: [".gov", ".mil"],
+  // Both are government-only, and they hold far more than LEGIT_DOMAINS can
+  // list: `.gov` is open to state, county, city and tribal governments as well
+  // as federal ones. While LEGIT_DOMAINS was the only source of official
+  // links, a genuine California DMV text linking dmv.ca.gov scored
+  // 40/suspicious, the same as a lookalike.
+  governmentHostSuffixes: [".gov", ".mil"],
   // The US has no second-level convention for commerce — brands are on the
   // gTLDs directly. `.gov` and `.mil` are single-label suffixes.
   //

@@ -82,6 +82,7 @@ export const PH: RegionDefinition = {
   // deliberately absent — it is open to any registrant with a light
   // documentation check, not an eligibility bar.
   trustedHostSuffixes: [".gov.ph"],
+  governmentHostSuffixes: [".gov.ph"],
   brandSuffixes: ["ph", "com.ph", "net.ph", "org.ph", "gov.ph", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

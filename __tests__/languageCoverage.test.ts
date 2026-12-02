@@ -191,6 +191,7 @@ describe("what counts as prose", () => {
       "cryptoExchanges",
       "fakeInvestmentPlatforms",
       "foreignAuthorityMentions",
+      "governmentHostSuffixes",
       "languages",
       "legitDomains",
       "noLinkSenders",
@@ -219,6 +220,7 @@ describe("what counts as prose", () => {
       "officialSenderNames",
       "legitDomains",
       "trustedHostSuffixes",
+      "governmentHostSuffixes",
       "noLinkSenders",
     ];
     for (const field of excluded) {
