@@ -79,6 +79,7 @@ export const AE: RegionDefinition = {
   // only a UAE trade licence or Emirates ID, not a government eligibility
   // bar, so it is deliberately absent from trustedHostSuffixes.
   trustedHostSuffixes: [".gov.ae"],
+  governmentHostSuffixes: [".gov.ae"],
   brandSuffixes: ["ae", "co.ae", "net.ae", "org.ae", "gov.ae", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

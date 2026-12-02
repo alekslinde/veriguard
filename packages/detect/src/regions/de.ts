@@ -111,6 +111,7 @@ export const DE: RegionDefinition = {
   // eligibility bar at all, which is precisely the namespace a scammer buys.
   // Same reasoning as `.co.uk` in GB and `.com.sg` in SG.
   trustedHostSuffixes: [".bund.de"],
+  governmentHostSuffixes: [".bund.de"],
   // Registrable namespaces this region's brands legitimately register on.
   //
   // `.de` is FLAT: DENIC operates no second-level hierarchy at all, so `.de` is

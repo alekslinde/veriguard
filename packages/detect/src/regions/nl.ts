@@ -83,6 +83,7 @@ export const NL: RegionDefinition = {
   // namespace, so there is no eligibility-restricted suffix to list here.
   // Plain `.nl` is open to anyone via SIDN with no eligibility bar.
   trustedHostSuffixes: [],
+  governmentHostSuffixes: [],
   brandSuffixes: ["nl", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

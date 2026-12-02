@@ -194,6 +194,7 @@ function buildPack(region: RegionDefinition): RegionPack {
       word: region.typosquatBrands.word,
     },
     trustedHostSuffixes: region.trustedHostSuffixes,
+    governmentHostSuffixes: region.governmentHostSuffixes,
     brandSuffixes: region.brandSuffixes,
     authorityOwnDomains: region.authorityOwnDomains ?? [],
     gatedBenefitPhrases: region.gatedBenefitPhrases ?? [],

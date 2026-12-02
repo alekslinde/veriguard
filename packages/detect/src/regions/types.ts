@@ -355,6 +355,29 @@ export interface RegionDefinition {
   trustedHostSuffixes: string[];
 
   /**
+   * The subset of `trustedHostSuffixes` whose registry admits government bodies
+   * only: the jurisdiction's own government estate. `.gov` is open only to US
+   * government organisations, so every host under it is a government site.
+   *
+   * A link to such a host is a link to the government itself, so the SMS
+   * official-link exemption accepts it for any agency the message names, with
+   * no allowlist entry and no agency name in the host. Local government is the
+   * case this exists for. A county sheriff publishes under the county's `.gov`
+   * domain, not under a domain named after the sheriff.
+   *
+   * Narrower than `trustedHostSuffixes`, which asks only whether the registry
+   * vets who may register. `.ac.jp`, `.or.jp`, `.edu.br`, `.ac.in`, `.edu.sg`
+   * and `.ac.za` are vetted, so a brand name under them is no squat. But they
+   * admit universities and non-profits, not agencies, and a university page is
+   * not an agency's official channel.
+   *
+   * Every entry must also be in `trustedHostSuffixes`, which regions.test.ts
+   * asserts. Like that field, this is a registry fact rather than local
+   * judgement, so a `minimal` pack may assert it.
+   */
+  governmentHostSuffixes: string[];
+
+  /**
    * Public suffixes on which this region's brands legitimately register.
    *
    * Gates the "the brand owns the registrable label, so it is the real site"
@@ -517,6 +540,8 @@ export interface RegionPack {
 
   typosquatBrands: BrandSet;
   trustedHostSuffixes: string[];
+  /** Government-only subset of `trustedHostSuffixes` — see RegionDefinition. */
+  governmentHostSuffixes: string[];
   /** Suffixes this region's brands legitimately register on. */
   brandSuffixes: string[];
   brandMentions: BrandSet;
