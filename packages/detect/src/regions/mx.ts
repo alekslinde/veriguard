@@ -83,6 +83,7 @@ export const MX: RegionDefinition = {
   // deliberately absent from trustedHostSuffixes — it is open to any
   // registrant, the same reasoning as `.co.uk` in GB.
   trustedHostSuffixes: [".gob.mx"],
+  governmentHostSuffixes: [".gob.mx"],
   brandSuffixes: ["mx", "com.mx", "org.mx", "net.mx", "gob.mx", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

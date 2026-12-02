@@ -77,6 +77,7 @@ export const IT: RegionDefinition = {
   // deliberately absent — Registro.it requires only an EU residency link, not
   // an eligibility bar.
   trustedHostSuffixes: [".gov.it"],
+  governmentHostSuffixes: [".gov.it"],
   brandSuffixes: ["it", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

@@ -100,6 +100,7 @@ export const FR: RegionDefinition = {
   // to anyone in the EU/EEA with no eligibility bar beyond residency, which is
   // precisely the namespace a scammer buys.
   trustedHostSuffixes: [".gouv.fr"],
+  governmentHostSuffixes: [".gouv.fr"],
   brandSuffixes: ["fr", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

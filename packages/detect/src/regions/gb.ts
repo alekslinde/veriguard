@@ -466,6 +466,9 @@ export const GB: RegionDefinition = {
   // `barclays-secure-verify.co.uk` would score no brand signal at all. Genuine
   // brands there are covered by legitDomains, an explicit allowlist.
   trustedHostSuffixes: [".gov.uk", ".nhs.uk"],
+  // Both are public-sector only. Both are also bare legitDomains entries, which
+  // already made every host under them official before this field existed.
+  governmentHostSuffixes: [".gov.uk", ".nhs.uk"],
   // UK brands sit on .co.uk and .uk as much as on .com. `.gov.uk` and `.nhs.uk`
   // are here too: they are also in trustedHostSuffixes, which is a stronger
   // statement, but listing them keeps this field readable as "where UK

@@ -76,6 +76,7 @@ export const REST_OF_WORLD: RegionDefinition = {
   // clean result here still is not evidence of safety.
   typosquatBrands: { substring: [], word: [] },
   trustedHostSuffixes: [],
+  governmentHostSuffixes: [],
   // No national layer, so no suffix is "this region's own" — this stays empty.
   //
   // It does NOT disable the base brands' ownership exemption, which would have

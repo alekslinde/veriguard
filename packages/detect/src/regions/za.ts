@@ -130,6 +130,9 @@ export const ZA: RegionDefinition = {
   // registrant, which is exactly the namespace a scammer buys — the same
   // reasoning as `.co.uk` in GB.
   trustedHostSuffixes: [".gov.za", ".ac.za"],
+  // `.ac.za` is vetted but admits universities, so it is no agency's official
+  // channel.
+  governmentHostSuffixes: [".gov.za"],
   brandSuffixes: ["co.za", "org.za", "net.za", "web.za", "ac.za", "gov.za", "za", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

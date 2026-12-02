@@ -1235,7 +1235,7 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
 
 /**
  * Do all the links in this message point at the region's own allowlisted
- * agency/brand domains?
+ * agency/brand domains, or into its government estate?
  *
  * The companion to isOwnDomainSender for the case with no sender metadata to
  * trust: an SMS carries no verified sender, so the only checkable thing is
@@ -1249,13 +1249,21 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
  * scoring 55, because `authorityOwnDomains` is where organisations whose real
  * mail comes from a non-government domain are listed.
  *
+ * A host under one of the pack's `governmentHostSuffixes` counts too, with no
+ * allowlist entry. Its registry admits government bodies only, so the link
+ * cannot be faked either. The allowlist cannot enumerate those hosts. The US
+ * one names no state or local domain, so a genuine California DMV text linking
+ * dmv.ca.gov scored 40/suspicious, the same as a lookalike. Packs whose
+ * allowlist carries the bare suffix ("gov.au", "gov.uk") already worked this
+ * way. `minimal` packs, whose tier forbids an allowlist, could not.
+ *
  * Matching is exact-or-subdomain, identical to checkUrl's allowlist branch, so
- * "revenue.ie.evil.tk" does not qualify. Returns false when there are no links
- * at all — "no links" is not "safe links".
+ * "revenue.ie.evil.tk" and "dmv.ca.gov.evil.tk" do not qualify. Returns false
+ * when there are no links at all — "no links" is not "safe links".
  */
 function allLinksOnLegitDomains(
   urls: string[] | null,
-  pack: { legitDomains: string[]; authorityOwnDomains: string[]; trustedHostSuffixes: string[] },
+  pack: { legitDomains: string[]; authorityOwnDomains: string[]; governmentHostSuffixes: string[] },
   namedAuthorities: string[],
 ): boolean {
   if (!urls || urls.length === 0) return false;
@@ -1287,12 +1295,20 @@ function allLinksOnLegitDomains(
       const domain = d.toLowerCase();
       return host === domain || host.endsWith("." + domain);
     });
-    if (!onAllowlist) return false;
+    // The government estate, matched the same exact-or-subdomain way. The
+    // leading dot is normalised rather than trusted: matched raw, an entry
+    // written as "gov.uk" would accept "fakegov.uk", which anyone can register.
+    const inGovEstate = pack.governmentHostSuffixes.some((suffix) => {
+      const estate = suffix.toLowerCase().replace(/^\./, "");
+      return host === estate || host.endsWith("." + estate);
+    });
+    if (!onAllowlist && !inGovEstate) return false;
 
-    // An allowlisted host carrying a nested URL is an open redirect: the real
-    // destination is the parameter, not the host. checkUrl already scores this
-    // shape as suspicious (see carriesNestedUrl), so honouring it here would
-    // let gov.ie/redirect?url=revenue-ie.top launder the exemption.
+    // An allowlisted or government host carrying a nested URL is an open
+    // redirect: the real destination is the parameter, not the host. checkUrl
+    // already scores this shape as suspicious (see carriesNestedUrl), so
+    // honouring it here would let gov.ie/redirect?url=revenue-ie.top launder
+    // the exemption.
     if (NESTED_URL_PARAM.test(link.search)) {
       return false;
     }
@@ -1322,16 +1338,19 @@ function allLinksOnLegitDomains(
     // gov.ie scored 55 while advising "log in at gov.ie directly instead".
     //
     // A host inside the jurisdiction's own government estate satisfies ANY
-    // agency the message names. This is the same concept isOwnDomainSender
-    // uses: gov.au and gov.ie host the whole estate, so an agency's real link
-    // frequently lives on a domain that does not carry its name at all —
-    // Centrelink and Medicare both live under servicesaustralia.gov.au, and
-    // Revenue publishes under gov.ie. String matching cannot bridge a parent
-    // agency relationship, and requiring one scored those genuine messages 55
-    // while the emitted flag told the reader to use the very domain it flagged.
-    const inGovEstate =
-      pack.trustedHostSuffixes.some((suffix) => host.endsWith(suffix.toLowerCase())) ||
-      pack.trustedHostSuffixes.some((suffix) => host === suffix.replace(/^\./, "").toLowerCase());
+    // agency the message names. gov.au and gov.ie host the whole estate, so an
+    // agency's real link frequently lives on a domain that does not carry its
+    // name at all — Centrelink and Medicare both live under
+    // servicesaustralia.gov.au, Revenue publishes under gov.ie, and a county
+    // sheriff publishes under the county's .gov domain. String matching cannot
+    // bridge a parent agency relationship, and requiring one scored those
+    // genuine messages 55 while the emitted flag told the reader to use the
+    // very domain it flagged.
+    //
+    // The estate is the government-only suffixes, not every vetted registry.
+    // isOwnDomainSender trusts a sender on any vetted suffix, `.ac.za`
+    // included. That asks who may register there. This asks whether a link
+    // is an agency's official channel, and a university page is not.
     if (inGovEstate) return true;
 
     const haystack = `${host}.${registrableLabel(host)}`.replace(/[^a-z0-9]/g, "");
