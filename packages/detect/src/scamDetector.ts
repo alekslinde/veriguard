@@ -33,7 +33,7 @@ export { FAMILY_IMPERSONATION_FLAG } from "./signals/familyImpersonation";
 // caller of either, and it now reaches them through `anchorText`, which is where
 // "the start of the message" is decided once for every rule that asks.
 export { stripForwardingPrefix, bodyAfterHeaders } from "./messageBody";
-import { KEYS_BY_POST_PHRASES, SCAM_COACHING_PHRASES } from "./regions/base";
+import { KEYS_BY_POST_PHRASES, SCAM_COACHING_PHRASES, TRANSFER_SECRECY_PHRASES } from "./regions/base";
 import type { CheckResult, HostLookup, Signal, SignalSource } from "./engineTypes";
 
 // ScamType and CheckResult live in engineTypes.ts to break the import cycle
@@ -1573,10 +1573,22 @@ export function checkSms(
   // story for the teller. Scored once, however many phrases appear. Probed
   // 2026-10-06: "Do not tell your bank about this call" in an FBI lure scored
   // safe 0. Curly apostrophes are folded so "don’t" matches the list.
-  if (mentionsAny(lower.replace(/[\u2018\u2019]/g, "'"), SCAM_COACHING_PHRASES)) {
+  //
+  // The workplace form (#549) is the same instruction aimed at colleagues
+  // instead of the bank, so it shares the rule and its single +30 rather than
+  // stacking a second score for one tactic. Only the wording differs, and the
+  // bank wording wins when both appear.
+  const coachingText = lower.replace(/[\u2018\u2019]/g, "'");
+  if (mentionsAny(coachingText, SCAM_COACHING_PHRASES)) {
     sig.add(
       "message",
       "Tells you to keep this from your bank, or what to tell the bank — scam coaching. No police force, agency or bank fraud team asks you to hide a payment from your bank. Anyone who does is the scammer.",
+      30,
+    );
+  } else if (mentionsAny(coachingText, TRANSFER_SECRECY_PHRASES)) {
+    sig.add(
+      "message",
+      "Tells you to keep this transfer secret — the script of fake-CEO payment fraud, where someone posing as an executive or their lawyer asks for an urgent transfer. No genuine executive or lawyer stops you checking a transfer with your finance team. Confirm it by calling them on a number you already have, not one in this message.",
       30,
     );
   }
