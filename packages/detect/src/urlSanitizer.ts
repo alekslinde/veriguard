@@ -425,15 +425,70 @@ export function defangPhone(phone: string): string {
 const EMAIL_IN_TEXT =
   /(?<![a-zA-Z0-9._%+\-])[.%+\-]*([a-zA-Z0-9_][a-zA-Z0-9._%+\-]*@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b)/;
 
-// Strips trailing sentence punctuation a URL match picked up from prose
-// (e.g. "check this out: http://evil.tld!!!" → no trailing "!!!"). A plain
-// index scan instead of a regex — CodeQL flags `/[.,;:!?)]+$/` as polynomial
-// on attacker-controlled length, since the trailing `+` can retry from many
-// starting offsets on a long run of punctuation.
+/** Trimmed from the end of a link whenever they end it. See stripTrailingPunctuation. */
+const TRAILING_PUNCTUATION = new Set([
+  // Sentence punctuation.
+  ".", ",", ";", ":", "!", "?", "\u2026",
+  // Quotes, straight and curly, and the close of an <angle-bracketed> link.
+  '"', "'", "`", "\u201D", "\u2019", "\u00BB", "\u203A", ">",
+  // Markdown emphasis: **bold**, _italic_, ~~struck~~.
+  "*", "_", "~",
+]);
+
+/** Closing brackets, each trimmed only while the link holds more of it than of its opener. */
+const CLOSING_BRACKETS: Readonly<Record<string, string>> = { ")": "(", "]": "[", "}": "{" };
+
+/**
+ * A link with the punctuation it picked up from the prose around it removed:
+ * "(https://www.amazon.com.au)" and "https://www.amazon.com.au, thanks" both
+ * give "https://www.amazon.com.au".
+ *
+ * Link extraction runs to the next space, so whatever follows a link up to that
+ * space rides along with it, and when the link has no path a URL parser puts
+ * it in the hostname. Nobody can register "www.amazon.com.au,", but it is not
+ * amazon.com.au either, so the brand appeared to sit in a host it does not own
+ * and a genuine link scored as a lookalike.
+ *
+ * The rule follows GitHub-Flavored Markdown's for autolinks, widened to quotes
+ * and to closing brackets of every kind:
+ *
+ * - Sentence punctuation, quotes and emphasis markers are trimmed whenever they
+ *   end the link, as prose puts them there far more often than an address ends
+ *   in one. Inside a link they are left alone.
+ * - A closing bracket is trimmed only while the link holds more closing
+ *   brackets of that kind than opening ones. A balanced ")" is part of the
+ *   address: "https://en.wikipedia.org/wiki/Scam_(fraud)" keeps its own, and
+ *   only an extra one, the close of the prose's parentheses, is removed.
+ *
+ * Only the end of the link changes, and no top-level domain ends in any of
+ * these characters, so a lookalike stays a lookalike: "amazon.com.au.evil.tk,"
+ * still reaches the scorer as evil.tk.
+ *
+ * Index scans rather than a regex: CodeQL flags `/[.,;:!?)]+$/` as polynomial
+ * on attacker-controlled length, since the trailing `+` can retry from many
+ * starting offsets on a long run of punctuation. The brackets are counted once
+ * and the trim walks back once, so this is linear in the link's length.
+ */
 export function stripTrailingPunctuation(url: string): string {
-  const PUNCT = new Set([".", ",", ";", ":", "!", "?", ")"]);
+  const opened: Record<string, number> = { "(": 0, "[": 0, "{": 0 };
+  const closed: Record<string, number> = { ")": 0, "]": 0, "}": 0 };
+  for (const ch of url) {
+    if (ch in opened) opened[ch]++;
+    else if (ch in closed) closed[ch]++;
+  }
+
   let end = url.length;
-  while (end > 0 && PUNCT.has(url[end - 1])) end--;
+  while (end > 0) {
+    const ch = url[end - 1];
+    if (TRAILING_PUNCTUATION.has(ch)) {
+      end--;
+    } else if (ch in CLOSING_BRACKETS && closed[ch] > opened[CLOSING_BRACKETS[ch]]) {
+      closed[ch]--;
+      end--;
+    } else {
+      break;
+    }
+  }
   return url.slice(0, end);
 }
 
