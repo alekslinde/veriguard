@@ -34,12 +34,7 @@ promotable carried items rather than re-investigating from scratch.
 `packages/detect/src/` this cycle — no PRs merged against the engine or
 region packs since that roadmap's issues were filed.
 
-**Region demand signal:** the production libSQL/Turso database is not
-reachable from this research environment — no `local.db` fallback file
-exists in this checkout, no `.env.local` file is present, and no
-`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` (or similar) environment variables
-are set. Same finding as every prior cycle; no figures are estimated or
-invented in its place. See *Region demand signal*, below.
+**Region demand signal:** not measured this cycle.
 
 ---
 
@@ -361,12 +356,8 @@ finding.
 
 ## Region demand signal
 
-The production libSQL/Turso database is **not reachable from this research
-environment**: no `local.db` fallback file exists in this checkout, no
-`.env.local` is present, and no `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`
-environment variables are set. No volume figures, ZZ-fallback counts, or
-region breakdowns are estimated or invented in their place. This is the same
-finding as every prior cycle's roadmap.
+Not measured this cycle. No volume figures, ZZ-fallback counts, or region
+breakdowns are estimated or invented in their place.
 
 ---
 
