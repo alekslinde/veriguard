@@ -13,9 +13,8 @@ was done and nothing was written or pushed. This file is that cycle, run by
 hand on 2026-10-06 against the same brief. No sweep is missing from the
 archive; the gap is two days, not a cycle.
 
-**How the evidence was gathered this cycle, and its limit.** The environment
-this ran in could not fetch most source pages directly (an egress policy, not
-a site problem). Every claim below is therefore sourced from search-indexed
+**How the evidence was gathered this cycle, and its limit.** Most source pages
+were not fetched directly this cycle. Every claim below is sourced from search-indexed
 copies of the cited pages, with the publisher and date as indexed. Every
 *gap* claim, by contrast, was measured, not inferred: each candidate lure was
 run through the live engine (`analyzeContent`, with the stated region pack)
@@ -533,10 +532,7 @@ D1, D3, D5–D9 use existing fields or sit beside an existing composite.
 
 ## Region demand signal
 
-`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` are not set in this environment, so
-`scripts/region-demand.ts` could not run against production. The local
-`local.db` is the development fallback, not production data, and was not
-read. No figures are estimated.
+Not measured this cycle. No figures are estimated.
 
 ---
 

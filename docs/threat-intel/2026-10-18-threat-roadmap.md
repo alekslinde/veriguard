@@ -426,8 +426,7 @@ flag: "Dodgy top-level domain (.info / .works) — commonly used by scammers"
 
 ## Region demand signal
 
-Not measured this cycle. The production report store is not reachable from
-the research environment, consistent with 2026-10-16.
+Not measured this cycle.
 
 ---
 

@@ -47,10 +47,7 @@ has not been done for this cycle.
 | `minimal` (21) | AE, BR, DE, ES, FR, ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA |
 | `none` (1, `ZZ`) | `rest-of-world.ts` fallback |
 
-`npm run check-research-freshness -- --plan 5` (after `npm install`, which was needed this
-cycle to resolve the `@veriguard/detect` workspace link — the script fails with
-`Cannot find module '@veriguard/detect/regions'` until the workspace is linked)
-names this cycle's regions: **weekly AU GB US NZ CA IE**, **rotation PH VN ZA
+`npm run check-research-freshness -- --plan 5` names this cycle's regions: **weekly AU GB US NZ CA IE**, **rotation PH VN ZA
 DE IN**. Re-run at the end of the cycle to confirm it hadn't drifted: unchanged.
 
 Read in full this cycle: `regions/types.ts`, `regions/base.ts`,
@@ -71,7 +68,7 @@ see *Carried items*, below).
 described under *Corrections* below (no functional diff — the file's own
 in-code commentary was updated to record an adversarial-probe finding; the
 pack's exported shape is unchanged). `git log` was not re-run against a pinned
-commit from this research environment; the "no functional change" conclusion
+commit; the "no functional change" conclusion
 rests on reading the current file and matching it against the 2026-10-18
 roadmap's description of the same gap, not on a diff.
 
@@ -103,9 +100,7 @@ new finding) and a correction to a 3-cycle-old carried MX item.
 | 2 | **US-D2 — IC3 self-impersonation (recovery-fraud re-victimisation)** — new | `regions/us.ts` | Bare "IC3" and "Internet Crime Complaint Center" → safe 0, no authority credit at all | FBI public warning (~19 Aug 2026, widely reported): scammers pose as IC3 staff to re-victimise people who already reported fraud, demanding a "release fee" for recovered funds |
 | 3 | **MX-D1 — correction + fix of the carried `caseSensitiveAuthorities` gap** (was 2026-10-16 D4 / 2026-10-18 D2) | `regions/mx.ts`, a new test | "SAT: tienes un adeudo fiscal pendiente..." → unknown 15 (link only, no agency credit) | The carried proposal's own fix ("add `sat`/`ine` to `AUTHORITY_MENTIONS`") would reopen an adversarial-probe false positive `mx.ts`'s own comments now document. The safe fix, verified against `mentionsAsAcronym` directly, is the AU `sec`/ZA `sars` pattern — see below |
 
-**Region demand:** not measured this cycle — see *Region demand signal*. The
-production report store remains unreachable from this research environment,
-same as every prior cycle.
+**Region demand:** not measured this cycle.
 
 ---
 
@@ -414,13 +409,7 @@ needed.
 
 ## Region demand signal
 
-Not measured this cycle. `lib/reportStore.ts`'s `region` column exists and is
-written on every report (`storeReport`, `lib/reportStore.ts:256`), but the
-production libSQL/Turso database is not reachable from this research
-environment, and no local SQLite fallback (`local.db`) exists in this
-checkout, nor are any Turso connection environment variables set. This is
-the same finding every prior cycle recorded — no figures are estimated or
-invented in its place.
+Not measured this cycle. No figures are estimated or invented in its place.
 
 ---
 
