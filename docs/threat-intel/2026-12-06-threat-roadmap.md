@@ -2,24 +2,11 @@
 
 ## Methodology note for this cycle
 
-This cycle's orientation (step 1) found the architecture summary in the
-routine's own prompt stale: it pointed at `packages/engine/src/regions/`,
-which does not exist. The real tree is `packages/detect/src/regions/`,
-matching `CLAUDE.md`. All paths below are the verified live ones.
-
-This cloud environment has no `node_modules` installed (`npm install` was not
-run, since that would be a change beyond this routine's research-only scope)
-and no reachable database (no `local.db`, no `.env.local`, no `TURSO_*` /
-`LIBSQL_*` environment variables). That means two things every reader should
-know before trusting a number below:
-
-- **No proposal here was measured against the live detector.** Prior
-  roadmaps show `checkSms(...)` before/after scores for each proposal; this
-  cycle cannot reproduce that "verify-before-propose" step, so every proposed
-  rule is marked for a human (or a future cycle with a working `npm install`)
-  to measure before merging. Nothing is claimed as tested that wasn't.
-- **The region demand signal (§5) is a plain "unreachable," not a number.**
-  See that section — no figures are estimated or invented.
+**No proposal here was measured against the live detector.** Prior
+roadmaps show `checkSms(...)` before/after scores for each proposal; this
+cycle does not, so every proposed rule needs measuring before it is merged.
+Nothing is claimed as tested that wasn't. The region demand signal (§5) was
+not measured either.
 
 Everything else — the region count, coverage tiers, and every claim about
 what the engine does or does not already catch — was checked directly
@@ -352,8 +339,7 @@ live engine before being written up as a gap or a duplicate:
 ## Proposed detection improvements
 
 All "measured" columns from prior roadmaps are omitted this cycle — see the
-methodology note. Every row below needs a human (or a working `npm install`)
-to run the probe before merging.
+methodology note. Every row below needs the probe run before merging.
 
 | # | Tactic | Proposed rule | Target file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|---|
@@ -411,12 +397,7 @@ to run the probe before merging.
 target-region signals with a minimum-count threshold before a bucket is
 surfaced.
 
-**No figures are reported.** This cloud environment has no `node_modules`
-installed, no `local.db` file, and no `TURSO_*`/`LIBSQL_*` credentials — the
-database is not reachable from here. This is a plain fact, not an estimate;
-per this routine's own instructions, no numbers are invented or extrapolated
-in its absence. A future cycle with a working environment (or a human running
-the relevant query directly) is needed to answer this section.
+**Not measured this cycle.** No figures are estimated or extrapolated.
 
 ## Region coverage
 
@@ -446,9 +427,7 @@ coverage tier as instructed — none were skipped outright.
 - **GB — Octopus Energy direct-debit false positive (`suspicious 40`).**
   Carried across three prior cycles with an inconsistent status ("possibly
   resolved" in 2026-11-02, listed unresolved again in 2026-11-08). This cycle
-  could not re-probe it at all (no working detector in this environment) —
-  needs a clean re-test with the original probe text once an environment
-  with `node_modules` is available.
+  did not re-probe it — needs a clean re-test with the original probe text.
 - **Imposter ads bought on search/social platforms (FTC, 2 Nov 2026).**
   Architecturally out of scope for a per-message text/URL/phone analyzer —
   the scam is the ad itself, not a message the user receives. Worth
@@ -496,13 +475,7 @@ coverage tier as instructed — none were skipped outright.
 
 ## Issues opened
 
-`gh auth status` reports a failed token login in this environment, but `gh
-api` calls against this repository succeeded directly (confirmed with `gh api
-repos/alekslinde/veriguard --jq '.full_name'`), and this session's own
-GitHub-integration rules say to use `gh api` (REST) rather than the `gh
-issue`/`gh pr` porcelain, which is refused here regardless of auth state. All
-six HIGH-priority issues below were filed successfully via `gh api
-repos/alekslinde/veriguard/issues` (checked first against `search/issues` for
+All six HIGH-priority issues below were filed (checked first for
 near-duplicate titles — none found):
 
 - https://github.com/alekslinde/veriguard/issues/565 — BASE, Punycode normalisation
