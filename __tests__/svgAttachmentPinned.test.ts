@@ -307,6 +307,65 @@ const cases: Array<{
     svgRow: false,
     attachRow: false,
   },
+
+  // ── The edges of the filename token ──────────────────────────────────────
+  //
+  // The token was found by `/\b[\w.-]+\.svg\b/gi`, which was quadratic on a
+  // long run of filename characters with no `.svg` boundary at its end. It is
+  // now read off each run directly, and these pin the edges that reading has to
+  // reproduce: where the token starts when the run opens with punctuation,
+  // which `.svg` it ends on when there are several, and what counts as a `.svg`
+  // ending at all. Every value was read off the regex before the change. The
+  // "open" variants matter because the dedup compares the token itself.
+  {
+    label: "run opens with a hyphen",
+    text: "Please see the attached -invoice.svg",
+    score: 20,
+    svgRow: true,
+    attachRow: true,
+  },
+  {
+    label: "dedup when the run opens with dots",
+    text: "Please open the attached ..invoice.svg",
+    score: 25,
+    svgRow: true,
+    attachRow: false,
+  },
+  {
+    label: "dedup with two .svg suffixes",
+    text: "Please open the attached invoice.svg.svg",
+    score: 25,
+    svgRow: true,
+    attachRow: false,
+  },
+  {
+    label: "dedup with .svg followed by a hyphenated suffix",
+    text: "Please open the attached invoice.svg-copy",
+    score: 25,
+    svgRow: true,
+    attachRow: false,
+  },
+  {
+    label: "upper-case extension",
+    text: "Please see the attached invoice.SVG",
+    score: 20,
+    svgRow: true,
+    attachRow: true,
+  },
+  {
+    label: ".svgz is not .svg",
+    text: "Please see the attached invoice.svgz",
+    score: 0,
+    svgRow: false,
+    attachRow: false,
+  },
+  {
+    label: "a bare .svg with no name before it",
+    text: "Please see the attached .svg",
+    score: 0,
+    svgRow: false,
+    attachRow: false,
+  },
 ];
 
 /**

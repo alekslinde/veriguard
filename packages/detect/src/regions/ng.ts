@@ -82,6 +82,7 @@ export const NG: RegionDefinition = {
   // deliberately absent — it is open to any registrant with only a light
   // documentation check, not an eligibility bar.
   trustedHostSuffixes: [".gov.ng"],
+  governmentHostSuffixes: [".gov.ng"],
   brandSuffixes: ["ng", "com.ng", "org.ng", "net.ng", "gov.ng", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

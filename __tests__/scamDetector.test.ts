@@ -1680,6 +1680,66 @@ describe("threat-intel roadmap 2026-07-26 (#101, #103, #105)", () => {
     expect(result.flags.some((f) => f.includes("Dodgy top-level domain"))).toBe(false);
   });
 
+  // ── 2026-11-22 sweep #544 (.garden), 2026-11-29 sweep #550 (.qpon/.help) ──
+  // Interisle 2026: .garden 4th by abuse score; .qpon and .help the highest
+  // per-capita Cybercrime Scores among TLDs not already listed.
+  it("flags .garden, .qpon and .help at the TLD's own weight (#544, #550)", () => {
+    // Neutral labels, so the score is the TLD's alone.
+    for (const host of ["greenleaf.garden", "dealhub.qpon", "deskline.help"]) {
+      const result = checkUrl(`https://${host}/`);
+      expect(result.verdict, host).toBe("suspicious");
+      expect(result.score, host).toBe(30);
+      expect(result.flags.some((f) => f.includes("Dodgy top-level domain")), host).toBe(true);
+    }
+  });
+
+  // .help has legitimate support-site use, so the TLD alone must stop short of
+  // a scam verdict (asserted above) and reach one only alongside other signals.
+  it("reaches a scam verdict when .help compounds with other signals (#550)", () => {
+    const result = checkSms(
+      "URGENT: your CommBank account is locked. Verify your identity now at https://commbank-support.help/verify"
+    );
+    expect(result.verdict).toBe("likely_scam");
+  });
+
+  it("does not flag a legitimate domain merely containing garden, help or qpon (#544, #550)", () => {
+    for (const host of ["www.selfhelp.org.au", "www.kitchengarden.com.au", "www.groupon.com.au"]) {
+      const result = checkUrl(`https://${host}/`);
+      expect(result.flags.some((f) => f.includes("Dodgy top-level domain")), host).toBe(false);
+    }
+  });
+
+  // The same trap as .bond/.xin below: "help" and "garden" are ordinary words,
+  // and a plea for help ends a message, out of reach of the guard that looks
+  // at what follows a match. AMBIGUOUS_BARE_TLDS makes them need a path or www.
+  it("does not raise a URL card for .help/.garden used as ordinary words (#544, #550)", async () => {
+    const benign = [
+      "I got this text and I don't know what to do. Can someone please.help",
+      "Any tips.help",
+      "Mum is out in the back.garden",
+      "Dropped the seedlings off at the community.garden",
+      "Thanks so much for the.help",
+    ];
+    for (const text of benign) {
+      const cards = (await analyzeContent(text)).filter((i) => i.kind === "url");
+      expect(cards, `expected no URL card for: ${text}`).toHaveLength(0);
+    }
+  });
+
+  it("still finds schemeless .help/.garden/.qpon hosts that look like links (#544, #550)", async () => {
+    const scams = [
+      "Your account is locked. Verify at www.commbank-support.help",
+      "Your parcel is held. Pay the fee at auspost-track.garden/pay",
+      // Not a word, so no corroboration needed.
+      "Claim your $500 voucher at woolworths-rewards.qpon",
+    ];
+    for (const text of scams) {
+      const cards = (await analyzeContent(text)).filter((i) => i.kind === "url");
+      expect(cards, `expected a URL card for: ${text}`).toHaveLength(1);
+      expect(cards[0].result.flags.some((f) => f.includes("Dodgy top-level domain")), text).toBe(true);
+    }
+  });
+
   it("reaches a scam verdict when .bond compounds with other signals (Interisle 2025)", () => {
     const result = checkSms(
       "URGENT: your AusPost parcel is held pending a fee. Pay now at https://auspost-redelivery.bond/pay"

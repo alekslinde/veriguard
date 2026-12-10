@@ -184,6 +184,20 @@ describe("pack invariants (every region)", () => {
     }
   });
 
+  it.each(packs)("%s: government suffixes are a subset of the trusted ones", (_code, pack) => {
+    // A government suffix makes every link under it the official channel for
+    // any agency the message names, so it must be eligibility-restricted
+    // first. A government-only registry always is. A suffix listed here but
+    // missing from trustedHostSuffixes is a typo or an open registry.
+    for (const suffix of pack.governmentHostSuffixes) {
+      expect({ suffix, trusted: pack.trustedHostSuffixes.includes(suffix) })
+        .toEqual({ suffix, trusted: true });
+      // The same leading-dot spelling as trustedHostSuffixes, so the subset
+      // check compares like with like.
+      expect(suffix).toMatch(/^\.[a-z]+(\.[a-z]+)*$/);
+    }
+  });
+
   // Code review of the US/NZ/CA/IE packs. The registrable-label rule decided a
   // two-part public suffix from the penultimate label alone ("is it co/com/gov/
   // …?"), which is true for `chase.gov.co` and `kiwibank.co.io` — but `.co` and

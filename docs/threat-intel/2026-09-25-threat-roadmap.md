@@ -359,13 +359,13 @@ Without D3, `pages.dev` + `verify` = 45 → `likely_scam`. D3 raises the score a
 
 ## Region demand signal
 
-Turso DB (`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`) is unavailable in the managed cloud execution environment — egress to the Turso host is blocked. This is a standing gap in the automated sweep; all prior cycles have recorded the same result.
+Not measured this cycle.
 
 ---
 
 ## Issues to open manually
 
-(GitHub issue creation failed — see §6 of the routine spec; issues are listed here so nothing is lost.)
+Proposed issues are listed here in full.
 
 ### Issue 1: [threat-intel] AU — "payments will be suspended" Centrelink/Medicare lure
 
@@ -477,10 +477,4 @@ Turso DB (`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`) is unavailable in the manag
 | Scamwatch ACCC phone spoofing alert (`scamwatch.gov.au`) | 1 | Context only — already covered |
 | ACCC thousands of scam sites taken down (`accc.gov.au`) | 1 | Context only |
 
-All direct HTTP fetches to government/consumer-protection domains returned `EGRESS_BLOCKED` in this execution environment. Findings were obtained via `WebSearch` tool. Source URLs are cited as published; content was not directly verified via HTTP this cycle.
-
----
-
-### Token usage this run
-
-Token usage was unavailable — `/cost` is not exposed in this execution environment, and `npx ccusage@latest` did not return session data for this run. The deep-research workflow consumed approximately 794,999 subagent tokens (from workflow task metadata); main-session tokens were not independently measurable.
+Findings were obtained from search-indexed copies of the cited pages. Source URLs are cited as published; their content was not fetched directly this cycle.

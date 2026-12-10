@@ -519,6 +519,16 @@ const BRAND_MENTIONS = [
   // already match those phrases, and listing both puts one brand in both halves
   // of the BrandSet for no gain.
   "medibank", "bupa",
+  // EasyPark parking-payment smishing (2026-11-29 sweep, #548). CommBank's
+  // scam alerts (Nov 2026) describe texts about a parking payment or account
+  // problem linking to a fake EasyPark site that harvests card details and can
+  // chain into a cloned NetBank logon. Genuine messages sign off "EasyPark ANZ"
+  // and never ask for codes, PINs or transfers. Distinctive enough for a
+  // substring entry, which is what catches it glued into a lookalike domain
+  // ("easypark-au-billing.com"); the real easypark.com.au is excluded by the
+  // own-domain guard. In prose it is deferred like every brand here: a
+  // genuine "EasyPark ANZ: your parking ends in 10 minutes" stays safe.
+  "easypark",
 ];
 
 // "agl" would fire on "bagel", "eagle" and "flagship" as a bare substring.
@@ -604,7 +614,18 @@ export const AU: RegionDefinition = {
   // ASIC's Investor Alert List has repeatedly, by name, warned on Yepbit
   // through Sep-Oct 2026 (#509). AU previously set no entries of its own here,
   // inheriting only base's four generic names.
-  fakeInvestmentPlatforms: ["yepbit"],
+  //
+  // November 2026, both from ASIC's own warnings (2026-11-22 sweep):
+  //  - QUFC Exchange (#539): on ASIC's investment scam alerts page, posing as
+  //    Macquarie Group with its executives' names, images and AI-generated
+  //    video; 20+ copycat sites taken down and more still appearing. Matched by
+  //    full name, spaced or glued as in a domain, never the bare "qufc": some
+  //    university football clubs abbreviate themselves that way, and a +50
+  //    platform hit on a training-day text would be a false scam verdict.
+  //  - Loxaris (#540): ASIC Investor Alert List 18 Nov 2026, passed to
+  //    IOSCO's I-SCAN network 19 Nov 2026. Substring match also covers its
+  //    loxaris.net domain.
+  fakeInvestmentPlatforms: ["yepbit", "qufc exchange", "qufcexchange", "loxaris"],
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only, matching every other pack.
@@ -636,6 +657,7 @@ export const AU: RegionDefinition = {
   // `.gov.au` stays: government registration is genuinely eligibility-verified,
   // and it is the suffix the impersonated agencies actually use.
   trustedHostSuffixes: [".gov.au"],
+  governmentHostSuffixes: [".gov.au"],
   // Where Australian brands actually register: the gated government namespace,
   // the open commercial ones, and the global gTLDs every brand also uses.
   brandSuffixes: ["com.au", "net.au", "org.au", "gov.au", "edu.au", "asn.au", "id.au", "au", "com", "net", "org"],

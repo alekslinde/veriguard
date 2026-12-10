@@ -93,6 +93,7 @@ export const KE: RegionDefinition = {
   // deliberately absent — it is open to any registrant, the same reasoning as
   // `.co.uk` in GB.
   trustedHostSuffixes: [".go.ke"],
+  governmentHostSuffixes: [".go.ke"],
   brandSuffixes: ["ke", "co.ke", "or.ke", "ne.ke", "ac.ke", "go.ke", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

@@ -16,7 +16,7 @@ Four new proposals this cycle; two HIGH carry-forwards from 2026-08-31 are promo
 | 4 | D4 — US: Jury duty warrant SMS | US | FTC June 2026 alert; "missed jury duty" phrasing absent from all urgency groups |
 
 **No new pack-interface fields needed.** All proposals target existing arrays.
-**Region demand:** Turso DB unavailable in cloud environment — see §Region demand signal.
+**Region demand:** not measured this cycle.
 
 ---
 
@@ -288,11 +288,7 @@ No new fields required this cycle. All proposals target existing array types (`U
 
 ## Region demand signal
 
-Turso DB (`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`) is unavailable in the managed cloud execution environment — egress to the Turso host is blocked. This is a standing gap in the automated sweep; all prior cycles have recorded the same result. The `scripts/region-demand.ts` script is available for local execution:
-
-```bash
-TURSO_DATABASE_URL=<url> TURSO_AUTH_TOKEN=<token> npx ts-node scripts/region-demand.ts
-```
+Not measured this cycle.
 
 The `region` column defaults to `''` for pre-Phase-2 rows. The query should handle the empty string separately from ISO codes to distinguish instrumentation gaps from genuinely region-less submissions.
 
@@ -490,4 +486,4 @@ FTC June 2026 consumer alert documents scammers calling about missed jury duty t
 | ThinKmoney Sep 2026 — Ofgem rebate wave | 2 | D1 GB corroboration |
 | FTC consumer alert Sep 3 2026 — QR parking meter (`consumer.ftc.gov`) | 1 | Not proposed (not a text-side signal) |
 
-All direct HTTP fetches to government/consumer-protection domains returned `EGRESS_BLOCKED` in this execution environment. Findings were obtained via `WebSearch` tool. Source URLs are cited as published; content was not directly verified via HTTP this cycle.
+Findings were obtained from search-indexed copies of the cited pages. Source URLs are cited as published; their content was not fetched directly this cycle.

@@ -119,6 +119,9 @@ export const BR: RegionDefinition = {
   // or CPF, which is a registration bar rather than an eligibility one. Same
   // reasoning as `.com.sg` and `.co.uk`.
   trustedHostSuffixes: [".gov.br", ".jus.br", ".mil.br", ".edu.br"],
+  // Government, judiciary and armed forces. `.edu.br` is vetted but admits
+  // universities, private ones included, so it is no agency's official channel.
+  governmentHostSuffixes: [".gov.br", ".jus.br", ".mil.br"],
   brandSuffixes: ["com.br", "br", "net.br", "org.br", "gov.br", "edu.br", "jus.br", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

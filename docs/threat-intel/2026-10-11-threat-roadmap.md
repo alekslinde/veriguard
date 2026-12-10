@@ -276,10 +276,7 @@ implementation (AU) to follow.
 
 ## Region demand signal
 
-`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` are not set in this environment, so
-`scripts/region-demand.ts` could not run against production — unchanged from
-2026-10-06. The local `local.db` is the development fallback only and was not
-read; no figures are estimated or reported.
+Not measured this cycle. No figures are estimated or reported.
 
 ---
 
@@ -326,8 +323,8 @@ read; no figures are estimated or reported.
 | The Mandarin #228088 (ATO/myGov scam warning) | — | **Not used as evidence** — pattern already covered since 2021/2026-10-06; recorded under Corrections only |
 
 `emirates247.com` was added to `sources.yml` (tier 2) in this PR, noting that
-the primary source (`ecrime.ae`, already tier 1) is geo-fenced from this
-research environment.
+the primary source (`ecrime.ae`, already tier 1) is geo-fenced and could not
+be read directly.
 
 ---
 

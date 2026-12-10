@@ -72,10 +72,33 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "--" + " ".repeat(n) + "forwarded message" + " ".repeat(n),
   },
   {
+    // A brand's own-site link with a long run of "!" inside its path. The SMS
+    // own-site check trimmed each link's trailing punctuation with
+    // `/[.,;:!?)]+$/`, which retries from every "!" of a run that does not end
+    // the link. CodeQL flagged it as `js/polynomial-redos`. Through checkSms a
+    // run of 2,000 took 3.5ms, 8,000 took 34ms and 32,000 took 530ms. The trim
+    // is an index scan now. The run is twice `n` so that it, and not the rest
+    // of the message, sets the cost.
+    label: "own-site link with a long run of punctuation inside it",
+    build: (n) => "Amazon: your order has shipped. Track it at https://www.amazon.com.au/" + "!".repeat(2 * n) + "x",
+  },
+  {
     // Many scaffold-shaped lines rather than one long one, so the per-line loop
     // and its cap are exercised too.
     label: "many near-miss scaffold lines",
     build: (n) => Array.from({ length: Math.floor(n / 10) }, () => "Note: x").join("\n"),
+  },
+  {
+    // A listed brand's real site with a short brand entry glued into every
+    // label of a long subdomain chain: "nbn0.nbn1.….nbnco.com.au". The
+    // brand-in-hostname rule reads outwards from each "nbn" to find the host it
+    // sits in, so an unbounded read covered the whole chain once per label —
+    // 6.4s at 63 KB through checkSms. The read stops where a DNS name must.
+    label: "brand entry glued into every label of a long host",
+    build: (n) =>
+      "NBN Co: details at " +
+      Array.from({ length: Math.ceil(n / 6) }, (_, i) => `nbn${i % 100}`).join(".") +
+      ".nbnco.com.au",
   },
 ];
 
