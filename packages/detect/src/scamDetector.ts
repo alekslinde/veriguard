@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseEmailHeaders, analyseEmailIdentities, domainOf } from "./emailHeaders";
-import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount } from "./urlSanitizer";
+import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount, stripTrailingPunctuation } from "./urlSanitizer";
 import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
 import { stem } from "./stemGuess";
@@ -33,7 +33,7 @@ export { FAMILY_IMPERSONATION_FLAG } from "./signals/familyImpersonation";
 // caller of either, and it now reaches them through `anchorText`, which is where
 // "the start of the message" is decided once for every rule that asks.
 export { stripForwardingPrefix, bodyAfterHeaders } from "./messageBody";
-import { KEYS_BY_POST_PHRASES, SCAM_COACHING_PHRASES } from "./regions/base";
+import { KEYS_BY_POST_PHRASES, SCAM_COACHING_PHRASES, TRANSFER_SECRECY_PHRASES } from "./regions/base";
 import type { CheckResult, HostLookup, Signal, SignalSource } from "./engineTypes";
 
 // ScamType and CheckResult live in engineTypes.ts to break the import cycle
@@ -59,7 +59,12 @@ export type { PhoneIntel };
 
 /** A signal row plus, while scanning, its unresolved corroborated alternative. */
 type PendingSignal = Signal & {
-  deferred?: { corroborated: string; points: number };
+  deferred?: {
+    corroborated: string;
+    points: number;
+    /** A row that may not settle this one — see addDeferred. */
+    notCorroboratedBy?: Readonly<Signal>;
+  };
   /**
    * Set once a deferred row settles corroborated (see resolveDeferred). Its
    * weight already encodes "something else here confirmed this" — the exact
@@ -98,11 +103,13 @@ class Signals {
   /** Filled by resolveDeferred; see unsettled(). */
   private readonly leftUnsettled = new Map<string, { corroborated: string; points: number }>();
 
-  /** Record one reason and the points it contributes. Returns the points so a
-   *  caller can still branch on what it just added. */
-  add(source: SignalSource, text: string, points = 0): number {
-    this.list.push({ text, points, source });
-    return points;
+  /** Record one reason and the points it contributes. Returns the row, so a
+   *  deferred row recorded later can name it as one that may not settle it
+   *  (see addDeferred). */
+  add(source: SignalSource, text: string, points = 0): Readonly<Signal> {
+    const row: PendingSignal = { text, points, source };
+    this.list.push(row);
+    return row;
   }
 
   /**
@@ -233,9 +240,20 @@ class Signals {
    *
    * The row is placed now, so evidence keeps the order it was found in, and
    * resolved by resolveDeferred() once every rule has run.
+   *
+   * `notCorroboratedBy` names a row that is part of the same claim rather than
+   * evidence about it, so it may not settle this one; every other row still
+   * can. The brand mention passes the link row when that link is the brand's
+   * own site — see pointsOnlyAtNamedBrand.
    */
-  addDeferred(source: SignalSource, alone: string, corroborated: string, points: number): void {
-    this.list.push({ text: alone, points: 0, source, deferred: { corroborated, points } });
+  addDeferred(
+    source: SignalSource,
+    alone: string,
+    corroborated: string,
+    points: number,
+    notCorroboratedBy?: Readonly<Signal>,
+  ): void {
+    this.list.push({ text: alone, points: 0, source, deferred: { corroborated, points, notCorroboratedBy } });
   }
 
   /**
@@ -243,14 +261,18 @@ class Signals {
    *
    * "Corroborated" means some OTHER row scored — a deferred row cannot
    * corroborate itself, and two deferred rows cannot corroborate each other.
+   * Nor can the row it names in `notCorroboratedBy`.
    */
   resolveDeferred(): void {
-    const scoredElsewhere = this.list.some((s) => s.points > 0 && !s.deferred);
+    // Taken before anything settles, so a row settled by this loop cannot
+    // corroborate one after it.
+    const independent = this.list.filter((s) => s.points > 0 && !s.deferred);
     for (const row of this.list) {
       if (!row.deferred) continue;
-      if (scoredElsewhere) {
-        row.text = row.deferred.corroborated;
-        row.points = row.deferred.points;
+      const { corroborated, points, notCorroboratedBy } = row.deferred;
+      if (independent.some((s) => s !== notCorroboratedBy)) {
+        row.text = corroborated;
+        row.points = points;
         // Corroborated by something else scoring, not by a keyword appearing
         // more than once — this row's weight is already a statement about the
         // rest of the evidence, which is what a channel-wide discount is
@@ -262,7 +284,10 @@ class Signals {
         // wider list — resolveDeferred runs from total(), which every checker
         // calls before its result is built, so this is the last point at which
         // the row's deferred shape still exists.
-        this.leftUnsettled.set(row.text, row.deferred);
+        //
+        // Only the terms travel. The row they disregard belongs to this list;
+        // the caller's list settles against rows of its own.
+        this.leftUnsettled.set(row.text, { corroborated, points });
       }
       delete row.deferred;
     }
@@ -273,7 +298,8 @@ class Signals {
    *
    * Populated by resolveDeferred and readable afterwards, because the score is
    * computed before the result is assembled and settling is what makes the
-   * answer knowable. Empty whenever something else here scored.
+   * answer knowable. Empty whenever something else here scored, unless the
+   * only row that did is one a deferred row disregards (see addDeferred).
    */
   unsettled(): Map<string, { corroborated: string; points: number }> {
     return this.leftUnsettled;
@@ -703,9 +729,44 @@ const BRAND_SUFFIXES: ReadonlySet<string> = new Set(
  */
 const GLOBAL_BRANDS: ReadonlySet<string> = new Set(BASE_SIGNALS.typosquatBrands);
 
+/**
+ * A query parameter carrying a whole second URL — the open-redirect shape.
+ *
+ * One pattern for the three rules that ask, because they must agree: checkUrl
+ * scores it, and the two own-domain exemptions (allLinksOnLegitDomains,
+ * pointsOnlyAtNamedBrand) refuse to vouch for a link carrying it, since on a
+ * real host the destination is the parameter rather than the host.
+ */
+const NESTED_URL_PARAM = /[?&](url|u|redirect|dest|destination|target|continue|next)=https?(:|%3a)/i;
+
 // ────────────────────────────────────────────────────────────────────────────
 // URL checker
 // ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A link as found in a message, made ready for `new URL()`: trimmed of the
+ * punctuation it picked up from the prose around it, and given a scheme if it
+ * has none.
+ *
+ * The trim happens here, where links are parsed, rather than at each regex
+ * that extracts one, so every caller gets it. Left on, the punctuation parses
+ * into the hostname. The "," of "…amazon.com.au, thanks" made the host
+ * "www.amazon.com.au,", which Amazon does not own, so the brand read as
+ * squatting it and a genuine link scored 45 as a lookalike. It hid evidence
+ * too: "amazon-support.tk)" has no ".tk" top-level domain to score. See
+ * stripTrailingPunctuation, which keeps a balanced ")".
+ *
+ * A link that is nothing but punctuation, after its scheme or without one, is
+ * kept whole. "https://..." is a link someone elided, not "https://" and a
+ * full stop, and trimmed to nothing it would fail to parse, which checkUrl
+ * scores as a malformed link.
+ */
+function parseableLink(raw: string): string {
+  const written = raw.trim();
+  const trimmed = stripTrailingPunctuation(written);
+  const link = trimmed === "" || trimmed.endsWith("://") ? written : trimmed;
+  return link.startsWith("http") ? link : `https://${link}`;
+}
 
 export function checkUrl(
   raw: string,
@@ -738,7 +799,7 @@ export function checkUrl(
   const sig = new Signals();
   let urlObj: URL | null = null;
 
-  const input = raw.trim().startsWith("http") ? raw.trim() : `https://${raw.trim()}`;
+  const input = parseableLink(raw);
 
   try {
     urlObj = new URL(input);
@@ -825,7 +886,7 @@ export function checkUrl(
   // query string carries a full second URL is a classic open-redirect cloak.
   // Kept to a low score because legitimate tracking links do this too.
   const REDIRECT_HOSTS = ["lnkd.in", "cdn.ampproject.org"];
-  const carriesNestedUrl = /[?&](url|u|redirect|dest|destination|target|continue|next)=https?(:|%3a)/i.test(urlObj.search);
+  const carriesNestedUrl = NESTED_URL_PARAM.test(urlObj.search);
   if (REDIRECT_HOSTS.some((h) => hostname === h || hostname.endsWith("." + h)) ||
       (hostname === "linkedin.com" || hostname.endsWith(".linkedin.com")) && urlObj.pathname.includes("/slink") ||
       carriesNestedUrl) {
@@ -1199,7 +1260,7 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
 
 /**
  * Do all the links in this message point at the region's own allowlisted
- * agency/brand domains?
+ * agency/brand domains, or into its government estate?
  *
  * The companion to isOwnDomainSender for the case with no sender metadata to
  * trust: an SMS carries no verified sender, so the only checkable thing is
@@ -1213,13 +1274,21 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
  * scoring 55, because `authorityOwnDomains` is where organisations whose real
  * mail comes from a non-government domain are listed.
  *
+ * A host under one of the pack's `governmentHostSuffixes` counts too, with no
+ * allowlist entry. Its registry admits government bodies only, so the link
+ * cannot be faked either. The allowlist cannot enumerate those hosts. The US
+ * one names no state or local domain, so a genuine California DMV text linking
+ * dmv.ca.gov scored 40/suspicious, the same as a lookalike. Packs whose
+ * allowlist carries the bare suffix ("gov.au", "gov.uk") already worked this
+ * way. `minimal` packs, whose tier forbids an allowlist, could not.
+ *
  * Matching is exact-or-subdomain, identical to checkUrl's allowlist branch, so
- * "revenue.ie.evil.tk" does not qualify. Returns false when there are no links
- * at all — "no links" is not "safe links".
+ * "revenue.ie.evil.tk" and "dmv.ca.gov.evil.tk" do not qualify. Returns false
+ * when there are no links at all — "no links" is not "safe links".
  */
 function allLinksOnLegitDomains(
   urls: string[] | null,
-  pack: { legitDomains: string[]; authorityOwnDomains: string[]; trustedHostSuffixes: string[] },
+  pack: { legitDomains: string[]; authorityOwnDomains: string[]; governmentHostSuffixes: string[] },
   namedAuthorities: string[],
 ): boolean {
   if (!urls || urls.length === 0) return false;
@@ -1227,7 +1296,9 @@ function allLinksOnLegitDomains(
   return urls.every((u) => {
     let link: URL;
     try {
-      link = new URL(u.trim().startsWith("http") ? u.trim() : `https://${u.trim()}`);
+      // Read as checkUrl reads it, or "(https://my.gov.au)" fails the allowlist
+      // on the host "my.gov.au)".
+      link = new URL(parseableLink(u));
     } catch {
       return false;
     }
@@ -1251,13 +1322,21 @@ function allLinksOnLegitDomains(
       const domain = d.toLowerCase();
       return host === domain || host.endsWith("." + domain);
     });
-    if (!onAllowlist) return false;
+    // The government estate, matched the same exact-or-subdomain way. The
+    // leading dot is normalised rather than trusted: matched raw, an entry
+    // written as "gov.uk" would accept "fakegov.uk", which anyone can register.
+    const inGovEstate = pack.governmentHostSuffixes.some((suffix) => {
+      const estate = suffix.toLowerCase().replace(/^\./, "");
+      return host === estate || host.endsWith("." + estate);
+    });
+    if (!onAllowlist && !inGovEstate) return false;
 
-    // An allowlisted host carrying a nested URL is an open redirect: the real
-    // destination is the parameter, not the host. checkUrl already scores this
-    // shape as suspicious (see carriesNestedUrl), so honouring it here would
-    // let gov.ie/redirect?url=revenue-ie.top launder the exemption.
-    if (/[?&](url|u|redirect|dest|destination|target|continue|next)=https?(:|%3a)/i.test(link.search)) {
+    // An allowlisted or government host carrying a nested URL is an open
+    // redirect: the real destination is the parameter, not the host. checkUrl
+    // already scores this shape as suspicious (see carriesNestedUrl), so
+    // honouring it here would let gov.ie/redirect?url=revenue-ie.top launder
+    // the exemption.
+    if (NESTED_URL_PARAM.test(link.search)) {
       return false;
     }
 
@@ -1286,20 +1365,137 @@ function allLinksOnLegitDomains(
     // gov.ie scored 55 while advising "log in at gov.ie directly instead".
     //
     // A host inside the jurisdiction's own government estate satisfies ANY
-    // agency the message names. This is the same concept isOwnDomainSender
-    // uses: gov.au and gov.ie host the whole estate, so an agency's real link
-    // frequently lives on a domain that does not carry its name at all —
-    // Centrelink and Medicare both live under servicesaustralia.gov.au, and
-    // Revenue publishes under gov.ie. String matching cannot bridge a parent
-    // agency relationship, and requiring one scored those genuine messages 55
-    // while the emitted flag told the reader to use the very domain it flagged.
-    const inGovEstate =
-      pack.trustedHostSuffixes.some((suffix) => host.endsWith(suffix.toLowerCase())) ||
-      pack.trustedHostSuffixes.some((suffix) => host === suffix.replace(/^\./, "").toLowerCase());
+    // agency the message names. gov.au and gov.ie host the whole estate, so an
+    // agency's real link frequently lives on a domain that does not carry its
+    // name at all — Centrelink and Medicare both live under
+    // servicesaustralia.gov.au, Revenue publishes under gov.ie, and a county
+    // sheriff publishes under the county's .gov domain. String matching cannot
+    // bridge a parent agency relationship, and requiring one scored those
+    // genuine messages 55 while the emitted flag told the reader to use the
+    // very domain it flagged.
+    //
+    // The estate is the government-only suffixes, not every vetted registry.
+    // isOwnDomainSender trusts a sender on any vetted suffix, `.ac.za`
+    // included. That asks who may register there. This asks whether a link
+    // is an agency's official channel, and a university page is not.
     if (inGovEstate) return true;
 
     const haystack = `${host}.${registrableLabel(host)}`.replace(/[^a-z0-9]/g, "");
     return namedAuthorities.every((a) => authorityMatchesHost(a, haystack));
+  });
+}
+
+/**
+ * Whether the text gives a number someone could dial.
+ *
+ * Region-agnostic, but a *dialable* number only. Three shapes: international
+ * `+NN…`, a national trunk-prefixed `0…`, and non-geographic service ranges
+ * that carry no trunk prefix (AU 1800/1300/13xx, US/CA 1-8xx). The previous
+ * AU-only pattern meant the crypto-exchange callback composite could never fire
+ * outside Australia.
+ *
+ * Deliberately no bare-digit-run alternative. A 10-14 digit sequence with no
+ * dialing prefix is far more often an order number, reference or invoice ID —
+ * "suspicious login on order 1234567890123, call support" satisfied the phone
+ * half with no phone number present at all. The service-number branch is
+ * prefix-anchored for the same reason: `1[38]00` and `1-8xx` are real dialing
+ * patterns, not any digit string that happens to be long enough.
+ *
+ * Shared by that composite and pointsOnlyAtNamedBrand, so a number one of them
+ * reads as dialable is one the other does too.
+ */
+function hasDialableNumber(text: string): boolean {
+  return (
+    /\+\d{1,3}[\s-]?(?:\d[\s-]?){6,14}\d/.test(text) ||
+    /\b0\d(?:[\s-]?\d){7,10}\b/.test(text) ||
+    /\b1[\s-]?(?:800|300|3\d{2}|8\d{2})(?:[\s-]?\d){5,8}\b/.test(text) ||
+    /\b13[\s-]?\d{2}[\s-]?\d{2}\b/.test(text)
+  );
+}
+
+/**
+ * Does the message point only at the own site of the brand it names?
+ *
+ * The brand twin of allLinksOnLegitDomains. A brand mention is deferred because
+ * naming the brand is what a genuine message from it does — and linking to the
+ * brand's own site is the same kind of fact, so that link must not be what
+ * settles the row. It was: "Amazon: your order has shipped. Track it at
+ * https://www.amazon.com.au/orders" scored 35/suspicious on that link alone,
+ * under a flag advising "not via any link in this message".
+ *
+ * The agency helper's rules are kept where they carry over: EVERY link must
+ * qualify (the padding evasion), an open redirect does not, and the link must
+ * not contradict a brand the prose names — "DoorDash: … at
+ * https://www.amazon.com.au/…" keeps scoring, while a message that names its
+ * brand nowhere but the link keeps the exemption, as genuine notifications do.
+ *
+ * "Own site" is the `ownDomain` guard's rule — the brand must END the host,
+ * subdomains and two-part suffixes allowed — asked of the Public Suffix List
+ * rather than a regex, with the suffix held to the region's `brandSuffixes`.
+ * Both are stricter than that guard on purpose. The guard decides whether a
+ * hostname earns +20; this withholds a link's corroboration, so a wrong yes
+ * reads a lure as safe. Its regex accepts any one or two labels after the brand
+ * as a suffix, so "amazon.tk" and "amazon.evil.tk" both pass it, and the first
+ * scored 35 with nothing but its link holding it there.
+ *
+ * Two conditions have no counterpart in the agency helper, whose exemption
+ * drops its row outright rather than withdrawing one source of corroboration:
+ *
+ *   · Bare hosts and email addresses count as links. The hostname rule tests
+ *     the whole message, so one own-site host anywhere disarms it for every
+ *     other: "… https://www.amazon.com.au/orders or email
+ *     support@amazon-help.tk" was held at 35 by its link alone.
+ *   · No phone number. The callback composite stands down for any message
+ *     with a link, so the link was also what held "If this wasn't you, call
+ *     1800 123 456 to cancel" at 35. A real site vouches for nothing about a
+ *     number.
+ *
+ * `prose` is the lowercased message with its schemed links removed — the text
+ * the agency rule reads names from, for its reason: a link's own hostname must
+ * not be what proves the message names that brand.
+ */
+function pointsOnlyAtNamedBrand(
+  text: string,
+  prose: string,
+  urls: string[],
+  pack: Pick<RegionPack, "brandMentions" | "brandSuffixes" | "suspiciousTlds">,
+): boolean {
+  const rest = text.replace(/https?:\/\/\S+/gi, " ");
+  if (urls.length === 0 || hasDialableNumber(rest)) return false;
+
+  // Entries as the registrable label they would own: "uber eats" is ubereats.
+  const asLabel = (brand: string) => brand.toLowerCase().replace(/\s+/g, "");
+  const { substring, word } = pack.brandMentions;
+  const brands = new Set([...substring, ...word].map(asLabel));
+  const named = [
+    ...substring.filter((b) => containsLoose(prose, b)),
+    ...word.filter((b) => new RegExp(`\\b${b}\\b`, "i").test(prose)),
+  ].map(asLabel);
+
+  // Anchored at a token start, as stripUrlOwnedText anchors the same shape, so
+  // a long run with no "@" in it is scanned once rather than from every offset.
+  const emailDomains = [...rest.matchAll(/(?<!\S)\S+@(\S+)/g)].map((m) => m[1]);
+
+  return [...urls, ...extractBareHosts(text, pack.suspiciousTlds), ...emailDomains].every((raw) => {
+    const token = stripTrailingPunctuation(raw.trim());
+    let link: URL;
+    try {
+      link = new URL(/^https?:\/\//i.test(token) ? token : `https://${token}`);
+    } catch {
+      return false;
+    }
+    if (NESTED_URL_PARAM.test(link.search)) return false;
+
+    // Root dot stripped, as allLinksOnLegitDomains does and for its reason.
+    const host = link.hostname.toLowerCase().replace(/\.+$/, "");
+    const owner = registrableLabel(host);
+    if (!brands.has(owner) || !pack.brandSuffixes.includes(publicSuffix(host))) return false;
+
+    // A name in the prose agrees with the site if it IS the owner, or a shorter
+    // alias inside it — "nbn" for nbnco.com.au. Under three characters only the
+    // exact label counts, the floor authorityMatchesHost keeps: "ee" is EE's
+    // own label, not something to go looking for inside another brand's.
+    return named.every((n) => n === owner || (n.length >= 3 && owner.includes(n)));
   });
 }
 
@@ -1520,6 +1716,87 @@ function addSplicedWordingSignals(
   }
 }
 
+/**
+ * The host that a brand-entry match in `lower` sits in, or null when the text
+ * around the match is not a host.
+ *
+ * Reads outwards from the match over host characters, no further than a DNS
+ * name can run (253). Null, so the caller keeps its squat reading, when the
+ * run is longer than that or when its neighbours say it is not a site:
+ *
+ *   · Before it, only a scheme's "://", whitespace, "@", or an opening bracket
+ *     or quote. A bare "/" makes the run a path ("secure-pay.net/nbnco.com.au")
+ *     and "=" a query value ("?u=nbnco.com.au").
+ *   · After it, only whitespace, a path, port, query or fragment delimiter, a
+ *     closing bracket or quote, or sentence punctuation. "@" makes the run a
+ *     userinfo prefix or an email's local part ("nbnco.com.au@gmail.com"), and
+ *     "%" or a non-ASCII letter means the real host carries on past what was
+ *     read ("nbnco.com.au%2esecure-pay.net").
+ *
+ * Dots and hyphens at either end are dropped: a trailing dot ends a sentence,
+ * or is the DNS root.
+ */
+function hostAround(lower: string, start: number, end: number): string | null {
+  const hostChar = /[a-z0-9.-]/;
+  let from = start;
+  while (from > 0 && hostChar.test(lower[from - 1])) {
+    if (end - --from > 253) return null;
+  }
+  let to = end;
+  while (to < lower.length && hostChar.test(lower[to])) {
+    if (++to - from > 253) return null;
+  }
+
+  const opens =
+    from === 0 || /[\s([<"'@]/.test(lower[from - 1]) || lower.slice(Math.max(0, from - 3), from) === "://";
+  const closes = to === lower.length || /[\s/:?#)\]>"',;!]/.test(lower[to]);
+  if (!opens || !closes) return null;
+
+  // Trimmed by index: CodeQL flags `/[.-]+$/` as polynomial. The 253 cap keeps
+  // the run short here, but nothing in the pattern says so.
+  let first = from;
+  let last = to;
+  while (first < last && (lower[first] === "." || lower[first] === "-")) first++;
+  while (last > first && (lower[last - 1] === "." || lower[last - 1] === "-")) last--;
+  const host = lower.slice(first, last);
+  return /^[a-z0-9.-]+$/.test(host) ? host : null;
+}
+
+/**
+ * Does every place a brand entry sits glued into a host fall on a listed
+ * brand's own site?
+ *
+ * The brand-in-hostname rule judges each entry alone, so a short entry inside
+ * a longer one's label read that brand's real site as a squat of the short
+ * one: "nbn" inside nbnco.com.au, "esb" inside esbnetworks.ie, "dunnes" inside
+ * dunnesstores.com. "NBN Co: your new service is ready. Details at
+ * www.nbnco.com.au/connect" scored 20/suspicious on that alone, and 35 with
+ * the link written out; the two IE pairs scored the same.
+ *
+ * A listed brand's own site is a host whose registrable label IS an entry,
+ * spaces removed ("nbn co" owns nbnco), on one of the region's brandSuffixes.
+ * The Public Suffix List decides what the registrable label is, so
+ * nbnco.com.au.evil.tk belongs to "evil" and nbnco-support.top to
+ * "nbnco-support". Every occurrence must qualify, so a real host does not
+ * excuse a squat elsewhere in the same message — which the ownDomain guard,
+ * testing the whole message at once, cannot promise.
+ */
+function gluedOnlyOnListedBrandSites(
+  lower: string,
+  glued: RegExp,
+  brandLabels: ReadonlySet<string>,
+  brandSuffixes: readonly string[],
+): boolean {
+  for (const match of lower.matchAll(new RegExp(glued.source, "gi"))) {
+    const start = match.index ?? 0;
+    const host = hostAround(lower, start, start + match[0].length);
+    if (!host || !brandLabels.has(registrableLabel(host)) || !brandSuffixes.includes(publicSuffix(host))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function checkSms(
   text: string,
   blocklist?: HostLookup,
@@ -1573,10 +1850,22 @@ export function checkSms(
   // story for the teller. Scored once, however many phrases appear. Probed
   // 2026-10-06: "Do not tell your bank about this call" in an FBI lure scored
   // safe 0. Curly apostrophes are folded so "don’t" matches the list.
-  if (mentionsAny(lower.replace(/[\u2018\u2019]/g, "'"), SCAM_COACHING_PHRASES)) {
+  //
+  // The workplace form (#549) is the same instruction aimed at colleagues
+  // instead of the bank, so it shares the rule and its single +30 rather than
+  // stacking a second score for one tactic. Only the wording differs, and the
+  // bank wording wins when both appear.
+  const coachingText = lower.replace(/[\u2018\u2019]/g, "'");
+  if (mentionsAny(coachingText, SCAM_COACHING_PHRASES)) {
     sig.add(
       "message",
       "Tells you to keep this from your bank, or what to tell the bank — scam coaching. No police force, agency or bank fraud team asks you to hide a payment from your bank. Anyone who does is the scammer.",
+      30,
+    );
+  } else if (mentionsAny(coachingText, TRANSFER_SECRECY_PHRASES)) {
+    sig.add(
+      "message",
+      "Tells you to keep this transfer secret — the script of fake-CEO payment fraud, where someone posing as an executive or their lawyer asks for an urgent transfer. No genuine executive or lawyer stops you checking a transfer with your finance team. Confirm it by calling them on a number you already have, not one in this message.",
       30,
     );
   }
@@ -1839,8 +2128,11 @@ export function checkSms(
   // scores, because stripping is by line rather than by URL.
   const scannable = stripListManagementHeaders(text);
   const urlMatch = scannable.match(/https?:\/\/[^\s]+/gi);
+  // Kept so the brand mention below can decline it as corroboration when the
+  // link is the brand's own site — see pointsOnlyAtNamedBrand.
+  let linkRow: Readonly<Signal> | undefined;
   if (urlMatch) {
-    sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}...`, 15);
+    linkRow = sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}...`, 15);
     // Check the embedded URL too
     const urlCheck = checkUrl(urlMatch[0], blocklist, region);
     if (urlCheck.score > 40) {
@@ -2278,6 +2570,11 @@ export function checkSms(
   // writes their own name that way. A brand in prose ("Your Amazon order has
   // shipped") is what a genuine message DOES contain, so only that half is
   // deferred. Without this split "Verify at amazonsupport.tk now" scored 0.
+  //
+  // Entries as the registrable label each would own: "nbn co" is nbnco.
+  const brandLabels: ReadonlySet<string> = new Set(
+    [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].map((b) => b.toLowerCase().replace(/\s+/g, "")),
+  );
   const brandInHostname = [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].some((b) => {
     const brand = b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // The brand appears inside a hostname label.
@@ -2309,7 +2606,14 @@ export function checkSms(
       `(?:^|[\\s/@.])${brand}\\.[a-z]{2,}(?:\\.[a-z]{2,})?(?![a-z0-9-]|\\.[a-z0-9-])`,
       "i",
     );
-    return glued.test(lower) && !ownDomain.test(lower);
+    // …nor only ever inside another listed brand's own site. Judged alone, a
+    // short entry reads a longer one's real domain as a squat of itself — "nbn"
+    // in nbnco.com.au. See gluedOnlyOnListedBrandSites.
+    return (
+      glued.test(lower) &&
+      !ownDomain.test(lower) &&
+      !gluedOnlyOnListedBrandSites(lower, glued, brandLabels, PACK.brandSuffixes)
+    );
   });
   if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => containsLoose(lower, b))) {
     // Deferred for the same reason as the agency mention above: naming a brand
@@ -2322,11 +2626,30 @@ export function checkSms(
     if (brandInHostname) {
       sig.add("message", "Claims to be from a well-known company — verify by logging in directly through the official app or website, not via any link in this message", 20);
     } else {
+      // A link to the brand's own site is the same kind of fact as its name —
+      // it is where the genuine message sends you — so it may not settle this
+      // row (see pointsOnlyAtNamedBrand). Anything else that scores still does:
+      // urgency, an ask, a call-back prompt.
+      //
+      // That reaches the overlap above as well. In GB, US, NZ and IE the postal
+      // sites are on legitDomains, so the agency row already stands down for a
+      // text linking to one, and this row was all that was left: "Royal Mail:
+      // your parcel is out for delivery today. Track it at
+      // https://www.royalmail.com/…" scored 35, as did its USPS, NZ Post and
+      // An Post twins.
+      //
+      // SMS only, like the agency exemption: an email has a sender domain, and
+      // a body link must not stand in for it.
+      const ownSiteLink =
+        channel === "sms" && urlMatch && pointsOnlyAtNamedBrand(scannable, proseOnly, urlMatch, PACK)
+          ? linkRow
+          : undefined;
       sig.addDeferred(
         "message",
         "Names a well-known company, with nothing else unusual in the message — on its own that is ordinary for mail from that company. If it asks you to do something, go to the official app or website yourself rather than through this message.",
         "Claims to be from a well-known company — verify by logging in directly through the official app or website, not via any link in this message",
         20,
+        ownSiteLink,
       );
     }
   }
@@ -2437,22 +2760,8 @@ export function checkSms(
   // whichever brand actually matched — the old copy asserted "CoinSpot, Swyftx
   // and Binance" to every region.
   const cryptoToadHit = CRYPTO_TOAD_BRANDS.find((b) => containsLoose(lower, b));
-  // Region-agnostic, but a *dialable* number only. Three shapes: international
-  // `+NN…`, a national trunk-prefixed `0…`, and non-geographic service ranges
-  // that carry no trunk prefix (AU 1800/1300/13xx, US/CA 1-8xx). The previous
-  // AU-only pattern meant this composite could never fire outside Australia.
-  //
-  // Deliberately no bare-digit-run alternative. A 10-14 digit sequence with no
-  // dialing prefix is far more often an order number, reference or invoice ID —
-  // "suspicious login on order 1234567890123, call support" satisfied the phone
-  // half with no phone number present at all. The service-number branch is
-  // prefix-anchored for the same reason: `1[38]00` and `1-8xx` are real dialing
-  // patterns, not any digit string that happens to be long enough.
-  const hasPhoneNumber =
-    /\+\d{1,3}[\s-]?(?:\d[\s-]?){6,14}\d/.test(text) ||
-    /\b0\d(?:[\s-]?\d){7,10}\b/.test(text) ||
-    /\b1[\s-]?(?:800|300|3\d{2}|8\d{2})(?:[\s-]?\d){5,8}\b/.test(text) ||
-    /\b13[\s-]?\d{2}[\s-]?\d{2}\b/.test(text);
+  // A dialable number only, not any long run of digits — see hasDialableNumber.
+  const hasPhoneNumber = hasDialableNumber(text);
   const mentionsCalling = /\bcall\b|\bphone\b|\bcontact (support|us)\b|\bhelpline\b/i.test(text);
   const hasUrl = /https?:\/\/|www\.|\.[a-z]{2,}\//i.test(text);
 
@@ -2576,8 +2885,45 @@ const ATTACH_WORD = String.raw`attach(?:ment|ments|ed|ing)?|enclosed`;
 /** Payload framing, which stands in for an attachment word. */
 const PAYLOAD_NOUN = String.raw`invoice|statement|receipt|remittance`;
 
-/** A filename ending `.svg`. Found first, judged second. */
-const SVG_TOKEN = /\b[\w.-]+\.svg\b/gi;
+/** A run of the characters a filename is made of. */
+const FILENAME_RUN = /[\w.-]+/g;
+const WORD_CHAR = /\w/;
+
+/**
+ * Each filename ending `.svg` in a line, with where it starts. Found first,
+ * judged second.
+ *
+ * Gives exactly what `/\b[\w.-]+\.svg\b/gi` matched, in linear time. That
+ * pattern was quadratic on a long run of filename characters with no `.svg`
+ * boundary at its end, such as a host built of many short labels: from each
+ * word start in the run, `[\w.-]+` ran to the end of the run and backed off
+ * looking for `.svg`. Measured through `checkEmail`: 12ms at 8 KB, 160ms at
+ * 32 KB, against an `analyzeContent` that is otherwise linear.
+ *
+ * The pattern's matches can be read off each maximal run directly. A run's
+ * left edge is a word boundary only if its first character is a word
+ * character. Otherwise the first boundary in the run is its first word
+ * character, so that is where a match starts. Greedy `[\w.-]+` then backs off
+ * to the run's LAST `.svg` that is followed by a boundary, which is the end of
+ * the run or a `.` or `-`. That consumes every candidate in the run, so each
+ * run holds at most one match.
+ */
+function* svgTokens(line: string): Generator<{ token: string; start: number }> {
+  FILENAME_RUN.lastIndex = 0;
+  for (let m = FILENAME_RUN.exec(line); m !== null; m = FILENAME_RUN.exec(line)) {
+    const run = m[0];
+    let first = 0;
+    while (first < run.length && !WORD_CHAR.test(run[first])) first++;
+    const lower = run.toLowerCase();
+    for (let dot = lower.lastIndexOf(".svg"); dot > first; dot = lower.lastIndexOf(".svg", dot - 1)) {
+      const after = dot + 4;
+      if (after === run.length || !WORD_CHAR.test(run[after])) {
+        yield { token: run.slice(first, after), start: m.index + first };
+        break;
+      }
+    }
+  }
+}
 
 /** How far either side of the token the attachment language may sit. */
 const ATTACH_WINDOW = 40;
@@ -2641,10 +2987,8 @@ function hasAttachedSvg(text: string): string | null {
   // reference on one line and the body below, and matching across lines made
   // every such email a phishing hit.
   for (const line of text.split(/\r?\n/)) {
-    SVG_TOKEN.lastIndex = 0;
-    for (let m = SVG_TOKEN.exec(line); m !== null; m = SVG_TOKEN.exec(line)) {
-      const start = m.index;
-      const end = start + m[0].length;
+    for (const { token, start } of svgTokens(line)) {
+      const end = start + token.length;
       if (isAssetReference(line.slice(Math.max(0, start - ASSET_CONTEXT), start))) continue;
 
       // The window INCLUDES the token, which is deliberate and was measured
@@ -2661,7 +3005,7 @@ function hasAttachedSvg(text: string): string | null {
         return re.test(line.slice(Math.max(0, start - window), end + window));
       };
       if (near(ATTACH_WINDOW, ATTACH_WORD) || near(PAYLOAD_WINDOW, PAYLOAD_NOUN)) {
-        return m[0];
+        return token;
       }
     }
   }
@@ -3284,7 +3628,7 @@ export async function analyzeContent(content: string, blocklist?: HostLookup, re
   // Distinct URLs found anywhere in the input (trailing punctuation trimmed),
   // plus schemeless hostnames — scam SMS routinely drops the scheme, and those
   // previously produced no URL card at all. See extractBareHosts.
-  const schemed = (text.match(URL_GLOBAL) || []).map((u) => u.replace(/[.,;:!?)]+$/, ""));
+  const schemed = (text.match(URL_GLOBAL) || []).map((u) => stripTrailingPunctuation(u));
   const bare = extractBareHosts(text, resolveRegionPack(region).suspiciousTlds);
   const urls = Array.from(new Set([...schemed, ...bare])).slice(0, 3);
 

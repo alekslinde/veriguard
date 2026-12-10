@@ -365,14 +365,7 @@ need modification.
 
 ## Region demand signal
 
-The `region` column on the `reports` table has been populated since Phase 2. The
-demand-signal script (`scripts/region-demand.ts`) requires `TURSO_DATABASE_URL`
-and `TURSO_AUTH_TOKEN` environment variables. These are unavailable in the managed
-cloud environment where this sweep runs.
-
-Region demand data is therefore unavailable for this cycle. This is a standing
-gap in the automated sweep; a manual run of `npm run region-demand` against a
-local environment with Turso credentials would supply it. The data would be most
+Not measured this cycle. The data would be most
 useful for prioritising coverage investment between the partial-coverage pack
 (CA) and identifying whether non-AU regions are seeing meaningful submission
 volume.

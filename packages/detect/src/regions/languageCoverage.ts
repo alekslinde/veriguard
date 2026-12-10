@@ -77,8 +77,8 @@ export type LanguageCoverage = "covered" | "partial" | "none";
  * exists to stop, re-entering through the back door.
  *
  * `brandMentions` and `typosquatBrands` are excluded for the same reason, and
- * `legitDomains` / `trustedHostSuffixes` because a hostname is not prose at
- * all.
+ * `legitDomains` / `trustedHostSuffixes` / `governmentHostSuffixes` because a
+ * hostname is not prose at all.
  */
 export const PROSE_FIELDS = [
   "urgencyWords",

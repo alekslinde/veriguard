@@ -47,7 +47,7 @@ The two smaller proposals (GB DVLA payment-failure phrasing, BASE account-compro
 | 3 | D3 — BASE: "account compromised" variants | BASE | NASC/AFP Sep 2026 advisory; "account was compromised" not caught by existing entry |
 
 **No new pack-interface fields needed.** All proposals target existing arrays.
-**Region demand:** Turso DB unavailable in cloud environment — see §Region demand signal.
+**Region demand:** not measured this cycle.
 
 ---
 
@@ -307,11 +307,7 @@ No new fields required this cycle. All proposals target existing array types (`A
 
 ## Region demand signal
 
-Turso DB (`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`) is unavailable in the managed cloud execution environment — egress to the Turso host is blocked. This is a standing gap in the automated sweep; all prior cycles have recorded the same result. The `scripts/region-demand.ts` script is available for local execution:
-
-```bash
-TURSO_DATABASE_URL=<url> TURSO_AUTH_TOKEN=<token> npx ts-node scripts/region-demand.ts
-```
+Not measured this cycle.
 
 The `region` column defaults to `''` for pre-Phase-2 rows. The query should handle the empty string separately from ISO codes to distinguish instrumentation gaps from genuinely region-less submissions.
 
@@ -345,4 +341,4 @@ The `region` column defaults to `''` for pre-Phase-2 rows. The query should hand
 | CERT NZ advisory September 2, 2026 — ClickFix (`cert.govt.nz`) | 1 | NZ coverage check (already covered) |
 | FraudSMART BPFI Q2 2026 report (`fraudsmart.ie`) | 2 | IE threat volume context (not a new text signal) |
 
-All direct HTTP fetches to government/consumer-protection domains returned `EGRESS_BLOCKED` in this execution environment. Findings were obtained via `WebSearch` tool. Source URLs are cited as published; content was not directly verified via HTTP this cycle.
+Findings were obtained from search-indexed copies of the cited pages. Source URLs are cited as published; their content was not fetched directly this cycle.

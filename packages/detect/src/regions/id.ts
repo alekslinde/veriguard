@@ -75,6 +75,7 @@ export const ID: RegionDefinition = {
   // not a government eligibility bar, and is exactly the namespace a scammer
   // buys.
   trustedHostSuffixes: [".go.id"],
+  governmentHostSuffixes: [".go.id"],
   brandSuffixes: ["id", "co.id", "or.id", "web.id", "ac.id", "go.id", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

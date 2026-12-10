@@ -14,7 +14,8 @@
 // someone with no local knowledge:
 //   · authorityMentions   — the agencies scammers impersonate, by name
 //   · reportingBody/Url    — where a victim actually goes
-//   · trustedHostSuffixes  — registry-GATED suffixes only
+//   · trustedHostSuffixes  — registry-GATED suffixes only, and the subset of
+//     them open to government bodies only (governmentHostSuffixes)
 //   · phonePlan            — premium ranges and emergency numbers, both public
 //
 // WHAT IT MUST NOT CONTAIN, AND WHY
@@ -155,6 +156,9 @@ export const SG: RegionDefinition = {
   // exactly the domains a scammer registers. Same reasoning as `.co.uk` in the
   // GB pack and `.ca` in CA.
   trustedHostSuffixes: [".gov.sg", ".edu.sg"],
+  // `.edu.sg` is vetted but admits schools, so it is no agency's official
+  // channel.
+  governmentHostSuffixes: [".gov.sg"],
   // Public-registry facts, which is all a `minimal` pack may assert: these are
   // Singapore's registrable namespaces, not a judgement about which brands use
   // which.

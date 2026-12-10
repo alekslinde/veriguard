@@ -67,8 +67,7 @@ notification-style phishing composite, see below) would need one — recorded
 under Pack-interface notes rather than proposed, because the phrase-only fix
 (D2) already closes most of the practical gap at far lower risk.
 
-**Region demand:** Turso is unreachable from this cloud sandbox, as in every
-prior cycle — see §Region demand signal.
+**Region demand:** not measured this cycle.
 
 ---
 
@@ -375,13 +374,7 @@ real one, not a copy-paste of the existing field.
 
 ## Region demand signal
 
-`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` are unset in this cloud execution
-environment — same standing gap recorded in every prior cycle since at least
-2026-08-23. `scripts/region-demand.ts` exists and is ready to run against
-production credentials (`TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npx tsx
-scripts/region-demand.ts`), but cannot be run from here. No figures are
-estimated or invented; this section remains evidence for a future decision,
-not a decision itself.
+Not measured this cycle. No figures are estimated or invented.
 
 ---
 

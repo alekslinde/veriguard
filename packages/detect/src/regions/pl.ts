@@ -73,6 +73,7 @@ export const PL: RegionDefinition = {
   // deliberately absent — it is open to any registrant, the same reasoning as
   // `.co.uk` in GB.
   trustedHostSuffixes: [".gov.pl"],
+  governmentHostSuffixes: [".gov.pl"],
   brandSuffixes: ["pl", "com.pl", "net.pl", "org.pl", "gov.pl", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

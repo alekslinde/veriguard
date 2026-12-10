@@ -76,6 +76,7 @@ export const ES: RegionDefinition = {
   // deliberately absent — Red.es registers it with only a light identity
   // check, not an eligibility bar.
   trustedHostSuffixes: [".gob.es"],
+  governmentHostSuffixes: [".gob.es"],
   brandSuffixes: ["es", "com.es", "org.es", "nom.es", "gob.es", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

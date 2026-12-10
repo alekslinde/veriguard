@@ -103,6 +103,10 @@ export const IN: RegionDefinition = {
   // academic institutions — all three vetted by the registry. `.in` and
   // `.co.in` are deliberately absent: both are open to any registrant.
   trustedHostSuffixes: [".gov.in", ".nic.in", ".ac.in"],
+  // `.nic.in` is allocated by the government's own National Informatics Centre
+  // to the bodies it serves. `.ac.in` is vetted but academic, so it is no
+  // agency's official channel.
+  governmentHostSuffixes: [".gov.in", ".nic.in"],
   brandSuffixes: ["co.in", "in", "net.in", "org.in", "firm.in", "gen.in", "ind.in", "ac.in", "gov.in", "nic.in", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],
