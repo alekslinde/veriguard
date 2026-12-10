@@ -84,7 +84,7 @@
 # 09-09 header.
 
 version: 1
-updated: 2026-11-09
+updated: 2026-12-11
 
 tiers:
   1:
@@ -1172,10 +1172,16 @@ tiers:
       check: manual
       trust: low
     - domain: fraudbrokers.net
-      name: Fraud Brokers
+      name: Fraud Brokers (RETIRED)
       url: https://fraudbrokers.net
       check: manual
       trust: low
+      retired: true
+      note: >-
+        Domain no longer resolves (NXDOMAIN from two public resolvers,
+        2026-12-11). Retired 2026-12-11, kept as a record. Its one citation,
+        the 2026-07-26 Quantum AI platform-name proposal, also rests on
+        Scamwatch and the ACCC, so that rule keeps its evidence.
     - domain: forteclaim.com
       name: ForteClaim
       url: https://forteclaim.com
