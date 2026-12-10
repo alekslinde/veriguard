@@ -214,11 +214,8 @@ fake investment platform names or FMA endorsement claims already in the pack.
 
 ## Region Demand Signal
 
-**Unavailable this cycle.** The Turso connection string is not provisioned in the
-automated cloud environment. The `npm run region-demand` script exists
-(`scripts/region-demand.ts`) but requires `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`
-to be set. Regional submission frequency data would help prioritise between AU D2/D3
-if both can't ship in the same release.
+Not measured this cycle. Regional submission frequency data would help prioritise
+between AU D2/D3 if both can't ship in the same release.
 
 ---
 

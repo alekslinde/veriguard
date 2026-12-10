@@ -54,12 +54,7 @@ Charge Notice phrasing) was re-investigated this cycle as a result (see
 shipped as #513 — see the note above). No other functional changes found in
 `packages/detect/src/` this cycle.
 
-**Region demand signal:** the production libSQL/Turso database is not
-reachable from this research environment — no `local.db` fallback file
-exists in this checkout, `.env.local` is absent, and no `TURSO_DATABASE_URL`
-/ `TURSO_AUTH_TOKEN` environment variables are set. Same finding as every
-prior cycle; no figures are estimated or invented in its place. See *Region
-demand signal*, below.
+**Region demand signal:** not measured this cycle.
 
 ---
 
@@ -451,13 +446,7 @@ distinction matters.
 
 ## Region demand signal
 
-Not measurable this cycle. `lib/reportStore.ts`'s `region` column exists and
-is written on every report (`storeReport`, `lib/reportStore.ts:256`), but the
-production libSQL/Turso database is not reachable from this research
-environment: no `local.db` SQLite fallback exists in this checkout, no
-`.env.local` file is present, and no `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`
-environment variables are set. This is the same finding every prior cycle has
-recorded. No figures — including the rest-of-world (`ZZ`) fallback count,
+Not measured this cycle. No figures — including the rest-of-world (`ZZ`) fallback count,
 which would be the clearest measure of unmet regional demand — are estimated
 or invented in its place.
 

@@ -743,6 +743,31 @@ const NESTED_URL_PARAM = /[?&](url|u|redirect|dest|destination|target|continue|n
 // URL checker
 // ────────────────────────────────────────────────────────────────────────────
 
+/**
+ * A link as found in a message, made ready for `new URL()`: trimmed of the
+ * punctuation it picked up from the prose around it, and given a scheme if it
+ * has none.
+ *
+ * The trim happens here, where links are parsed, rather than at each regex
+ * that extracts one, so every caller gets it. Left on, the punctuation parses
+ * into the hostname. The "," of "…amazon.com.au, thanks" made the host
+ * "www.amazon.com.au,", which Amazon does not own, so the brand read as
+ * squatting it and a genuine link scored 45 as a lookalike. It hid evidence
+ * too: "amazon-support.tk)" has no ".tk" top-level domain to score. See
+ * stripTrailingPunctuation, which keeps a balanced ")".
+ *
+ * A link that is nothing but punctuation, after its scheme or without one, is
+ * kept whole. "https://..." is a link someone elided, not "https://" and a
+ * full stop, and trimmed to nothing it would fail to parse, which checkUrl
+ * scores as a malformed link.
+ */
+function parseableLink(raw: string): string {
+  const written = raw.trim();
+  const trimmed = stripTrailingPunctuation(written);
+  const link = trimmed === "" || trimmed.endsWith("://") ? written : trimmed;
+  return link.startsWith("http") ? link : `https://${link}`;
+}
+
 export function checkUrl(
   raw: string,
   blocklist?: HostLookup,
@@ -774,7 +799,7 @@ export function checkUrl(
   const sig = new Signals();
   let urlObj: URL | null = null;
 
-  const input = raw.trim().startsWith("http") ? raw.trim() : `https://${raw.trim()}`;
+  const input = parseableLink(raw);
 
   try {
     urlObj = new URL(input);
@@ -1271,7 +1296,9 @@ function allLinksOnLegitDomains(
   return urls.every((u) => {
     let link: URL;
     try {
-      link = new URL(u.trim().startsWith("http") ? u.trim() : `https://${u.trim()}`);
+      // Read as checkUrl reads it, or "(https://my.gov.au)" fails the allowlist
+      // on the host "my.gov.au)".
+      link = new URL(parseableLink(u));
     } catch {
       return false;
     }
@@ -1687,6 +1714,87 @@ function addSplicedWordingSignals(
   )) {
     sig.add(row.source, row.text, row.points);
   }
+}
+
+/**
+ * The host that a brand-entry match in `lower` sits in, or null when the text
+ * around the match is not a host.
+ *
+ * Reads outwards from the match over host characters, no further than a DNS
+ * name can run (253). Null, so the caller keeps its squat reading, when the
+ * run is longer than that or when its neighbours say it is not a site:
+ *
+ *   · Before it, only a scheme's "://", whitespace, "@", or an opening bracket
+ *     or quote. A bare "/" makes the run a path ("secure-pay.net/nbnco.com.au")
+ *     and "=" a query value ("?u=nbnco.com.au").
+ *   · After it, only whitespace, a path, port, query or fragment delimiter, a
+ *     closing bracket or quote, or sentence punctuation. "@" makes the run a
+ *     userinfo prefix or an email's local part ("nbnco.com.au@gmail.com"), and
+ *     "%" or a non-ASCII letter means the real host carries on past what was
+ *     read ("nbnco.com.au%2esecure-pay.net").
+ *
+ * Dots and hyphens at either end are dropped: a trailing dot ends a sentence,
+ * or is the DNS root.
+ */
+function hostAround(lower: string, start: number, end: number): string | null {
+  const hostChar = /[a-z0-9.-]/;
+  let from = start;
+  while (from > 0 && hostChar.test(lower[from - 1])) {
+    if (end - --from > 253) return null;
+  }
+  let to = end;
+  while (to < lower.length && hostChar.test(lower[to])) {
+    if (++to - from > 253) return null;
+  }
+
+  const opens =
+    from === 0 || /[\s([<"'@]/.test(lower[from - 1]) || lower.slice(Math.max(0, from - 3), from) === "://";
+  const closes = to === lower.length || /[\s/:?#)\]>"',;!]/.test(lower[to]);
+  if (!opens || !closes) return null;
+
+  // Trimmed by index: CodeQL flags `/[.-]+$/` as polynomial. The 253 cap keeps
+  // the run short here, but nothing in the pattern says so.
+  let first = from;
+  let last = to;
+  while (first < last && (lower[first] === "." || lower[first] === "-")) first++;
+  while (last > first && (lower[last - 1] === "." || lower[last - 1] === "-")) last--;
+  const host = lower.slice(first, last);
+  return /^[a-z0-9.-]+$/.test(host) ? host : null;
+}
+
+/**
+ * Does every place a brand entry sits glued into a host fall on a listed
+ * brand's own site?
+ *
+ * The brand-in-hostname rule judges each entry alone, so a short entry inside
+ * a longer one's label read that brand's real site as a squat of the short
+ * one: "nbn" inside nbnco.com.au, "esb" inside esbnetworks.ie, "dunnes" inside
+ * dunnesstores.com. "NBN Co: your new service is ready. Details at
+ * www.nbnco.com.au/connect" scored 20/suspicious on that alone, and 35 with
+ * the link written out; the two IE pairs scored the same.
+ *
+ * A listed brand's own site is a host whose registrable label IS an entry,
+ * spaces removed ("nbn co" owns nbnco), on one of the region's brandSuffixes.
+ * The Public Suffix List decides what the registrable label is, so
+ * nbnco.com.au.evil.tk belongs to "evil" and nbnco-support.top to
+ * "nbnco-support". Every occurrence must qualify, so a real host does not
+ * excuse a squat elsewhere in the same message — which the ownDomain guard,
+ * testing the whole message at once, cannot promise.
+ */
+function gluedOnlyOnListedBrandSites(
+  lower: string,
+  glued: RegExp,
+  brandLabels: ReadonlySet<string>,
+  brandSuffixes: readonly string[],
+): boolean {
+  for (const match of lower.matchAll(new RegExp(glued.source, "gi"))) {
+    const start = match.index ?? 0;
+    const host = hostAround(lower, start, start + match[0].length);
+    if (!host || !brandLabels.has(registrableLabel(host)) || !brandSuffixes.includes(publicSuffix(host))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function checkSms(
@@ -2462,6 +2570,11 @@ export function checkSms(
   // writes their own name that way. A brand in prose ("Your Amazon order has
   // shipped") is what a genuine message DOES contain, so only that half is
   // deferred. Without this split "Verify at amazonsupport.tk now" scored 0.
+  //
+  // Entries as the registrable label each would own: "nbn co" is nbnco.
+  const brandLabels: ReadonlySet<string> = new Set(
+    [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].map((b) => b.toLowerCase().replace(/\s+/g, "")),
+  );
   const brandInHostname = [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].some((b) => {
     const brand = b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // The brand appears inside a hostname label.
@@ -2493,7 +2606,14 @@ export function checkSms(
       `(?:^|[\\s/@.])${brand}\\.[a-z]{2,}(?:\\.[a-z]{2,})?(?![a-z0-9-]|\\.[a-z0-9-])`,
       "i",
     );
-    return glued.test(lower) && !ownDomain.test(lower);
+    // …nor only ever inside another listed brand's own site. Judged alone, a
+    // short entry reads a longer one's real domain as a squat of itself — "nbn"
+    // in nbnco.com.au. See gluedOnlyOnListedBrandSites.
+    return (
+      glued.test(lower) &&
+      !ownDomain.test(lower) &&
+      !gluedOnlyOnListedBrandSites(lower, glued, brandLabels, PACK.brandSuffixes)
+    );
   });
   if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => containsLoose(lower, b))) {
     // Deferred for the same reason as the agency mention above: naming a brand
@@ -2765,8 +2885,45 @@ const ATTACH_WORD = String.raw`attach(?:ment|ments|ed|ing)?|enclosed`;
 /** Payload framing, which stands in for an attachment word. */
 const PAYLOAD_NOUN = String.raw`invoice|statement|receipt|remittance`;
 
-/** A filename ending `.svg`. Found first, judged second. */
-const SVG_TOKEN = /\b[\w.-]+\.svg\b/gi;
+/** A run of the characters a filename is made of. */
+const FILENAME_RUN = /[\w.-]+/g;
+const WORD_CHAR = /\w/;
+
+/**
+ * Each filename ending `.svg` in a line, with where it starts. Found first,
+ * judged second.
+ *
+ * Gives exactly what `/\b[\w.-]+\.svg\b/gi` matched, in linear time. That
+ * pattern was quadratic on a long run of filename characters with no `.svg`
+ * boundary at its end, such as a host built of many short labels: from each
+ * word start in the run, `[\w.-]+` ran to the end of the run and backed off
+ * looking for `.svg`. Measured through `checkEmail`: 12ms at 8 KB, 160ms at
+ * 32 KB, against an `analyzeContent` that is otherwise linear.
+ *
+ * The pattern's matches can be read off each maximal run directly. A run's
+ * left edge is a word boundary only if its first character is a word
+ * character. Otherwise the first boundary in the run is its first word
+ * character, so that is where a match starts. Greedy `[\w.-]+` then backs off
+ * to the run's LAST `.svg` that is followed by a boundary, which is the end of
+ * the run or a `.` or `-`. That consumes every candidate in the run, so each
+ * run holds at most one match.
+ */
+function* svgTokens(line: string): Generator<{ token: string; start: number }> {
+  FILENAME_RUN.lastIndex = 0;
+  for (let m = FILENAME_RUN.exec(line); m !== null; m = FILENAME_RUN.exec(line)) {
+    const run = m[0];
+    let first = 0;
+    while (first < run.length && !WORD_CHAR.test(run[first])) first++;
+    const lower = run.toLowerCase();
+    for (let dot = lower.lastIndexOf(".svg"); dot > first; dot = lower.lastIndexOf(".svg", dot - 1)) {
+      const after = dot + 4;
+      if (after === run.length || !WORD_CHAR.test(run[after])) {
+        yield { token: run.slice(first, after), start: m.index + first };
+        break;
+      }
+    }
+  }
+}
 
 /** How far either side of the token the attachment language may sit. */
 const ATTACH_WINDOW = 40;
@@ -2830,10 +2987,8 @@ function hasAttachedSvg(text: string): string | null {
   // reference on one line and the body below, and matching across lines made
   // every such email a phishing hit.
   for (const line of text.split(/\r?\n/)) {
-    SVG_TOKEN.lastIndex = 0;
-    for (let m = SVG_TOKEN.exec(line); m !== null; m = SVG_TOKEN.exec(line)) {
-      const start = m.index;
-      const end = start + m[0].length;
+    for (const { token, start } of svgTokens(line)) {
+      const end = start + token.length;
       if (isAssetReference(line.slice(Math.max(0, start - ASSET_CONTEXT), start))) continue;
 
       // The window INCLUDES the token, which is deliberate and was measured
@@ -2850,7 +3005,7 @@ function hasAttachedSvg(text: string): string | null {
         return re.test(line.slice(Math.max(0, start - window), end + window));
       };
       if (near(ATTACH_WINDOW, ATTACH_WORD) || near(PAYLOAD_WINDOW, PAYLOAD_NOUN)) {
-        return m[0];
+        return token;
       }
     }
   }
@@ -3473,7 +3628,7 @@ export async function analyzeContent(content: string, blocklist?: HostLookup, re
   // Distinct URLs found anywhere in the input (trailing punctuation trimmed),
   // plus schemeless hostnames — scam SMS routinely drops the scheme, and those
   // previously produced no URL card at all. See extractBareHosts.
-  const schemed = (text.match(URL_GLOBAL) || []).map((u) => u.replace(/[.,;:!?)]+$/, ""));
+  const schemed = (text.match(URL_GLOBAL) || []).map((u) => stripTrailingPunctuation(u));
   const bare = extractBareHosts(text, resolveRegionPack(region).suspiciousTlds);
   const urls = Array.from(new Set([...schemed, ...bare])).slice(0, 3);
 
