@@ -667,9 +667,7 @@ re-filed.
 
 ## Region demand signal
 
-Not measured this cycle. The production report store is not reachable from
-the research environment. The local development fallback was not read, and no
-figures are estimated.
+Not measured this cycle. No figures are estimated.
 
 ---
 

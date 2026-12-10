@@ -112,7 +112,7 @@ Six proposals this cycle — three HIGH, three MEDIUM.
 | 6 | D6 — Veterans benefits scam | US | FTC alert 2026-08-24; MEDIUM confidence — primarily a postcard vector |
 
 **No new pack-interface fields needed.** All proposals target existing arrays.
-**Region demand:** Turso DB unavailable in cloud environment — see §Region demand signal.
+**Region demand:** not measured this cycle.
 
 ---
 
@@ -374,13 +374,9 @@ No new fields proposed this cycle. All six proposals target existing string arra
 
 ## Region demand signal
 
-Turso DB (`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`) is unavailable in the cloud execution environment — egress to the database host is blocked. This has been the case for all previous cycles; the `scripts/region-demand.ts` script is available for local execution.
+Not measured this cycle.
 
 To run locally:
-
-```bash
-TURSO_DATABASE_URL=<url> TURSO_AUTH_TOKEN=<token> npx ts-node scripts/region-demand.ts
-```
 
 The `region` column defaults to `''` for pre-Phase-2 rows. The query should handle empty-string separately from ISO codes.
 
@@ -415,4 +411,4 @@ The `region` column defaults to `''` for pre-Phase-2 rows. The query should hand
 | Citizens Advice energy-scam tracker 2026-08 (`citizensadvice.org.uk`) | 2 | D4 corroboration |
 | Lloyds Bank fraud update 2026-07 (`lloydsbank.com`) | 2 | D5 money mule (GB) |
 
-All direct fetches to government/consumer-protection domains returned `EGRESS_BLOCKED` in this execution environment. Findings were obtained via `WebSearch` tool, which routes through a different pathway. Source URLs are cited as published; content was not directly verified via HTTP this cycle.
+Findings were obtained from search-indexed copies of the cited pages. Source URLs are cited as published; their content was not fetched directly this cycle.
