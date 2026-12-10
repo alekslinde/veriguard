@@ -619,5 +619,4 @@ cycle or direct implementation to pick up.
 **Cross-region:** [Help Net Security — $129M deepfake CEO fraud indictment](https://www.helpnetsecurity.com/2026/11/09/deepfake-ceo-fraud-129-million-indictment/) · [Barracuda — Sneaky2FA evolution](https://blog.barracuda.com/2026/11/25/sneaky-2fa-evolves-phishing-tricks-security-checks) · [Domain Name Wire — Interisle Cybercrime Supply Chain 2026](https://domainnamewire.com/2026/10/20/report-cheap-domains-bulk-registrations-subdomains-favored-among-cybercriminals/) · [Varonis — TheMailer](https://www.varonis.com/blog/themailer-ai-phishing-kit) · [BleepingComputer — EtherHiding/ClickFix](https://www.bleepingcomputer.com/news/security/over-5-400-hacked-sites-serve-clickfix-payloads-stored-on-the-blockchain/)
 
 No new entries are proposed for `sources.yml` this cycle — that is a
-follow-up step for whoever implements these proposals, consistent with this
-routine's research-only scope.
+follow-up step for whoever implements these proposals.
