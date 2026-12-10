@@ -2858,8 +2858,45 @@ const ATTACH_WORD = String.raw`attach(?:ment|ments|ed|ing)?|enclosed`;
 /** Payload framing, which stands in for an attachment word. */
 const PAYLOAD_NOUN = String.raw`invoice|statement|receipt|remittance`;
 
-/** A filename ending `.svg`. Found first, judged second. */
-const SVG_TOKEN = /\b[\w.-]+\.svg\b/gi;
+/** A run of the characters a filename is made of. */
+const FILENAME_RUN = /[\w.-]+/g;
+const WORD_CHAR = /\w/;
+
+/**
+ * Each filename ending `.svg` in a line, with where it starts. Found first,
+ * judged second.
+ *
+ * Gives exactly what `/\b[\w.-]+\.svg\b/gi` matched, in linear time. That
+ * pattern was quadratic on a long run of filename characters with no `.svg`
+ * boundary at its end, such as a host built of many short labels: from each
+ * word start in the run, `[\w.-]+` ran to the end of the run and backed off
+ * looking for `.svg`. Measured through `checkEmail`: 12ms at 8 KB, 160ms at
+ * 32 KB, against an `analyzeContent` that is otherwise linear.
+ *
+ * The pattern's matches can be read off each maximal run directly. A run's
+ * left edge is a word boundary only if its first character is a word
+ * character. Otherwise the first boundary in the run is its first word
+ * character, so that is where a match starts. Greedy `[\w.-]+` then backs off
+ * to the run's LAST `.svg` that is followed by a boundary, which is the end of
+ * the run or a `.` or `-`. That consumes every candidate in the run, so each
+ * run holds at most one match.
+ */
+function* svgTokens(line: string): Generator<{ token: string; start: number }> {
+  FILENAME_RUN.lastIndex = 0;
+  for (let m = FILENAME_RUN.exec(line); m !== null; m = FILENAME_RUN.exec(line)) {
+    const run = m[0];
+    let first = 0;
+    while (first < run.length && !WORD_CHAR.test(run[first])) first++;
+    const lower = run.toLowerCase();
+    for (let dot = lower.lastIndexOf(".svg"); dot > first; dot = lower.lastIndexOf(".svg", dot - 1)) {
+      const after = dot + 4;
+      if (after === run.length || !WORD_CHAR.test(run[after])) {
+        yield { token: run.slice(first, after), start: m.index + first };
+        break;
+      }
+    }
+  }
+}
 
 /** How far either side of the token the attachment language may sit. */
 const ATTACH_WINDOW = 40;
@@ -2923,10 +2960,8 @@ function hasAttachedSvg(text: string): string | null {
   // reference on one line and the body below, and matching across lines made
   // every such email a phishing hit.
   for (const line of text.split(/\r?\n/)) {
-    SVG_TOKEN.lastIndex = 0;
-    for (let m = SVG_TOKEN.exec(line); m !== null; m = SVG_TOKEN.exec(line)) {
-      const start = m.index;
-      const end = start + m[0].length;
+    for (const { token, start } of svgTokens(line)) {
+      const end = start + token.length;
       if (isAssetReference(line.slice(Math.max(0, start - ASSET_CONTEXT), start))) continue;
 
       // The window INCLUDES the token, which is deliberate and was measured
@@ -2943,7 +2978,7 @@ function hasAttachedSvg(text: string): string | null {
         return re.test(line.slice(Math.max(0, start - window), end + window));
       };
       if (near(ATTACH_WINDOW, ATTACH_WORD) || near(PAYLOAD_WINDOW, PAYLOAD_NOUN)) {
-        return m[0];
+        return token;
       }
     }
   }
