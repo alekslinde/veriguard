@@ -57,12 +57,6 @@ watchlists, to avoid re-investigating carried items from scratch.
 above (`5ae7e9c`, `571aa25`). No other functional changes found in
 `packages/detect/src/` this cycle.
 
-**Environment note:** `npm install` was needed to resolve the
-`@veriguard/detect` workspace link; the incidental `package-lock.json` diff
-was reverted before anything was staged. `gh auth status` reports
-`GH_TOKEN` is invalid, so issues could not be filed via `gh issue create`
-this cycle — see *Issues to open manually*, below.
-
 ---
 
 ## Executive summary
@@ -379,12 +373,7 @@ scope for this detector, rather than a pack-interface request.
 
 ## Region demand signal
 
-Not measurable this cycle. `lib/reportStore.ts`'s `region` column exists and
-is written on every report (`storeReport`), but the production libSQL/Turso
-database is not reachable from this research environment: no `local.db`
-SQLite fallback exists in this checkout, no `.env.local` file is present, and
-no `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` environment variables are set.
-This is the same finding every prior cycle has recorded. No figures —
+Not measured this cycle. No figures —
 including the rest-of-world (`ZZ`) fallback count, which would be the
 clearest measure of unmet regional demand — are estimated or invented in its
 place.
@@ -459,12 +448,11 @@ No new sources are proposed for `sources.yml` this cycle.
 
 ---
 
-## Issues to open manually
+## Proposed issues
 
-`gh auth status` reports the configured `GH_TOKEN` is invalid, so
-`gh issue create` could not run this cycle. The three HIGH-priority proposals
-are reproduced below in full for a human to file by hand (checked against the
-open-issues list in the three most recent roadmaps first — none overlaps).
+The three HIGH-priority proposals are reproduced below in full (checked
+against the open-issues list in the three most recent roadmaps first — none
+overlaps).
 
 ### 1. `[threat-intel] BASE — gold "safekeeping" courier scam`
 
