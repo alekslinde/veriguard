@@ -127,4 +127,37 @@ describe("docs/threat-intel holds public sweeps only", () => {
       });
     }
   });
+
+  it("describes the threats, not the machine the sweep ran on", () => {
+    // A sweep records what was found and the public evidence for it. How the
+    // run itself went — its credentials, its environment variables, its
+    // working copy — is not provenance for any rule, and in a public archive it
+    // describes the owner's setup to every reader. Where a measurement could
+    // not be taken, "Not measured this cycle." is the whole of what a reader
+    // needs.
+    //
+    // Matched as SHAPES, for the reason given above: a list of the exact names
+    // would be the one place they all appear. A secret-bearing env var has a
+    // recognisable suffix, a local env file a recognisable name, and a note
+    // about the run a recognisable phrase.
+    //
+    // The env-var shape is case-sensitive on purpose: lower-case `access_token`
+    // is an OAuth term that phishing research has every reason to name.
+    const ENV_VAR = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:TOKEN|SECRET|PASSWORD|DATABASE_URL)\b/;
+    const RUN_PHRASE =
+      /\.env\.(?:local|development|production)\b|\b(?:research|execution) environment\b|\bthis (?:checkout|sandbox)\b/i;
+    const notes: string[] = [];
+    for (const file of entries) {
+      readFileSync(resolve(DIR, file), "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          if (ENV_VAR.test(line) || RUN_PHRASE.test(line)) notes.push(`${file}:${i + 1}`);
+        });
+    }
+    expect(
+      notes,
+      "A sweep describes the run that produced it. Keep to findings and their " +
+        "public sources; where a measurement was not taken, say only that.",
+    ).toEqual([]);
+  });
 });

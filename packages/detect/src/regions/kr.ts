@@ -82,6 +82,7 @@ export const KR: RegionDefinition = {
   // deliberately absent — it is open to any registrant, the same reasoning as
   // `.co.uk` in GB.
   trustedHostSuffixes: [".go.kr"],
+  governmentHostSuffixes: [".go.kr"],
   brandSuffixes: ["kr", "co.kr", "or.kr", "ne.kr", "ac.kr", "go.kr", "com", "net", "org"],
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],

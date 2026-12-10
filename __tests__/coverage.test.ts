@@ -540,41 +540,41 @@ describe("minimal pack phone plans (2026-09 wave)", () => {
   });
 });
 
-// A KNOWN, DELIBERATE COST of the `minimal` tier, pinned so it stays visible.
+// What was a KNOWN, DELIBERATE COST of the `minimal` tier, and what is left of
+// it.
 //
-// A link to a region's REAL government site scores 40/suspicious under a
-// `minimal` pack, where the same shape scores 15/safe under `full`. Mechanism,
+// A link to a region's REAL government site scored 40/suspicious under a
+// `minimal` pack, where the same shape scored 15/safe under `full`. Mechanism,
 // isolated by probing rather than inferred: the authority name appears in the
-// HOSTNAME ("iras.gov.sg", "gov.br/inss"), which fires authorityMentions; the
-// trusted suffix suppresses brand scoring but not the authority flag, and a
-// `minimal` pack has no `legitDomains` to counterweight it because the tier
-// forbids one. Bare prose naming an agency correctly scores 0.
+// HOSTNAME ("iras.gov.sg"), which fires authorityMentions, and the link
+// corroborates it. A `full` pack escaped because its allowlist carries the bare
+// government suffix ("gov.uk"), which the official-link exemption honours. A
+// `minimal` pack has no `legitDomains`, because the tier forbids one. Bare
+// prose naming an agency correctly scores 0.
 //
-// This is NOT a defect introduced by the 2026-09 wave — SG has behaved this way
-// since it shipped. Nor is it every `minimal` pack: probing showed it fires
-// only where an authority entry is a substring of the body's own hostname, so
-// DE inherits it and ZA, IN, JP and BR do not. See the table below — ZA left
-// the list as a side effect of a review fix, which is the useful hint about
-// the remedy: prefer expanded agency names over bare acronyms.
-// It is recorded here because it is the tier's real false-positive cost and
-// nothing else in the repo stated it: the honest summary of `minimal` is
-// "positive-side value, at the price of over-flagging the government's own
-// domain", not "positive-side value only".
+// This used to name two fixes, an allowlist or suppressing the authority flag
+// under a trusted suffix, and leave both undone. It is now fixed by a narrow
+// form of the second. `governmentHostSuffixes` lets the exemption honour a host
+// under a government-only suffix with no allowlist entry. That is a registry
+// fact, which the tier allows, and it is not an allowlist: nothing
+// short-circuits URL scoring, and a clean result still downgrades to `unknown`.
 //
-// Deliberately not fixed here. The fix is either an allowlist (a tier
-// violation — an entry waves a scam through) or suppressing the authority flag
-// under a trusted suffix (a base-layer change affecting every region, which
-// wants its own probe). Left as a named cost rather than a silent one.
-describe("minimal tier: known cost on a region's own government domain", () => {
-  it("over-flags a real government link where a full pack does not", () => {
+// What remains is a body whose real domain sits OFF a government-only suffix.
+// NHK is on `.or.jp`, which is vetted but also admits foundations, religious
+// corporations and NPOs, so a host under it is no agency's official channel.
+// It is pinned below so the residue stays visible.
+describe("minimal tier: a region's own government domain", () => {
+  it("treats a real government link as official, as a full pack does", () => {
     const minimal = checkSms("Check https://www.iras.gov.sg/taxes for details", undefined, "SG");
-    expect(minimal.verdict).toBe("suspicious");
-    expect(minimal.flags.some((f) => f.toLowerCase().includes("government agency"))).toBe(true);
+    // Not "safe": the coverage gate still withholds it under `minimal`.
+    expect(minimal.verdict).toBe("unknown");
+    expect(minimal.flags.some((f) => f.toLowerCase().includes("government agency"))).toBe(false);
 
-    // The contrast that makes it a tier property rather than an engine bug.
     const full = checkSms("Check https://www.gov.uk/hmrc for details", undefined, "GB");
     expect(full.verdict).toBe("safe");
     expect(full.flags.some((f) => f.toLowerCase().includes("government agency"))).toBe(false);
+    // The same evidence under either tier: only the link scores.
+    expect(minimal.score).toBe(full.score);
   });
 
   it("still scores a bare agency name in prose at zero", () => {
@@ -584,31 +584,24 @@ describe("minimal tier: known cost on a region's own government domain", () => {
     expect(checkSms("IRAS says your taxes are due", undefined, "SG").score).toBe(0);
   });
 
-  // Which regions inherit the cost, asserted per pack. Written as a table
-  // rather than a blanket claim because probing showed the split is NOT
-  // "every minimal pack" — it tracks whether an authority entry happens to be
-  // a SUBSTRING of the body's own hostname:
-  //
-  //   fires:        bsi.bund.de ("bsi"), iras.gov.sg ("iras")
-  //   does not:     saps.gov.za, caa.go.jp, cybercrime.gov.in, gov.br
-  //
-  // So the real driver is short abbreviations in an agency list, and the
-  // remedy available to a pack author is to prefer expanded names. That is
-  // now visible as a *causal* row rather than a coincidence: ZA moved from
-  // "fires" to "does not" when the review dropped bare "saps" (an ordinary
-  // English word) in favour of "south african police service" — the same edit
-  // fixed a false-positive class and this cost at once. DE keeps "bsi"
-  // because that is how a German message names the body, and BR dropped
-  // "gov.br" because it named a domain where the rest name institutions.
+  // Asserted per pack. The flag can fire only where an authority entry is a
+  // SUBSTRING of the body's own hostname: "bsi" in bsi.bund.de, "iras" in
+  // iras.gov.sg. No entry is a substring of the ZA, IN, JP or BR hosts here
+  // (ZA dropped bare "saps" for the expanded name), so those rows did not
+  // fire before this change either. DE is the row that moved: "bsi" still
+  // matches, but bund.de is government-only, so the link is now official. The
+  // last row is what remains: "nhk" matches inside nhk.or.jp, and `.or.jp` is
+  // not government-only.
   //
   // Pinned per region so a later change that shifts one region is visible
   // rather than averaged away.
   it.each([
-    ["DE", "bsi.bund.de", true],
+    ["DE", "bsi.bund.de", false],
     ["ZA", "saps.gov.za", false],
     ["IN", "cybercrime.gov.in", false],
     ["JP", "caa.go.jp", false],
     ["BR", "gov.br", false],
+    ["JP", "nhk.or.jp", true],
   ] as const)("%s on %s: authority flag fires = %s", (code, host, expected) => {
     const r = checkSms(`Check https://www.${host}/page for details`, undefined, code);
     expect({ code, flagged: r.flags.some((f) => f.toLowerCase().includes("government agency")) })

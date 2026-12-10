@@ -31,6 +31,14 @@ const URGENCY_TOLL = [
   // vehicle's road-legal status, and both are genuinely enforceable.
   "motor tax is due", "your motor tax",
   "nct expired", "nct is due", "vehicle is untaxed",
+  // Fake "unpaid Fixed Charge Notice" texts posing as An Garda Síochána, which
+  // sends genuine FCNs by post only (Cork City Council 27 Mar 2026, Cork Safety
+  // Alerts, Donegal Daily, Irish Examiner; 2026-11-22 sweep, #542). Only the
+  // payment-chasing forms: the bare term is ordinary in news ("Gardaí issued
+  // 1,200 fixed charge notices"), and alongside the Garda mention one urgency
+  // hit is enough to make a forwarded news item suspicious. "fcn" is a short
+  // token, so mentions() matches it on word boundaries only.
+  "unpaid fixed charge notice", "outstanding fixed charge notice", "fcn",
 ];
 
 // An Post / Fastway parcel-redelivery lures. An Post explicitly warns that it
@@ -181,6 +189,12 @@ const NO_LINK_SENDERS = [
   // The NTMA sells State Savings through An Post and by post; it does not send
   // unsolicited SMS links (#271).
   "ntma", "state savings",
+  // Gardaí send all correspondence, Fixed Charge Notices included, by post and
+  // never put a link in a text (2026-11-15 sweep, #553). Already authority
+  // mentions, so a Garda-branded text with a link scored 40 where the same
+  // text naming Revenue scored 55. A link to garda.ie stays exempt: it is in
+  // LEGIT_DOMAINS, and the official-link exemption runs first.
+  "garda", "gardai", "an garda siochana", "garda siochana",
 ];
 
 // Interpol/Europol plus the shared Chinese-authority terms (see base.ts).
@@ -394,7 +408,7 @@ export const IE: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "Revenue, the Department of Social Protection, An Post and the NTMA (State Savings) all state they never send texts with links asking for personal or payment details — a message from one of these with a clickable link is a scam. Log in at revenue.ie, gov.ie or statesavings.ie directly instead.",
+    "Revenue, the Department of Social Protection, An Post, the NTMA (State Savings) and An Garda Síochána all state they never send texts with links asking for personal or payment details — a message from one of these with a clickable link is a scam. Gardaí send Fixed Charge Notices by post only. Log in at revenue.ie, gov.ie or statesavings.ie directly instead, and contact your local Garda station about anything Garda-related.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
@@ -423,6 +437,7 @@ export const IE: RegionDefinition = {
   // one, and the rule has to follow the registry's actual policy rather than the
   // pattern of the AU pack.
   trustedHostSuffixes: [".gov.ie"],
+  governmentHostSuffixes: [".gov.ie"],
   // `co.ie` is deliberately absent: it is NOT a public suffix. The hand-written
   // list this replaced carried it anyway, where it silently matched nothing —
   // the PSL surfacing that is the kind of latent error an authoritative list

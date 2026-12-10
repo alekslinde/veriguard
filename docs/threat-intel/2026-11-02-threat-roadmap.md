@@ -27,11 +27,7 @@ since a future run trusting it without checking would orient against nothing.
 | `minimal` (21) | AE, BR, DE, ES, FR, ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA |
 | `none` (1, `ZZ`) | `rest-of-world.ts` fallback |
 
-`npm install` was needed first to resolve the `@veriguard/detect` workspace
-link (same finding as 2026-10-25 — `npm run check-research-freshness` fails
-with `Cannot find module '@veriguard/detect/regions'` until then). The
-incidental `package-lock.json` diff from that install was reverted before
-committing; this sweep touches only `docs/threat-intel/`.
+This sweep touches only `docs/threat-intel/`.
 
 `npm run check-research-freshness -- --plan 5` names this cycle's regions:
 **weekly AU GB US NZ CA IE**, **rotation KE SG AE BR ES**.
@@ -84,9 +80,7 @@ watchlist (NG's WayvePay/Gvest, carried since before 2026-10-25) — KE's findin
 is recorded alongside it rather than independently decided here. See
 *Pack-interface and policy notes*.
 
-**Region demand:** not measured this cycle — see *Region demand signal*. The
-production report store remains unreachable from this research environment,
-same as every prior cycle.
+**Region demand:** not measured this cycle.
 
 ---
 
@@ -489,11 +483,7 @@ region as it keeps recurring.
 
 ## Region demand signal
 
-Not measured this cycle. `lib/reportStore.ts`'s `region` column exists and is
-written on every report (`storeReport`), but the production libSQL/Turso
-database is not reachable from this research environment, and no local SQLite
-fallback (`local.db`) exists in this checkout. This is the same finding every
-prior cycle has recorded — no figures are estimated or invented in its place.
+Not measured this cycle. No figures are estimated or invented in its place.
 
 ---
 

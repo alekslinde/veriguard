@@ -147,6 +147,26 @@ const REQUEST_WORDS = [
   // say "pick up" or "collect from the branch", never the imperative form.
   "courier will collect", "send a courier", "collect your card",
   "hand over your card", "withdraw cash and",
+  // The gold variant of the same script (2026-11-15 sweep, #552): the victim is
+  // told their savings are at risk, to convert them to gold, then to hand the
+  // gold to a "courier" or "officer" for "safekeeping". FBI IC3 PSA I-012924:
+  // scammers instruct victims to "buy gold, silver, or other precious metals to
+  // protect their funds" and send couriers to collect it; "The US Government
+  // and legitimate businesses will never request you purchase gold or other
+  // precious metals." IC3 reported $311.8M in US losses in 2025
+  // (ConsumerAffairs, 11 Nov 2026); Nova Scotia RCMP warned 5 Oct 2026.
+  //
+  // Anchored on the safekeeping pretext and the handoff, never bare "gold":
+  // bullion dealers do offer vault storage, so "store your gold for
+  // safekeeping" scores +15 here, below "suspicious" on its own. "buy gold to
+  // protect" is left out for the same reason: it is ordinary gold-dealer
+  // marketing. One handoff family only ("gold to the courier"), so "hand the
+  // gold to the courier" is one hit, not two.
+  "gold for safekeeping", "gold bars for safekeeping",
+  "convert your savings to gold", "convert your savings into gold",
+  "convert your money to gold", "convert your money into gold",
+  "gold to the courier", "gold to our courier",
+  "gold to the officer", "gold to our officer",
   // ClickFix fake-CAPTCHA social engineering (D3 / #74 / ACSC advisory May 2026).
   // Compromised sites display a fake Cloudflare overlay telling users to press
   // Win+R, paste a PowerShell command and run it. No legitimate site asks this;
@@ -290,6 +310,31 @@ export const SCAM_COACHING_PHRASES = [
   "do not discuss this case", "don't discuss this case",
 ];
 
+// The workplace form of the same coaching (2026-11-29 sweep, #549): fake-CEO
+// payment fraud, where a cloned executive and a fake "lawyer" tell an employee
+// to wire money and keep it from colleagues. A US indictment reported in
+// November 2026 charged three people over more than $129M wired this way; one
+// of them kept a handwritten "Lawyer Call" script with lines meant to keep
+// victims from discussing the calls with their colleagues (Help Net Security,
+// 9 Nov 2026). Scored by the same rule as SCAM_COACHING_PHRASES, once per
+// message, with its own flag wording: telling someone to hide a transfer from
+// their colleagues is not hiding it from their bank.
+//
+// Every entry pairs the secrecy with the transfer itself. Not listed, though
+// the sweep proposed them: "keep this transaction confidential" (ordinary in
+// genuine M&A mail, where deals really are confidential), "outside counsel
+// will be in touch" (ordinary legal correspondence, and not a secrecy
+// instruction at all), and "do not discuss this with your colleagues" (HR
+// salary and disciplinary letters say it). "This payment" is left out too:
+// bonus letters ask staff not to discuss a payment.
+export const TRANSFER_SECRECY_PHRASES = [
+  "do not discuss this transfer", "don't discuss this transfer",
+  "do not discuss this wire", "don't discuss this wire",
+  "do not mention this transfer", "don't mention this transfer",
+  "keep this transfer confidential", "keep this wire confidential",
+  "keep this transfer between us", "keep this wire between us",
+];
+
 const SCAM_DOMAINS = [
   "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "short.io",
   "rb.gy", "cutt.ly", "is.gd", "v.gd", "tiny.cc", "shorte.st",
@@ -335,6 +380,21 @@ const SUSPICIOUS_TLDS = [
   // (Malwarebytes, Oct 2026). Rests on a single named campaign, not an
   // independent base-rate study. See docs/threat-intel (2026-10-18 sweep).
   ".info", ".works",
+  // Interisle Phishing Landscape 2026 (May 2025 - April 2026) ranks .GARDEN
+  // 4th by abuse score, directly behind .xin, .win and .icu, all listed above
+  // on the same methodology (2026-11-22 sweep, #544).
+  ".garden",
+  // Interisle Cybercrime Supply Chain 2026 (20 Oct 2026, 30M+ attacks; via
+  // Domain Name Wire): of the TLDs not already listed, .QPON and .HELP carry
+  // the highest per-capita Cybercrime Scores, put down to cheap bulk
+  // registration (2026-11-29 sweep, #550). .help has some legitimate
+  // support-site use, so like .shop/.store it relies on compound scoring: the
+  // TLD alone reaches "suspicious", never a scam verdict.
+  //
+  // "garden" and "help" are also ordinary words, so bareHost.ts lists both in
+  // AMBIGUOUS_BARE_TLDS: as schemeless tokens in prose they need a path or
+  // www. before they count as a link.
+  ".qpon", ".help",
 ];
 
 // Public IPFS gateways — decentralised hosting used for takedown-resistant
