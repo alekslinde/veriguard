@@ -11,7 +11,7 @@ name: Spam guard
 #                  could quietly weaken a detection. We flag; review gate (branch
 #                  protection) is what stops the merge.
 #
-# Philosophy (see ~/.claude/CLAUDE.md): we FLAG, we don't silently ban. A hit
+# Philosophy: we FLAG, we don't silently ban. A hit
 # minimizes the comment as spam, labels the thread, and pings the maintainer to
 # decide. No legitimate first-time contributor is locked out — they're just
 # surfaced for a human look. Reporting to GitHub Trust & Safety stays manual
