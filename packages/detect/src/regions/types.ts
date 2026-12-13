@@ -499,6 +499,14 @@ export interface RegionDefinition {
   callbackBrands?: string[];
   /** Locally-popular crypto exchanges appended to the base exchange list. */
   cryptoExchanges?: string[];
+  /**
+   * Real public figures a national regulator has named as faked in investment
+   * ads: deepfake videos and fabricated news articles "endorsing" a trading
+   * platform. Read by the endorsement composite, which never scores a name on
+   * its own: these people are named in ordinary news every day. Only names a
+   * regulator has published belong here.
+   */
+  impersonatedPublicFigures?: string[];
   /** Region-specific fraudulent platforms appended to the base list. */
   fakeInvestmentPlatforms?: string[];
   /** Region-specific reward/bait phrases appended to the base list. */
@@ -537,6 +545,8 @@ export interface RegionPack {
   fakeInvestmentPlatforms: string[];
   callbackBrands: string[];
   cryptoExchanges: string[];
+  /** Empty where the region names none. */
+  impersonatedPublicFigures: string[];
 
   typosquatBrands: BrandSet;
   trustedHostSuffixes: string[];

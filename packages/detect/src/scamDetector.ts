@@ -19,6 +19,7 @@ import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { PHONE_SIGNALS, SPOOFING_POINTS, NOTHING_FOUND_POINTS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
+import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -1703,6 +1704,16 @@ function addWalletUpdateSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, WALLET_UPDATE_SIGNALS);
 }
 
+/** The fake public-figure endorsement composite (2026-11-29 roadmap AU-D1 / #547). */
+function addEndorsementSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, ENDORSEMENT_SIGNALS);
+}
+
 /**
  * Score homoglyph splicing in a message body from the registry, on whichever
  * channel is asking.
@@ -2124,15 +2135,18 @@ export function checkSms(
   }
 
   // Property-settlement redirection (#521) — settlement context, a changed
-  // account, and somewhere to pay — and the crypto-wallet update lure (#543).
+  // account, and somewhere to pay — the crypto-wallet update lure (#543) and
+  // the fake public-figure endorsement (#547).
   // Scored from the registry; see `signals/settlementRedirect` for why the
   // first is a new composite rather than a wider rental-bond gate, and
-  // `signals/walletUpdate` for the second's gate. Skipped on the email channel and scored by
-  // `checkEmail` instead, for the reason the task-payment gate is: the merge
-  // would discount a weight the signal declared.
+  // `signals/walletUpdate` and `signals/endorsement` for the others' gates.
+  // Skipped on the email channel and scored by `checkEmail` instead, for the
+  // reason the task-payment gate is: the merge would discount a weight the
+  // signal declared.
   if (channel !== "email") {
     addSettlementRedirectSignals(sig, text, PACK, channel);
     addWalletUpdateSignals(sig, text, PACK, channel);
+    addEndorsementSignals(sig, text, PACK, channel);
   }
 
   // Contains a URL.
@@ -3098,6 +3112,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addFamilyImpersonationSignals(sig, text, PACK, "email");
   addSettlementRedirectSignals(sig, text, PACK, "email");
   addWalletUpdateSignals(sig, text, PACK, "email");
+  addEndorsementSignals(sig, text, PACK, "email");
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
 

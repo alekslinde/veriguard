@@ -702,6 +702,15 @@ export const AU: RegionDefinition = {
   callbackBrands: CALLBACK_BRANDS,
   // Domestic exchanges; binance/coinbase come from base.
   cryptoExchanges: ["coinspot", "swyftx"],
+  // Australians ASIC names as deepfaked without consent in investment ads
+  // (media releases 26-157MR and 26-195MR, 2026; #547). Read only by the
+  // endorsement composite, which needs an investment hook and a call to action
+  // beside the name.
+  impersonatedPublicFigures: [
+    "anthony albanese", "tom piotrowski", "alan kohler", "stephen koukoulas",
+    "jacqui lambie", "angus taylor", "dick smith", "gina rinehart", "alan oster",
+    "pauline hanson", "john laws",
+  ],
   rewardWords: REWARD_WORDS,
   requestWords: REQUEST_WORDS,
 };

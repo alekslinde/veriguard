@@ -192,6 +192,7 @@ describe("what counts as prose", () => {
       "fakeInvestmentPlatforms",
       "foreignAuthorityMentions",
       "governmentHostSuffixes",
+      "impersonatedPublicFigures",
       "languages",
       "legitDomains",
       "noLinkSenders",

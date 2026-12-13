@@ -173,6 +173,7 @@ function buildPack(region: RegionDefinition): RegionPack {
     ],
     callbackBrands: [...BASE_SIGNALS.callbackBrands, ...(region.callbackBrands ?? [])],
     cryptoExchanges: [...BASE_SIGNALS.cryptoExchanges, ...(region.cryptoExchanges ?? [])],
+    impersonatedPublicFigures: region.impersonatedPublicFigures ?? [],
 
     // Global brands first, then the national layer. Base-merged like
     // callbackBrands and cryptoExchanges above, and for the same reason: the
