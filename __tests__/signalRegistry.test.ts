@@ -830,6 +830,7 @@ describe("a declared channel is a channel some entry point actually scores", () 
       helper: "addSettlementRedirectSignals",
       viaVariable: ["sms", "email"],
     },
+    { idPrefix: "wallet.", helper: "addWalletUpdateSignals", viaVariable: ["sms", "email"] },
   ];
 
   // A row per converted signal, or the check does not run on it.

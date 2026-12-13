@@ -142,6 +142,7 @@ import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
+import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 
@@ -575,8 +576,9 @@ export function unsatisfiableReads(
  *
  * Converted so far: the phone channel; the ClickFix pair and the spliced-wording
  * rule on the sms, email and custom channels; and the family-impersonation and
- * task-payment gates on sms and email. The settlement-redirect composite (#521)
- * was written here from the start rather than converted. `scamDetector.ts`
+ * task-payment gates on sms and email. The settlement-redirect (#521) and
+ * wallet-update (#543) composites were written here from the start rather than
+ * converted. `scamDetector.ts`
  * still owns the rest.
  */
 export const SIGNALS: readonly SignalDef[] = [
@@ -586,6 +588,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...FAMILY_IMPERSONATION_SIGNALS,
   ...TASK_PAYMENT_SIGNALS,
   ...SETTLEMENT_REDIRECT_SIGNALS,
+  ...WALLET_UPDATE_SIGNALS,
 ];
 
 /**

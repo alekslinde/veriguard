@@ -13,11 +13,12 @@ import { detectType } from "./detectType";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
-import { registryScore, type Channel } from "./signalRegistry";
+import { registryScore, type Channel, type SignalDef } from "./signalRegistry";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { PHONE_SIGNALS, SPOOFING_POINTS, NOTHING_FOUND_POINTS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
+import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -1657,28 +1658,49 @@ function addTaskPaymentSignals(
 }
 
 /**
- * Score the property-settlement redirect composite from the registry, on
- * whichever channel is asking (2026-11-08 roadmap ENGINE-D1 / #521).
+ * Score registry composites that read the pack through the matcher, on
+ * whichever channel is asking.
  *
- * Born in the registry rather than converted into it: it declares its own
+ * Born in the registry rather than converted into it: each declares its own
  * weight, so the email pass scores it outside `merge` and the 0.7 never
- * touches it — the defect the issue was filed about. `matches` is supplied
- * because the rule reads the pack's bank identifiers.
+ * touches it — the defect #521 was filed about. `matches` is supplied because
+ * these rules read the pack's lists (bank identifiers, crypto exchanges).
  */
+function addMatcherCompositeSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+  defs: readonly SignalDef[],
+): void {
+  // No `words`: these signals read `original` and `body` with their own
+  // regexes and the matcher, so the field is left absent. See `Context.words`.
+  for (const row of registryScore(
+    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions },
+    defs,
+  )) {
+    sig.add(row.source, row.text, row.points);
+  }
+}
+
+/** The property-settlement redirect composite (2026-11-08 roadmap ENGINE-D1 / #521). */
 function addSettlementRedirectSignals(
   sig: Signals,
   text: string,
   pack: RegionPack,
   channel: Channel,
 ): void {
-  // No `words`: this signal reads `original` and `body` with its own regexes
-  // and the matcher, so the field is left absent. See `Context.words`.
-  for (const row of registryScore(
-    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions },
-    SETTLEMENT_REDIRECT_SIGNALS,
-  )) {
-    sig.add(row.source, row.text, row.points);
-  }
+  addMatcherCompositeSignals(sig, text, pack, channel, SETTLEMENT_REDIRECT_SIGNALS);
+}
+
+/** The crypto-wallet "mandatory update" composite (2026-11-22 roadmap BASE-D1 / #543). */
+function addWalletUpdateSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, WALLET_UPDATE_SIGNALS);
 }
 
 /**
@@ -2102,13 +2124,15 @@ export function checkSms(
   }
 
   // Property-settlement redirection (#521) — settlement context, a changed
-  // account, and somewhere to pay. Scored from the registry; see
-  // `signals/settlementRedirect` for why it is a new composite rather than a
-  // wider rental-bond gate. Skipped on the email channel and scored by
+  // account, and somewhere to pay — and the crypto-wallet update lure (#543).
+  // Scored from the registry; see `signals/settlementRedirect` for why the
+  // first is a new composite rather than a wider rental-bond gate, and
+  // `signals/walletUpdate` for the second's gate. Skipped on the email channel and scored by
   // `checkEmail` instead, for the reason the task-payment gate is: the merge
   // would discount a weight the signal declared.
   if (channel !== "email") {
     addSettlementRedirectSignals(sig, text, PACK, channel);
+    addWalletUpdateSignals(sig, text, PACK, channel);
   }
 
   // Contains a URL.
@@ -3073,6 +3097,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addSplicedWordingSignals(sig, text, PACK, "email");
   addFamilyImpersonationSignals(sig, text, PACK, "email");
   addSettlementRedirectSignals(sig, text, PACK, "email");
+  addWalletUpdateSignals(sig, text, PACK, "email");
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
 
