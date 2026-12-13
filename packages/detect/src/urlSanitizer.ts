@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Aleksandr Linde
 // SPDX-License-Identifier: Apache-2.0
 
+import { decodeHostname } from "./punycode";
+
 // URL sanitization for safe handling of untrusted/suspicious links.
 //
 // Three concerns:
@@ -240,7 +242,11 @@ const CONFUSABLE_LETTERS = /[\u0400-\u04FF\u0500-\u052F]|[\u0391\u0392\u0395\u03
  */
 function rawHostname(raw: string): string {
   const m = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^/?#@\s]*@)?([^/?#\s:]+)/i.exec(raw.trim());
-  return m?.[1] ?? "";
+  // A host can arrive already encoded: mail clients and some senders punycode
+  // it before the text reaches us, so "commbаnk.com" (Cyrillic а) is pasted as
+  // "xn--commbnk-6fg.com". Decoded here, so both callers read what the
+  // reader's browser displays rather than the ASCII encoding.
+  return decodeHostname(m?.[1] ?? "");
 }
 
 /**
@@ -269,9 +275,9 @@ export function displayedHyphenCount(raw: string): number {
  * punycodes a non-ASCII hostname on parse, and the encoded form carries no
  * script information: "аuspost-redelivery.bond" (Cyrillic а) becomes
  * "xn--uspost-redelivery-r4n.bond", in which nothing is Cyrillic any more.
- * Decoding it back would need a punycode implementation, and the engine has no
- * `node:` imports by design — it has to bundle for a browser — so the signal is
- * taken from the string while it still exists.
+ * The signal is taken from the string while it still exists. A host that was
+ * already encoded when it reached us is decoded back (see rawHostname), so it
+ * is judged the same as its displayed form.
  *
  * Tests CONFUSABLE_LETTERS: the mixing that matters is a Latin word carrying
  * a lookalike, not any Latin label touching any Cyrillic or Greek character.

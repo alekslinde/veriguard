@@ -103,6 +103,7 @@ src/
   urlExpander.ts      ← shortener resolution, transport injected
   publicSuffix.ts     ← registrable-domain lookup, the hinge of the typosquat rule
   publicSuffixList.ts ← generated data (`npm run psl`); never edited by hand
+  punycode.ts         ← decodes an already-encoded "xn--" host for the mixed-script check
   keyboardAdjacency.ts ← keyboard-adjacency typosquat detection (region-free)
   languageGuess.ts    ← "does this read as English", fed to the coverage downgrade
   stemGuess.ts        ← minimal English stemmer, mentions()'s suffix-match fallback
