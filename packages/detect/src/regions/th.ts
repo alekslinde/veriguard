@@ -90,6 +90,14 @@ export const TH: RegionDefinition = {
   brandMentions: { substring: [], word: [] },
   officialSenderNames: [],
 
+  // Thailand Post's own domain, so a genuine tracking text linking there does
+  // not read as agency impersonation. Its scam warnings, as reported by Thai
+  // outlets, name www.thailandpost.co.th as the official site, and
+  // track.thailandpost.co.th serves "Track And Trace : EMS : Thailand Post".
+  // Not an allowlist: links here still get normal URL scrutiny, and only the
+  // agency-mention row stands down, and only when every link is on it.
+  authorityOwnDomains: ["thailandpost.co.th"],
+
   legitDomains: [],
   legitDomainFlag: "",
   legitDomainDetails: "",
