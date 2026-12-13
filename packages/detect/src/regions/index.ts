@@ -205,6 +205,7 @@ function buildPack(region: RegionDefinition): RegionPack {
     authorityMentions: region.authorityMentions,
     noLinkSenders: region.noLinkSenders,
     noLinkSendersFlag: region.noLinkSendersFlag,
+    noLinkSendersSource: region.noLinkSendersSource,
     foreignAuthorityMentions: region.foreignAuthorityMentions,
     foreignAuthorityFlag: region.foreignAuthorityFlag,
     bankIdentifiers: region.bankIdentifiers,

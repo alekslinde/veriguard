@@ -53,8 +53,19 @@ export const TH: RegionDefinition = {
   },
 
   authorityMentions: AUTHORITY_MENTIONS,
-  noLinkSenders: [],
-  noLinkSendersFlag: "",
+  // The one cited exception to the minimal tier's empty no-link list (#569).
+  // The Ministry of Digital Economy and Society states that government
+  // agencies do not send links by SMS or email in any case: "หน่วยงานรัฐ ไม่
+  // ส่งลิงก์ ผ่าน SMS และ email ทุกกรณี" (23 Feb 2026, the source below). It
+  // follows a Cabinet decision reported in Nov 2025.
+  //
+  // Every agency in AUTHORITY_MENTIONS except Thailand Post, which is a state
+  // enterprise rather than an agency and sends genuine parcel notices.
+  noLinkSenders: AUTHORITY_MENTIONS.filter((name) => name !== "thailand post"),
+  noLinkSendersFlag:
+    "Thailand's Ministry of Digital Economy and Society says government agencies do not send links by SMS or email in any case — a text claiming to be from the Revenue Department, the police, the Bank of Thailand or another state agency that carries a link is a scam. Check directly with the agency on its official phone number.",
+  noLinkSendersSource:
+    "https://www.mdes.go.th/service/detail/10636-%E0%B8%A3%E0%B8%B9%E0%B9%89%E0%B8%97%E0%B8%B1%E0%B8%99%E0%B8%A1%E0%B8%B4%E0%B8%88%E0%B8%AF-%E0%B9%80%E0%B8%AD%E0%B8%B0%E0%B9%83%E0%B8%88%E0%B8%AA%E0%B8%B1%E0%B8%81%E0%B8%99%E0%B8%B4%E0%B8%94---%E0%B8%AB%E0%B8%A2%E0%B8%B8%E0%B8%94%E0%B8%84%E0%B8%A5%E0%B8%B4%E0%B8%81---%E0%B8%81%E0%B9%88%E0%B8%AD%E0%B8%99%E0%B9%82%E0%B8%94%E0%B8%99%E0%B8%AB%E0%B8%A5%E0%B8%AD%E0%B8%81",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
