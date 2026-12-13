@@ -1,0 +1,440 @@
+# 2026-12-13 Threat Intelligence Roadmap
+
+## Region coverage
+
+| Region | Depth | Notes |
+|---|---|---|
+| AU | deep | full tier, weekly |
+| GB | deep | full tier, weekly |
+| US | deep | full tier, weekly |
+| NZ | deep | full tier, weekly — thin cycle, little within the freshness window |
+| IE | deep | full tier, weekly |
+| CA | light | partial tier, weekly |
+| AE | light | minimal tier, rotation (stalest-first, per `check-research-freshness.ts`) |
+| BR | light | minimal tier, rotation |
+| DE | light | minimal tier, rotation |
+| ES | light | minimal tier, rotation |
+| FR | light | minimal tier, rotation |
+| ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA | skipped | not due this cycle (last researched within their freshness window) |
+
+This cycle returns to the standard rotation after 2026-11-29's one-off
+all-27-region sweep, per the explicit recommendation in that roadmap and
+2026-12-06's. `scripts/check-research-freshness.ts` picked AE/BR/DE/ES/FR as
+this cycle's five stalest minimal packs.
+
+## Executive summary
+
+A quiet cycle. Most leads investigated this week turned out to already be
+caught by existing rules once measured against the live detector — which is
+the point of the verification discipline this archive requires, and is
+recorded below as explicit negative results rather than silently dropped.
+Two real, narrow gaps survived that check:
+
+1. **US — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
+   CISA's own alert page confirms callers are impersonating CISA staff to
+   demand payment in cash, gift cards or crypto; measured against the live
+   engine, that script today scores only `suspicious` (37) because CISA
+   earns no authority-mention credit. Cheapest, lowest-risk fix this cycle.
+2. **AU — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
+   `typosquatBrands`/`brandMentions`): Lorna Jane, NET-A-PORTER, Harvey
+   Norman. Measured: a clean-TLD lookalike for any of the three scores
+   `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed in
+   the 2026-12-06 roadmap's issue #570 — are already shipped; this closes the
+   rest of the Avast-reported list.)
+3. **BASE — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
+   enterprise safe-link rewrappers now reported abused via compromised
+   tenants (Proofpoint URL Defense, Mimecast, Cisco, Symantec/Broadcom).
+   Scored at the existing low +15 tier, same as the current two entries.
+4. **BASE — unsolicited seasonal job-offer SMS opener** (target:
+   `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
+   from home this Christmas! No experience needed… reply YES" scores `safe`/0
+   today. Needs careful gating (FP risk from genuine seasonal retail
+   recruiting), so this is a design task, not a one-line keyword add.
+
+No HIGH-priority GB, IE, NZ or CA proposal survived verification this cycle
+— see each region's section for what was checked and found already covered.
+That is a real result, not an absence of research.
+
+## New/evolved threats this week, by region
+
+### AU (full — deepest treatment)
+
+- **AI "web of deception" investment scams — regulator confirms the public-
+  figure list is now the known set.** ASIC media release 26-195MR describes
+  scammers chaining fake news articles, fabricated reviews, ads and
+  endorsement-video networks that reinforce each other, funnelling victims
+  from a social ad through a scripted callback to a fake trading platform
+  with staged early "profits." The figures it names —  Anthony Albanese, Tom
+  Piotrowski, Alan Kohler, Stephen Koukoulas, Jacqui Lambie, Angus Taylor,
+  Dick Smith, Gina Rinehart, Alan Oster, Pauline Hanson, John Laws — are
+  **already the exact and complete contents of `au.ts`'s
+  `impersonatedPublicFigures`**. Checked, not a gap. Source:
+  https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2026-releases/26-195mr-asic-warns-scammers-are-using-ai-to-spin-vast-webs-of-deception
+- **Australia Post: AI voice-cloning added to the gift-card delivery scam.**
+  The Nightly (18–19 Nov 2026, still current as of 12 Dec) reports Australia
+  Post flagging AI voice-mimicry alongside its existing fake-delivery/QR lure,
+  now asking for gift cards rather than a bank transfer. Measured against the
+  live engine: a voice-clone opener ("I've been in an accident… don't tell
+  dad") plus a gift-card ask already reaches `likely_scam` (94) via the
+  existing family-impersonation composite plus `rewardWords`/`requestWords` —
+  not a gap. Source:
+  https://thenightly.com.au/business/scammers-impersonating-posties-are-catching-people-out-australia-post-warns-c-23179592
+- **AI-cloned storefronts: three brands beyond what's already shipped.**
+  Avast, via CFOtech Australia (late Nov 2026), names fake lookalike sites for
+  Lorna Jane, NET-A-PORTER, Harvey Norman, IKEA and Harris Farm. IKEA, Harris
+  Farm, JB Hi-Fi and Aldi are already in `au.ts` (issue #570 shipped since the
+  2026-12-06 roadmap). Lorna Jane, NET-A-PORTER and Harvey Norman are not —
+  see proposal AU-1. Source:
+  https://cfotech.com.au/story/avast-warns-of-surge-in-fake-online-shops-in-australia
+- **Sender-ID "Unverified" labelling — already reflected.** Multiple sources
+  (Linkt, Services Australia, ACMA) confirm the mandatory scheme is live;
+  `au.ts`'s `senderIdFlag` already encodes it. Checked, not a gap. Sources:
+  https://www.linkt.com.au/help/security/latest-scams ,
+  https://www.servicesaustralia.gov.au/mygov-text-message-link-scams
+- **Context, not actionable as a keyword rule:** NASC's 20,353 scam-site
+  takedowns in 2026 to date, timed ahead of Black Friday/Christmas (Scamwatch,
+  late Oct/early Nov 2026,
+  https://www.scamwatch.gov.au/about-us/news-and-alerts/media-update-when-the-shopfront-is-a-scam
+  ); ACCC's warning that AI shopping agents can be steered toward scam
+  retailers (late Nov 2026,
+  https://ppc.land/businesses-stay-liable-for-what-their-ai-agents-tell-shoppers-accc-says/
+  ) — this describes risk to someone using a third-party AI shopping agent,
+  not a message or link a user pastes into Veriguard, so there is no rule to
+  propose; recorded for awareness.
+- **Nothing materially new found on:** toll/Linkt smishing, myGov/ATO
+  impersonation mechanics, cyber.gov.au/ACSC consumer-scam advisories, or bank
+  (CommBank/NAB/Westpac/ANZ) impersonation scripts — all unchanged since the
+  2026-12-06 sweep.
+
+### GB (full)
+
+- **DWP post-outage scam wave (early Dec 2026).** Following a DWP system
+  outage, fraudulent texts push "direct links" to (re)claim benefits or
+  report earnings — DWP says it never sends these. Measured: `au.ts`'s GB
+  counterpart already carries `dwp` in `AUTHORITY_MENTIONS`; a representative
+  lure text ("DWP: Due to a recent system outage you must reclaim your
+  benefit now…") already scores `suspicious`/35 via the existing authority +
+  urgency rules. Checked, not a gap. Sources: FFNews/londonlovesbusiness.com
+  (early Dec 2026); GBNews.
+- **Ofcom "Ho Ho Hoaxed" festive advisory (26 Nov 2026).** Names fake missed-
+  parcel texts, bogus seasonal job offers, and "you've won a competition you
+  don't remember entering" as the season's top three lures. Measured against
+  the live engine: the missed-parcel and competition-win variants already
+  reach `likely_scam` (85 and 55 respectively) via existing parcel/fee and
+  reward rules. **The bare seasonal job-offer opener does not** — see
+  cross-region proposal BASE-2, since job-text bait is not GB-specific.
+  Source: ofcom.org.uk, 26 Nov 2026 (page could not be fetched directly this
+  cycle — reconstructed from search snippets, so treat the "top three" framing
+  as approximate).
+- **Royal Mail "£1.99/£2.99 unpaid shipping fee" smishing, recurring every
+  December** — already covered (see missed-parcel measurement above). One
+  report notes these texts now land inside the same thread as genuine Royal
+  Mail delivery texts — a delivery/sender-ID mechanism the text-content
+  checker cannot see; recorded as a watchlist item, consistent with the
+  archive's prior sender-ID-collision entries.
+- **Watchlist item resolved: Octopus Energy direct-debit false positive.**
+  Carried across 3+ prior cycles as unresolved. Re-tested this cycle: "Thanks
+  for setting up your Direct Debit with Octopus Energy. Your first payment of
+  £85 will be collected on 15 December" scores `safe`/0 on the live engine.
+  **Closing this watchlist item — no further action needed.**
+- **EE "reward points expiring" smishing** — re-checked, already scores
+  `likely_scam` (56) via the existing word-boundary `ee` brand entry. Not a
+  gap (and outside this cycle's freshness window regardless — March 2026).
+- **DVLA vehicle-tax phishing, TV Licensing spoofed-sender phishing, Argos
+  credential-stuffing wave** — all older than the 1–2 month window, and the
+  first two are already covered by existing `dvla`/`tv licensing` authority
+  entries; Argos is an account-takeover pattern with no message-text IOC to
+  detect (same class as the SIM-swap item on the standing watchlist).
+
+### US (full)
+
+- **CISA-staff impersonation for cash/gift-card/crypto payment.** CISA's own
+  alert page (undated, current) warns of callers posing as CISA staff
+  demanding payment this way. Measured: a representative lure ("This is Agent
+  Smith from CISA… you must purchase gift cards…") scores only
+  `suspicious`/37 today, because `cisa` is not in `AUTHORITY_MENTIONS` — the
+  message gets reward/request credit but no authority corroboration. Real
+  gap — see proposal US-1.
+- **Toll-scam channel shift, SMS → email.** CFX's scam-alert page (updated
+  Nov 2026) flags fraudulent E-ZPass balance notices now arriving as email,
+  not just SMS; IBTTA counted 437 new toll-scam domains across 19 states
+  (4 Feb 2026 bulletin). Measured: `checkEmail` already merges the message
+  body through the SMS checker, so a representative fake toll email already
+  scores `likely_scam`/49. **Not a gap** — the channel shift is real, the
+  detector already follows it. Sources: https://www.cfxway.com/scamalert/ ;
+  https://www.ibtta.org/sites/default/files/2026-02/20260204_New-SMS-Phishing-Attacks_Final.pdf
+- **Fake-recruiter/job-text scams, FTC data (Apr 2026 alert, ~$300M 2025
+  losses per Fortune's Nov 2025 reporting of FTC figures).** The two-stage
+  script (unsolicited text → "rate products for pay" task scheme → victim
+  deposits own funds) matches `TASK_PAYMENT_SIGNALS`. This is a case where
+  the *escalated* script is already caught and the *bare opener* is not — see
+  BASE-2, since the opener itself names no US-specific brand or agency.
+- **Election-themed smishing (FBI/CISA, ~23 Oct 2026)** and the **"boss asks
+  for gift cards" reminder (FTC, Jan 2026)** — the former is a time-boxed
+  midterm-season alert with low durable value for a consumer detector; the
+  latter is unchanged messaging on an already-covered mechanic. Neither
+  proposed.
+
+### NZ (full)
+
+Thin cycle — nothing clearly new within the 1–2 month window. Netsafe's
+August 2026 bank-impersonation-report spike (34% of that month's reports,
+up from ~20%) is four months old by this sweep and describes a "move funds
+to a safe account" script already covered by base's `safeAccount`-style
+request phrases. A reported AI-voice-spoofing-of-Immigration-NZ escalation
+(VisaVerge, citing Jan/May 2026 reporting) could not be corroborated as
+recurring in December 2026 and is carried to the watchlist rather than
+reported as a finding. No NCSC NZ or Netsafe alert dated within the
+freshness window turned up. Source:
+https://resource.netsafe.org.nz/Netsafe-scams-update-August-2026.pdf
+
+### IE (full)
+
+An Post's Christmas delivery-fee smishing, Bank of Ireland's customs-charge
+two-stage OTP-harvesting warning (29 Jun 2026), and AIB's fraudulent-
+investment-site surge (26 Jun 2026) are all real, current campaigns — and
+all measured as already caught: a representative An Post fee text already
+scores `likely_scam`/75 via the existing small-fee-lure, authority and brand
+rules. The Bank of Ireland escalation is a phone-call follow-up with no
+additional text-side IOC to add. No new IE-specific gap found this cycle.
+
+### CA (partial — light)
+
+The Canadian Anti-Fraud Centre reports being impersonated itself — fraudsters
+posing as CAFC investigators, using its name/branding, offering to "recover"
+money from a prior scam. Measured: a representative lure already scores
+`suspicious`/37 (CAFC's own name already sits in `authorityMentions`, and
+"recover your lost funds" already sits in base's reward list) — a real but
+partial catch, not a clean miss. A separate "fake milk class-action
+settlement" SMS lure (CP24, Apr 2026) is ordinary reward/claim bait with
+nothing CA-specific to add. No new CA proposal this cycle; the structural
+French-language gap that keeps CA at `partial` remains open (see Pack-
+interface notes).
+
+### Minimal-tier rotation: AE, BR, DE, ES, FR (light)
+
+- **AE:** nothing dated within the last 1–2 months found. Nothing new this
+  cycle.
+- **BR:** "Pix agendado" (scheduled-transfer-that-never-completes) fraud and
+  the recurring "Pix de R$0,01" wrong-transfer refund-request scam are real
+  and reported as having made "thousands of victims" in 2026, but both are
+  refinements of already-known Pix bait rather than a new shape — and `br.ts`
+  is a `minimal` pack with no keyword authoring to extend without native-
+  Portuguese research. Carried to the watchlist as a pack-seeding candidate.
+- **DE:** a genuinely new *vector*, not just a new campaign — fake bank
+  letters (apoBank branding) sent by registered post with an embedded QR
+  code, surfaced late November 2026. QR-phishing delivered on paper rather
+  than by SMS/email is a real escalation, but it is image-based and outside
+  what a text/URL checker can see — the same architectural limit as every
+  other quishing-evasion item already on the standing watchlist. Not
+  proposable as a rule.
+- **ES:** the AEAT tax-agency smishing wave (first flagged ~May 2026) is
+  still reactivating per August 2026 reporting — but `es.ts` already lists
+  `aeat`/`agencia tributaria` in `AUTHORITY_MENTIONS`. Not a gap. A reported
+  SMS thread-injection pattern (scam texts landing in the same thread as a
+  user's real bank SMS) is single-sourced and undated; carried to the
+  watchlist pending corroboration.
+- **FR:** two items, neither proposable this cycle. A "wrong number" opener
+  used to start romance/investment pig-butchering funnels (Cybermalveillance
+  .gouv.fr) is the same *opener-is-innocuous-alone* problem as the "Hi Mum"
+  script before its gated composite existed — but unlike that script, an
+  ordinary wrong-number text is extremely common and entirely harmless on its
+  own, so there is no safe keyword and no composite signal to gate on without
+  tracking escalation across multiple messages, which this engine's single-
+  message model doesn't support. A parcel-smishing variant now attaches an
+  AI-generated photo of a labelled parcel bearing the victim's own name
+  (since March 2026) — image-based, same architectural limit as the DE item
+  above. Both carried to the watchlist.
+
+### Cross-region / country-independent
+
+- **Blind-redirector abuse of enterprise safe-link wrappers.** LevelBlue
+  SpiderLabs, Cloudflare and KnowBe4 (Oct–Nov 2026) report phishing kits
+  chaining stolen/abused Proofpoint URL Defense, Mimecast, Cisco and
+  Symantec/Broadcom link-rewrapping tenants so the visible link is the
+  trusted security vendor's own domain, with the real destination resolved
+  server-side via a token rather than carried in a query parameter — a shape
+  the existing `NESTED_URL_PARAM` regex structurally cannot see. See
+  proposal BASE-1.
+- **Quishing volume and lure-content shift, not a new mechanism.** Microsoft-
+  cited detections rose 7.6M→18.7M Jan–Mar 2026; ESET estimates QR codes in
+  ≥11% of H1 2026 phishing email. Lure themes have shifted (GTA VI-hype
+  phishing, fake corporate HR/payroll-benefits QR codes) but the underlying
+  signal — a QR code in a message — is already covered; these are content
+  updates to an existing detection, not a new one.
+- **AI voice-clone "scam-as-a-service" industrialisation.** Trend Micro
+  (Apr 2026) describes bundled kits (voice clone + deepfake video + fake
+  storefront) for as little as $60/month from 3 seconds of source audio,
+  expanding beyond family-emergency framing into bank-officer and crypto-
+  influencer impersonation. Reuters/TechTarget (Sep 2026) reported a deepfake
+  voice-clone attempt against Intesa Sanpaolo's Fideuram private-banking
+  arm. This is the same underlying signal (`URGENCY_VOICE_CLONE`) under new
+  branding/targets rather than a new phrase shape — no proposal this cycle,
+  recorded as trend context.
+- **PhaaS kit churn** (Malwarebytes' "BlueKit," Group-IB's "Outsider"
+  surviving takedown with 700+ new pages in a month) — infrastructure
+  observations with no new text/URL pattern distinct from what's already
+  tracked.
+
+## Proposed detection improvements
+
+| Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
+|---|---|---|---|---|---|
+| AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
+| US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH |
+| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com`, `protect.mimecast.com`, `secure-web.cisco.com`, `clicktime.symantec.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | MEDIUM — these domains carry substantial legitimate corporate-mail traffic; the existing low score for this tier is the mitigation, same as `lnkd.in` today | MEDIUM |
+| BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | MEDIUM |
+
+Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
+competition-win lures, EE reward-points smishing, US toll-via-email, the
+US/GB job-text *escalation* stage, IE's An Post/Bank of Ireland/AIB
+campaigns, ES's AEAT wave, CA's CAFC impersonation, and AU's voice-clone
+gift-card variant — was measured against the live engine and found already
+caught. Recorded above as explicit negative results rather than omitted.
+
+## Pack-interface notes
+
+Carried forward from prior cycles; nothing new this week, but re-confirmed
+still open:
+
+1. **No per-language keyword-set field on `RegionDefinition`.** Every string
+   array is implicitly English-only, which is the structural reason CA
+   cannot reach `full` coverage despite an otherwise complete English build —
+   it needs French equivalents and there is no field to carry them
+   independently of the English set.
+2. **`emailHeaders.ts`'s `IMPERSONATED_BRANDS` list is hardcoded AU-only**
+   and does not switch on the resolved region pack. Any GB/US/etc. proposal
+   needing display-name-masking detection (a sender name claiming to be a
+   brand while the address doesn't match) hits this gap — it is an
+   architectural limit of that module, not something a pack's data can fix.
+3. **`checkCustom` (pasted free-text) runs almost none of the gated
+   composites** — not family-impersonation, not task-payment, not
+   settlement/wallet/endorsement, and none of the authority/brand/foreign-
+   authority/sender-ID/messaging-app logic that `checkSms`/`checkEmail` run.
+   This is a real, reusable gap the moment a research finding is specifically
+   about scam text *pasted* into the free-text box evading detection — flagged
+   for visibility, not for action this cycle (no finding this week was
+   custom-channel-specific).
+4. **Regulator-named-platform lists on a `minimal` pack** (KE's 15-platform
+   CMA list, NG's WayvePay/Gvest) — open as a policy question for 4+ cycles
+   now: can a `minimal` pack, whose whole tier rule is "no brand/keyword
+   authoring without native research," carry a list sourced entirely from a
+   regulator's own published warning, which is a different evidentiary bar
+   than ordinary brand-name authoring? This needs a decision, not another
+   cycle of being carried.
+
+## Region demand signal
+
+Not measured this cycle.
+
+## Lower-priority / watchlist
+
+- **IE — Fixed Charge Notice exact SMS wording.** Outstanding since at least
+  2026-11-08 (6+ cycles). No source has yet quoted the literal lure text. Not
+  re-investigated this cycle; carried again.
+- **CA — French-language keyword gap.** Structural (see Pack-interface notes
+  above). Unresolved every cycle it's been carried.
+- **KE/NG — regulator-named-platform-list-in-a-`minimal`-pack policy
+  question.** See Pack-interface notes above. Should be resolved as policy
+  rather than carried again.
+- **BR — Pix fraud evolution** ("Pix agendado", wrong-transfer refund
+  requests). Needs native-Portuguese pack-seeding, not a code change this
+  cycle.
+- **ES — SMS thread-injection via sender-ID collision** (scam texts landing
+  inside a real bank's SMS thread). Single-sourced, undated. Needs
+  corroboration before any proposal — and even corroborated, this is a
+  delivery-mechanism finding the text-content checker has no visibility into,
+  the same class as the GB Royal Mail thread-collision note this cycle and
+  the standing SMS-sender-ID-alias watchlist item.
+- **DE — QR phishing delivered by physical registered mail.** Image-based;
+  architecturally out of scope for a text/URL checker, same as every other
+  quishing-image item already on this watchlist.
+- **FR — "wrong number" opener as a pig-butchering/romance-scam entry point**,
+  and **AI-generated personalised parcel-photo smishing**. Neither has a safe
+  keyword or an available text-only composite signal — see the FR section
+  above for why. Carried for awareness, not as an open proposal.
+- **NZ — AI-voice-spoofing of Immigration NZ caller ID.** Reported but not
+  corroborated as recurring within this cycle's freshness window. Re-check
+  next time NZ comes up for deep treatment.
+- **"Hi Mum" WhatsApp-number opener without a money ask.** Deferred many
+  cycles, unchanged — still no safe way to score an opener alone.
+
+## Full source list
+
+**Australia:** ASIC 26-195MR —
+https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2026-releases/26-195mr-asic-warns-scammers-are-using-ai-to-spin-vast-webs-of-deception
+· The Nightly, Australia Post gift-card/voice-clone (18–19 Nov 2026) —
+https://thenightly.com.au/business/scammers-impersonating-posties-are-catching-people-out-australia-post-warns-c-23179592
+· CFOtech Australia / Avast, AI-cloned storefronts (late Nov 2026) —
+https://cfotech.com.au/story/avast-warns-of-surge-in-fake-online-shops-in-australia
+· Linkt sender-ID guidance — https://www.linkt.com.au/help/security/latest-scams
+· Services Australia myGov link-scam guidance —
+https://www.servicesaustralia.gov.au/mygov-text-message-link-scams
+· Scamwatch shopfront-takedown update —
+https://www.scamwatch.gov.au/about-us/news-and-alerts/media-update-when-the-shopfront-is-a-scam
+· ACCC AI shopping-agent liability warning —
+https://ppc.land/businesses-stay-liable-for-what-their-ai-agents-tell-shoppers-accc-says/
+(ato.gov.au scam-alerts page and a yourlifechoices.com.au article were not
+reached this cycle.)
+
+**GB:** Ofcom "Ho Ho Hoaxed" festive advisory (26 Nov 2026, page not reached
+this cycle — reconstructed from search snippets) · FFNews/
+londonlovesbusiness.com and GBNews, DWP post-outage scam wave (early Dec
+2026).
+
+**US:** CISA scam-impersonation alert page (cisa.gov) · CFX scam-alert page —
+https://www.cfxway.com/scamalert/ · IBTTA bulletin (4 Feb 2026) —
+https://www.ibtta.org/sites/default/files/2026-02/20260204_New-SMS-Phishing-Attacks_Final.pdf
+· FTC job-text alert (Apr 2026) —
+https://www.consumer.ftc.gov/consumer-alerts/2026/04/job-offer-text-probably-scam
+· FBI/CISA election-smishing advisory (~23 Oct 2026, via KnowBe4) —
+https://blog.knowbe4.com/fbi-warns-of-phishing-attacks-ahead-of-the-us-midterm-elections
+· FTC gift-card "boss" alert (Jan 2026) —
+https://consumer.ftc.gov/consumer-alerts/2026/01/no-thats-not-your-boss-asking-you-buy-gift-cards
+
+**NZ:** Netsafe scams update, August 2026 —
+https://resource.netsafe.org.nz/Netsafe-scams-update-August-2026.pdf
+· VisaVerge, Immigration NZ voice-spoofing report —
+https://www.visaverge.com/news/immigration-new-zealand-warns-visa-holders-as-ai-generated-voices-spoof-government-numbers/
+
+**IE:** An Post Christmas delivery-fee advisory · Bank of Ireland
+customs-charge warning (29 Jun 2026) · AIB fraudulent-investment-site
+coverage, Irish Times (26 Jun 2026).
+
+**CA:** Canadian Anti-Fraud Centre, CAFC-impersonation recovery fraud (via
+money.ca) — https://money.ca/news/canadian-anti-fraud-centre-recovery-fraud-scam
+· CP24, fake milk class-action SMS (4 Apr 2026) —
+https://www.cp24.com/news/canada/2026/04/04/a-new-alarming-scam-trend-is-running-rampant-in-canada/
+
+**Minimal-tier rotation:** netzwelt.de, DE fake-bank-letter quishing (11 Nov
+2026) — https://www.netzwelt.de/news/261648-verbraucherzentrale-warnt-gefaelschte-bank-briefe-kommen-per-einschreiben-steckt-quishing-masche.html
+· uai.com.br, "Pix agendado" fraud (14 Jan 2026) —
+https://www.uai.com.br/economia/2026/01/14/banco-central-alerta-brasileiros-do-golpe-do-pix-agendado-que-ja-fez-milhares-de-vitimas-em-2026/
+· Cybermalveillance.gouv.fr, FR "wrong number" opener and AI parcel-photo
+smishing (2026 reporting, via press).
+
+**Cross-region/global:** LevelBlue SpiderLabs / Cloudflare / KnowBe4,
+blind-redirector and safe-link-wrapper abuse (Oct–Nov 2026) · Microsoft,
+quishing-detection volume trend (2026) · ESET, QR-in-phishing-email estimate
+(H1 2026) · Trend Micro, AI voice-clone "scam-as-a-service" kits (Apr 2026)
+· Reuters/TechTarget, Fideuram deepfake voice-clone attempt (Sep 2026) ·
+Malwarebytes, "BlueKit" PhaaS kit (Oct 2026) · Group-IB, "Outsider" PhaaS kit
+surviving takedown (Sep 2026).
+
+## Issues opened
+
+Both HIGH-priority proposals were filed via `gh api` (checked first for
+near-duplicate titles via `gh api search/issues` — none found for CISA,
+Lorna Jane, Harvey Norman, NET-A-PORTER, redirect-wrapper or job-offer
+terms):
+
+- https://github.com/alekslinde/veriguard/issues/586 — AU, AI-cloned retail
+  storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman)
+- https://github.com/alekslinde/veriguard/issues/587 — US, CISA
+  impersonation not in `AUTHORITY_MENTIONS`
+
+BASE-1 (safe-link-wrapper redirect abuse) and BASE-2 (seasonal job-offer
+opener) are MEDIUM priority and were not filed as issues this cycle, per
+the HIGH-only filing rule — they remain as roadmap text above for a future
+cycle to pick up, or to file once BASE-2 in particular has a worked-out
+composite design.
