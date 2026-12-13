@@ -2097,8 +2097,35 @@ export function checkSms(
   const changedPaymentDetails =
     /\b(updated?|new|changed|amended|revised)\s+(bank|payment|account|remittance)\s*(details|account|number|info)?/i.test(text) ||
     /\b(bank|payment|account)\s+details\s+have\s+(been\s+)?(updated|changed|amended)/i.test(text);
-  if (changedPaymentDetails && hasBankAsk) {
-    sig.add("message", "Payment details presented as recently changed — this is the signature of redirect fraud, where a scammer intercepts a real invoice or tenancy thread and substitutes their own account. Confirm any change by phoning the organisation on a number you already had, never one from the message.", 20);
+
+  // Invoice and payroll redirection (2026-12-06 sweep, #566). The row above
+  // needs a bank-detail ask, and in most regions that means a national
+  // identifier in the text. A supplier or payroll redirect often has none: the
+  // new account is "in the attached invoice", or the ask is simply "pay to the
+  // new account". So a changed account in a business-payment frame qualifies
+  // too, but only under time pressure. A calm "we have moved banks, update
+  // your records when convenient" is what a genuine supplier sends, and the
+  // deadline is what the scam adds so nobody phones to check. CommBank/AFP
+  // (3 Dec 2026) report AU payment-redirection reports nearly doubled year on
+  // year.
+  //
+  // Stricter than `changedPaymentDetails`, which reads any "new account" or
+  // "new payment" as a change: harmless there, where a bank-detail ask is also
+  // required, but here it put "Welcome! Your new account is ready. Your first
+  // invoice is due today." at 30. A change has to be stated outright.
+  const changedAccount =
+    /\b(bank(ing)?|payment|account|remittance)\s+details\s+(have\s+|has\s+)?(been\s+)?(updated|changed|amended)/i.test(text) ||
+    /\b(updated?|new|changed|amended|revised)\s+(bank(ing)?|remittance)\s+(details|account)\b/i.test(text) ||
+    /\bnew\s+account\s+(details|number)\b|\bto\s+(our|my|the)\s+new\s+(bank\s+)?account\b/i.test(text) ||
+    /\b(changed|switched)\s+banks?\b|\bmoved\s+to\s+a\s+new\s+bank\b/i.test(text);
+  const businessPaymentFrame =
+    /\binvoices?\b|\bpayroll\b|\bpay\s*run\b|\bsuppliers?\b|\bremit(tance)?\b|\bdirect\s+deposit\b|\bsalary\b|\boutstanding\s+(balance|payments?|amounts?)\b/i.test(text);
+  const timePressure =
+    /\burgent(ly)?\b|\bimmediately\b|\basap\b|\btoday\b|\boverdue\b|\bwithin\s+(24|48)\s+hours\b|\bbefore\s+(monday|tuesday|wednesday|thursday|friday|close\s+of\s+business|cob|end\s+of\s+(the\s+)?day|this\s+pay\s*run|the\s+deadline)\b|\bavoid\s+(late\s+fees?|penalt|delays?|disruption|suspension)/i.test(text);
+  const invoiceRedirect = changedAccount && businessPaymentFrame && timePressure;
+
+  if ((changedPaymentDetails && hasBankAsk) || invoiceRedirect) {
+    sig.add("message", "Payment details presented as recently changed — this is the signature of redirect fraud, where a scammer intercepts a real invoice or tenancy thread and substitutes their own account. Confirm any change by phoning the organisation on a number you already had, never one from the message.", invoiceRedirect ? 30 : 20);
   }
 
   // Property-settlement redirection (#521) — settlement context, a changed
