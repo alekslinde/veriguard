@@ -441,6 +441,16 @@ const TYPOSQUAT_BRANDS = [
   // documents for "velocity" and "ahm", so they go in the word list below and
   // are matched on separator boundaries instead.
   "auspost", "australiapost",
+  // CommSec brokerage impersonation (2026-12-06 sweep, #567). CommBank's
+  // 29 Sep 2026 alert describes fake CommSec SMS, email and social posts
+  // timed to genuine announcements. commsec.com.au owns the label and stays
+  // clean; "commsec-login.top" and "mycommsec.help" score.
+  "commsec",
+  // AI-cloned retail storefronts (2026-12-06 sweep, #570). Akamai (Nov 2026)
+  // names these AU retailers among the brands cloned into fake Black Friday
+  // stores. Both names are distinctive inside a label. "aldi" and "ikea" are
+  // not, and are in the word list below.
+  "jbhifi", "harrisfarm",
 ];
 
 // Brands too short for substring matching in a hostname. Previously excluded
@@ -484,7 +494,13 @@ const TYPOSQUAT_BRANDS = [
 // netbankingportal.com stay clean. The subdomain-only form
 // ("netbank.secure-logon-au.com") is knowingly not caught — the substring list
 // would reach it only at that worldwide cost.
-const TYPOSQUAT_WORD_BRANDS = ["agl", "nib", "hcf", "velocity", "startrack", "aupost", "netbank"];
+// "aldi" and "ikea" (#570) are cloned-storefront targets too short to match
+// inside a label: "aldi" sits in geraldine, rinaldi and ronaldinho, "ikea" in
+// mikeallen. As label words they still catch "aldi-specials.shop" and
+// "ikea-sale.top".
+const TYPOSQUAT_WORD_BRANDS = [
+  "agl", "nib", "hcf", "velocity", "startrack", "aupost", "netbank", "aldi", "ikea",
+];
 
 // Consumer (non-government) brands impersonated in SMS bodies.
 const BRAND_MENTIONS = [
@@ -529,6 +545,9 @@ const BRAND_MENTIONS = [
   // own-domain guard. In prose it is deferred like every brand here: a
   // genuine "EasyPark ANZ: your parking ends in 10 minutes" stays safe.
   "easypark",
+  // CommSec brokerage impersonation (#567). Distinctive, so substring-matched,
+  // which also catches it glued into a lookalike domain.
+  "commsec",
 ];
 
 // "agl" would fire on "bagel", "eagle" and "flagship" as a bare substring.
@@ -551,6 +570,7 @@ const BRAND_MENTION_WORDS = ["agl", "nib", "hcf", "ahm"];
 // mismatched sender domain is textbook impersonation.
 const OFFICIAL_SENDER_NAMES = [
   "ato", "mygov", "centrelink", "medicare", "commbank", "westpac", "anz", "nab",
+  "commsec",
 ];
 
 // ── Number plan (ACMA) ────────────────────────────────────────────────────────
