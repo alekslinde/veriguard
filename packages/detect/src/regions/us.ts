@@ -424,7 +424,11 @@ const BRAND_MENTIONS = [
 // Short names that need word-boundary matching in message text. "ups" as a bare
 // substring fires on "groups"; "att" on "attention", which appears in almost
 // every scam message.
-const BRAND_MENTION_WORDS = ["ups", "att", "usaa"];
+//
+// "at&t" (#568) is the brand's usual written form, and the bare "att" entry
+// cannot match it: the ampersand splits it into "at" and "t". The boundaries
+// still hold either side, so "that&t" does not fire.
+const BRAND_MENTION_WORDS = ["ups", "att", "at&t", "usaa"];
 
 // Names whose genuine mail always comes from a .gov or the brand's own domain,
 // so a mismatched sender domain is textbook impersonation. Narrower than
