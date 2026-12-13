@@ -685,10 +685,24 @@ describe("minimal packs make no claims they have not verified", () => {
     expect(MINIMAL_PACKS.length).toBeGreaterThan(0);
   });
 
-  it.each(MINIMAL_PACKS)("%s asserts no no-link-sender policy", (code) => {
+  it.each(MINIMAL_PACKS)("%s asserts no no-link-sender policy it cannot cite", (code) => {
     // The flag copy states an organisation has publicly committed to never
-    // sending links. Asserting that unverified invents a policy.
-    expect(resolveRegionPack(code).noLinkSenders).toEqual([]);
+    // sending links. Asserting that unverified invents a policy, so a minimal
+    // pack either leaves the list empty or cites the government's own words:
+    // an https source on a namespace only that government can register.
+    const pack = resolveRegionPack(code);
+    if (pack.noLinkSenders.length === 0) {
+      expect(pack.noLinkSendersSource).toBeUndefined();
+      return;
+    }
+    const source = pack.noLinkSendersSource ?? "";
+    expect(source, `${code} fills noLinkSenders without a source`).toMatch(/^https:\/\//);
+    const host = new URL(source).hostname;
+    expect(
+      pack.governmentHostSuffixes.some((suffix) => host.endsWith(suffix)),
+      `${code}'s no-link source ${host} is not on a government-only suffix`,
+    ).toBe(true);
+    expect(pack.noLinkSendersFlag).not.toBe("");
   });
 
   it.each(MINIMAL_PACKS)("%s ships no allowlist", (code) => {

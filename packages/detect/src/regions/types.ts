@@ -278,6 +278,13 @@ export interface RegionDefinition {
   noLinkSenders: string[];
   /** Copy for the no-link-sender flag; names the bodies, so it's per-region. */
   noLinkSendersFlag: string;
+  /**
+   * Where the bodies' no-links commitment is published, as an https URL on the
+   * country's own government namespace. Required before a `minimal` pack may
+   * fill `noLinkSenders`: that tier does no local research, so the policy
+   * claim the flag makes has to rest on the government's own words.
+   */
+  noLinkSendersSource?: string;
 
   /** Impersonated foreign authorities that have no jurisdiction here. */
   foreignAuthorityMentions: string[];
@@ -560,6 +567,7 @@ export interface RegionPack {
   authorityMentions: string[];
   noLinkSenders: string[];
   noLinkSendersFlag: string;
+  noLinkSendersSource?: string;
   foreignAuthorityMentions: string[];
   foreignAuthorityFlag: string;
   bankIdentifiers: string[];

@@ -31,7 +31,10 @@
 //     wrong entry is a scam waved through
 //   · noLinkSenders — the flag copy asserts an organisation has publicly
 //     committed to never sending links. Asserting that about a foreign agency
-//     without checking its actual policy fabricates a regulatory claim
+//     without checking its actual policy fabricates a regulatory claim. The
+//     one way in is a citation: a pack may fill it with `noLinkSendersSource`
+//     pointing at the policy on the country's own government namespace, which
+//     coverage.test.ts checks (TH does, #569)
 //   · urgency keywords — Singapore's scam messaging runs in English, Mandarin,
 //     Malay and Tamil. English-only lists against a multilingual population is
 //     precisely the gap that holds CA at `partial`
