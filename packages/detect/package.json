@@ -35,6 +35,7 @@
     "./languageGuess": "./src/languageGuess.ts",
     "./phoneIntel": "./src/phoneIntel.ts",
     "./publicSuffix": "./src/publicSuffix.ts",
+    "./punycode": "./src/punycode.ts",
     "./regions": "./src/regions/index.ts",
     "./regions/*": "./src/regions/*.ts",
     "./scamDetector": "./src/scamDetector.ts",
