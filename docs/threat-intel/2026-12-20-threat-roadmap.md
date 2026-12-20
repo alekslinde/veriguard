@@ -1,0 +1,399 @@
+# Threat-intelligence roadmap — 2026-12-20
+
+## Methodology note for this cycle
+
+Every proposal below carries a before-score measured against the live
+detector (`npx tsx` against `packages/detect/src/scamDetector.ts`, using
+`checkCustom`/`checkSms` directly — scratch scripts, not committed). The
+region count, coverage tiers, and every claim about what the engine already
+catches were checked directly against the files in this repository
+(`Read`/`Grep`), not from memory or from last cycle's roadmap.
+
+The region demand signal (§5) was not measured — see that section.
+
+## Step 1 — live orientation
+
+`ls packages/detect/src/regions/*.ts | wc -l` → 32 files. Excluding
+`base.ts`, `rest-of-world.ts`, `types.ts`, `index.ts` and
+`languageCoverage.ts` (not region packs) leaves **27 region packs**:
+
+| Coverage | Regions |
+|---|---|
+| `full` (5) | AU, GB, IE, NZ, US |
+| `partial` (1) | CA |
+| `minimal` (21) | AE, BR, DE, ES, FR, ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA |
+
+Plus `rest-of-world.ts` (code `ZZ`, `coverage: "none"`), the base-only
+fallback, not counted among the 27. Identical count and tiers to the
+2026-12-06 cycle — no pack has changed coverage tier since.
+
+Full read of `types.ts`, `base.ts`, `scamDetector.ts` (partial, ~2,000 of
+~3,755 lines — the signal-list and URL/SMS-checker sections), `phoneIntel.ts`,
+the `signals/` composite modules (`settlementRedirect.ts`, `clickfix.ts`,
+`walletUpdate.ts`, `endorsement.ts`, `familyImpersonation.ts`,
+`taskPayment.ts`, `splicedWording.ts`, `phone.ts`), `au.ts`, `gb.ts` (spot),
+`ca.ts` (spot), `sg.ts`, `fr.ts`, `de.ts`, `id.ts`, and the `README.md` archive
+conventions. The last three roadmaps (`2026-12-06`/`2026-11-29`/`2026-11-22`)
+were read for their watchlist sections and region-coverage tables — carried
+items are addressed in §6 rather than re-investigated from scratch, and the
+2026-12-06 executive summary was checked item-by-item against the live code
+(see below) since none of it had a Status block yet.
+
+**All six of the 2026-12-06 executive-summary items are already shipped**,
+confirmed by grep against the current tree: Punycode decoding
+(`punycode.ts`, imported in `urlSanitizer.ts`), `"commsec"` in `au.ts`
+(`typosquatBrands`/`brandMentions`/`officialSenderNames`), the three US
+carrier brands in `us.ts`, `th.ts`'s `noLinkSenders` is now populated, and
+`"jbhifi"`/`"harrisfarm"`/`"aldi"`/`"ikea"` are in `au.ts`. The bank-detail
+BEC-widening item (exec-summary #2) is **not** shipped — see §3 and the
+carried item below; this cycle re-measures it with fresher evidence rather
+than re-proposing it as new.
+
+## Executive summary — top picks this cycle, ranked by impact × ease
+
+1. **[AU]** Add the eight newly ASIC-named fraudulent AI-trading platforms
+   from the "Impersonation of eToro AUS Capital Limited" cluster (CFD Reserve
+   AI, GuardEquity AI, Zeongrow, Arbinio, NeuroInvest, VoltrexGroup,
+   SwissWealthPro, WomanInFinances) to `au.ts`'s `fakeInvestmentPlatforms`.
+   Measured: "CFD Reserve AI" scores `safe 8` today; the identically-shaped
+   existing entry "Yepbit" scores `likely_scam 58`. Exact precedent, near-zero
+   FP, same regulator (ASIC Investor Alert List via IOSCO I-SCAN).
+2. **[BASE] (carried, re-measured)** Widen the settlement-redirect composite
+   (`SETTLEMENT_REDIRECT_SIGNALS` in `signals/settlementRedirect.ts`) beyond
+   conveyancing context to also corroborate on supplier-invoice and payroll
+   BEC framing. First proposed in the 2026-12-06 roadmap's executive summary
+   (#2) and still unshipped. Re-measured this cycle: a plain "we've changed
+   bank accounts — use the new details on this invoice" message scores
+   `safe 16` today — the composite's `SETTLEMENT_CONTEXT` regex requires
+   conveyancing/trust-account language and does not fire. CommBank and the
+   AFP published fresh, harder evidence this week (3 Dec 2026): Scamwatch
+   payment-redirection reports nearly doubled (1,388 → 2,691, Apr–Sep
+   2025 vs. 2026), explicitly citing supplier-invoice and payroll framing
+   alongside conveyancing. Country-independent mechanic — the UK Solicitors
+   Regulation Authority's near-identical alert is already cited in the
+   existing composite's own comments.
+3. **[SG]** Seed `sg.ts`'s empty `brandMentions` (`{ substring: [], word: [] }`
+   today) with `dbs` and `shopee`. Singapore Police Force advisories from
+   Mar, Jul, Aug, Sep, Oct and Nov 2026 describe DBS- and Shopee-impersonation
+   smishing/iMessage phishing with a reported A$2.2m+ in iMessage-channel
+   losses alone. Measured: a DBS "account suspended, verify now" lure with a
+   link already reaches `likely_scam 45` on generic urgency + link signals;
+   a brand-only lure with no urgency wording and no link ("Shopee: your
+   parcel is held, redelivery fee required. Call …") scores `unknown 0`
+   today, invisible to the engine.
+4. **[FR]** Seed `fr.ts`'s empty `urgency.parcel` (`[]` today — the pack
+   deliberately carries no French-language campaign phrases yet) with the
+   French delivery-smishing opener the Ministère de l'Intérieur has
+   specifically named. Measured: the textbook French parcel-smishing opener
+   with no link scores `unknown 0` today — completely unseen, not even a
+   generic urgency hit.
+5. **[DE]** Seed `de.ts`'s equally empty `urgency.parcel` with the German
+   equivalent, sourced from Verbraucherzentrale Hamburg and a 2 Dec 2026
+   consumer-tech report. Measured: identical `unknown 0` result on a textbook
+   German parcel-smishing opener with no link.
+
+## New/evolved threats this week, by region
+
+### Australia (`full`) — deepest pass
+
+**AU-1. ASIC Investor Alert List: nine-domain fake-AI-trading-platform ring
+impersonating eToro AUS Capital Limited.** ASIC's Investor Alert List (mirrored
+on IOSCO's I-SCAN network and the Dutch AFM's own warning page) lists at least
+nine fraudulent sites under the standard entry name "Impersonation of eToro
+AUS Capital Limited", each operating under its own invented platform brand:
+`guardequity.ai` (GuardEquity AI / CFD Reserve AI, also `cfdreserve.net`),
+`advancedmarketingstop.com` / `intelligentprocessoptimization.online`
+(Zeongrow), `ledgerfusionlab.com` (Arbinio), `neuroinvest.link`,
+`enterprisoftwareplatform.com`, `rusymyra.pro` (BTC +750 Dilc),
+`womaninfinances.com`, `voltrexgroup.com`, `swisswealthpro.com`. None of these
+names overlap with `au.ts`'s existing `fakeInvestmentPlatforms`
+(`yepbit`, `qufc exchange`/`qufcexchange`, `loxaris`) or with base's four
+generic names. Sources: ASIC Investor Alert List (asic.gov.au,
+moneysmart.gov.au), IOSCO I-SCAN, AFM (Dutch regulator) mirror warning. See
+exec-summary #1 for the measured before/after.
+
+**AU-2. CommBank/AFP payment-redirection advisory, 3 December 2026 — fresh
+statistics for an already-known, still-unshipped gap.** CommBank and the AFP
+(Operation Dolos) jointly published updated Scamwatch figures: payment
+redirection reports rose from 1,388 (Apr–Sep 2025) to 2,691 (Apr–Sep 2026).
+The advisory explicitly frames the tactic across three contexts — property
+settlement, payments to builders/tradies, and (separately) supplier invoices
+and payroll instructions for businesses. The engine's existing
+`SETTLEMENT_REDIRECT_SIGNALS` composite (shipped 2026-11-08, ENGINE-D1 /
+#521) only recognises the first. No new rule is proposed as "new" here — see
+exec-summary #2, which carries and re-measures last cycle's unshipped
+proposal with this week's numbers rather than re-deriving it.
+
+**AU-3. ASIC's Yepbit enforcement names four specific lookalike domains.**
+ASIC's 8 Dec 2026 action against Yepbit (already in `fakeInvestmentPlatforms`
+since the 2026-09-13 sweep, #509) names the domains `yepbit6.com`,
+`ybtaa.com`, `yepbit.xyz` and `yepbit.net`. The platform name itself is
+already caught via text mention; these are hostnames with no corresponding
+field to populate (see Pack-interface notes, §4) — recorded here as evidence,
+not a proposal.
+
+**Checked and already covered, so not re-proposed:** the ATO's "cryptocurrency
+compliance" phishing wave (Oct–Nov 2026, listed on the ATO's own scam-alerts
+page) — generic ATO/crypto compliance-threat framing is already caught by
+`URGENCY_TAX_THREAT` (`"audit notice"`, `"tax audit"`) plus base's `"crypto"`
+request word and the ATO authority mention; the ACCC's "scambling" fusion-cell
+campaign (running to 9 Dec 2026) — already covered by the gambling-platform
+reward phrases shipped 2026-08-16 (#225); the myID/myGovID "transition" phishing
+page warning — already covered by `IDENTITY_REREG`. The "ghost store" AI
+fake-retailer watchlist item (carried since 2026-11-15) remains unresolved —
+no safe keyword-level rule identified this cycle either; still needs a product
+decision, not a word-list fix.
+
+### GB, US, NZ, IE (`full`) — checked, nothing new this cycle
+
+**GB.** "Spray and pay" / "SMS blaster" Christmas parcel smishing was widely
+covered this week (a 4 Dec 2026 *This Morning* segment, GB News, Thinkmoney).
+The lure content — a small redelivery fee claimed by a message impersonating
+Royal Mail or Evri — is already caught: `gb.ts`'s `URGENCY_PARCEL` already
+lists `"redelivery fee"`, `royal mail`/`royalmail`/`evri`/`hermes` are already
+in `brandMentions`, and the engine's generic small-fee composite in
+`scamDetector.ts` already scores a trivial-amount payment demand. What is
+genuinely new is the *delivery mechanism* — an illegal portable "SMS blaster"
+cell tower that bypasses carrier spam filtering and can inject into an
+existing message thread — which is a network-layer evasion technique with no
+text-content signature to add; this is the same conclusion the 2026-12-06
+roadmap reached about SMS sender-ID/thread-injection generally. No proposal.
+
+**US.** Holiday fake-delivery-text coverage (FBI/USPS Inspection Service
+regional warning, early Dec 2026; multiple outlets) describes the same
+USPS/FedEx/UPS impersonation pattern `us.ts` and base already catch via
+existing parcel urgency and carrier brand entries (the latter shipped from the
+2026-12-06 cycle). No new IOC or brand surfaced beyond what already ships.
+
+**NZ.** ANZ NZ's December 2026 note flags a general rise in phishing texts and
+emails but gives no new tactic, brand or phrase beyond what's already covered.
+NCSC NZ's public alerts feed (checked directly) carried nothing but CVE/
+vulnerability advisories in the review window (17 Dec down to 1 Oct 2026) —
+no consumer-scam item at all this cycle. Quiet.
+
+**IE.** An Post/Revenue customs-fee smishing continues (seasonal coverage,
+no new dated advisory); already caught by `ie.ts`'s existing `"customs fee"`/
+`"customs duty owing"` parcel urgency. IE-D8 (exact Fixed Charge Notice SMS
+wording) remains outstanding and unfiled — sixth cycle running, no source has
+yet quoted the literal lure text.
+
+### Canada (`partial`) — light pass
+
+Interac e-Transfer "bank investigator" fraud (victim told to e-Transfer funds
+to their own phone, then asked for the code from the resulting link — a
+session-hijack variant of the long-running investigator script) and CRA
+impersonation via fake e-Transfer notices are both already covered:
+`ca.ts` already lists `interac`/`e-transfer`/`etransfer` across
+`requestWords`, `brandMentions` and `officialSenderNames`, and `CRA never
+demands payment by gift card, e-transfer...` is already in the pack's own
+comments. No new finding. The French-language structural gap keeping `ca.ts`
+at `partial` is unchanged — carried, not re-investigated (same conclusion five
+cycles running).
+
+### Minimal-coverage regions touched this cycle: SG, FR, DE
+
+Rotation note: the 2026-12-06 cycle deliberately swept all 27 packs at once
+(a stated one-off deviation); this cycle returns to a rotating subset as that
+roadmap recommended. SG, FR and DE were chosen because each produced a
+concrete, sourced, measured gap (see exec-summary #3–5 and the proposals
+table). The remaining 18 minimal packs (AE, BR, ES, ID, IN, IT, JP, KE, KR,
+MX, NG, NL, PH, PL, SE, TH, VN, ZA) were not actively researched this cycle
+beyond the checks already reported for ID and KR below.
+
+**ID.** Satgas PASTI's December 2026 updates (17 Dec high-level meeting; 1,529
+illegal entities stopped Jan–Nov 2026) describe deposit-based and task-based
+investment-scam patterns in aggregate but name no new specific platform or
+phrase. Already covered in substance: `id.ts` carries the `ojk` authority
+mention and the fraudulent-platform composite already fires on a named
+platform; the generic task-payment composite (`signals/taskPayment.ts`)
+already covers task-based scheme framing. Quiet.
+
+**KR.** No December 2026 FSC/FSS release found. The most recent dated material
+is the FSC's 10 Feb 2026 Lunar New Year "10 Commandments" advisory (AI
+voice-clone kidnapping calls, malicious-app installation, loan-repayment
+redirect to a third-party account) — already covered by base's
+`URGENCY_VOICE_CLONE` group and the remote-access/malware request words.
+Carried: still needs a native-Korean-language review pass, as recommended
+since 2026-11-15.
+
+### Cross-region / country-independent
+
+Nothing new found this cycle beyond what's already in base. AI voice-cloning
+coverage this week (Trend Micro, Fortune, McAfee survey data) restates the
+existing family-emergency/kidnap script already covered by
+`URGENCY_VOICE_CLONE` and the `FAMILY_IMPERSONATION_SIGNALS` composite — no
+new phrasing. The widely-reported "CAPTCHAgeddon" ClickFix variant, despite
+surfacing in a search dated December 2026, is Guardio research **originally
+published August 2025**; its Win+R/Terminal mechanics are exactly what
+`signals/clickfix.ts` already detects. Tycoon 2FA/Evilginx coverage this week
+is post-takedown infrastructure churn, not a new lure shape; the engine's
+OAuth2/OpenID path-shape rule (shipped 2026-09-25) is unaffected either way.
+QR-code (quishing) volume continues to climb (Microsoft: 18.7m attacks in
+March 2026) but no new *evasion shape* was found this cycle beyond the
+HTML-table/PDF-embedded tricks already on the 2026-12-06 watchlist as an
+architecture question.
+
+## Proposed detection improvements
+
+| Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
+|---|---|---|---|---|---|
+| ASIC eToro-impersonation AI-trading ring | Add `"cfd reserve ai"`, `"guardequity ai"`, `"zeongrow"`, `"arbinio"`, `"neuroinvest"`, `"voltrexgroup"`, `"swisswealthpro"`, `"womaninfinances"` to `fakeInvestmentPlatforms` | `packages/detect/src/regions/au.ts` | AU | Very low — eight distinctive invented brand names, no dictionary/common-word collision, same bar as existing `yepbit`/`loxaris` entries | HIGH |
+| BEC payment redirection beyond conveyancing | Widen `SETTLEMENT_CONTEXT` (or add a sibling composite) in `SETTLEMENT_REDIRECT_SIGNALS` to also corroborate on supplier-invoice/payroll framing + a changed-account claim | `packages/detect/src/signals/settlementRedirect.ts` | BASE (country-independent) | Medium — needs care that ordinary "we've updated our invoice template" mail doesn't trip it; the existing protective-wording guard and changed-account requirement should transfer | HIGH |
+| DBS/Shopee impersonation smishing & iMessage phishing | Add `"dbs"`, `"shopee"` to `brandMentions` | `packages/detect/src/regions/sg.ts` | SG | Low — both are distinctive brand names with no common-word collision | MEDIUM |
+| French parcel-redelivery smishing opener | Add `"bonjour, c'est le livreur"`, `"colis n'a pas pu être déposé"`, `"reprogrammer la livraison"` to `urgency.parcel` | `packages/detect/src/regions/fr.ts` | FR | Low — specific multi-word French phrases named by the Ministère de l'Intérieur as the recurring fraud opener; no legitimate courier uses this exact self-introduction | MEDIUM |
+| German parcel-redelivery smishing opener | Add `"paket konnte nicht zugestellt werden"`, `"paket nicht zustellbar"` to `urgency.parcel` | `packages/detect/src/regions/de.ts` | DE | Low — specific German phrasing from Verbraucherzentrale Hamburg's own alert; genuine German carriers don't phrase delivery failure this way in an unsolicited text | MEDIUM |
+
+Acceptance criteria (target verdicts, measured before-state in parentheses):
+
+- AU: `checkCustom("... CFD Reserve AI ...")` → at least `suspicious`, ideally
+  `likely_scam` when compounded with reward language, matching `"yepbit"`'s
+  current `likely_scam 58` (before: `safe 8`).
+- BASE: an invoice/payroll "we've changed bank accounts" message → at least
+  `suspicious` (before: `safe 16`/`safe 8` for the two cases measured).
+- SG: `checkSms("Shopee: your parcel is held, redelivery fee required...")`
+  → at least `suspicious` (before: `unknown 0`).
+- FR: `checkSms("Bonjour, c'est le livreur, votre colis n'a pas pu être
+  déposé...")` → at least `suspicious` (before: `unknown 0`).
+- DE: `checkSms("Ihr Paket konnte nicht zugestellt werden...")` → at least
+  `suspicious` (before: `unknown 0`).
+
+## Pack-interface notes
+
+- **No hostname-level counterpart to `fakeInvestmentPlatforms`.** That list is
+  matched against message *text* (`containsLoose` on the platform's name).
+  ASIC's Yepbit enforcement this week named four specific lookalike domains
+  (`yepbit6.com`, `ybtaa.com`, `yepbit.xyz`, `yepbit.net`) with no platform
+  name in the hostname pattern that would help a bare link ("check this out:
+  https://ybtaa.com") land anywhere but on generic TLD/link scoring. `types.ts`
+  has no per-pack "known scam domain" list distinct from `typosquatBrands`
+  (which is for impersonating a *real* brand's name in a hostname, not for a
+  fraud operation's own domains). Whether that gap is worth a new field, or is
+  better served by a shared URLhaus-style blocklist feed, is a product
+  question for a human — not resolved here.
+- No other proposal this cycle needs a field `types.ts` doesn't already have.
+
+## Region demand signal
+
+Not measured this cycle.
+
+## Region coverage
+
+| Region | Depth | Notes |
+|---|---|---|
+| AU | deep | 3 findings; 1 new proposal (AU-1), 1 carried-and-re-measured (AU-2/exec #2), 1 evidence-only (AU-3, no actionable field) |
+| GB | deep | 1 cluster checked ("spray and pay"), fully already covered; the novel part (SMS-blaster delivery mechanism) has no text signature to add |
+| US | deep | Checked; nothing beyond what's already shipped |
+| NZ | deep | Quiet — no new consumer-scam item in NCSC NZ's public alert feed this cycle, ANZ note too general to action |
+| IE | deep | Quiet; IE-D8 still outstanding, sixth cycle |
+| CA | light | Quiet; Interac/CRA already covered, French-language gap carried unchanged |
+| SG, FR, DE | light | 1 new proposal each (rotation subset this cycle) |
+| ID, KR | light | Reviewed; both already covered or carried for native-language review, no new proposal |
+| AE, BR, ES, IN, IT, JP, KE, MX, NG, NL, PH, PL, SE, TH, VN, ZA | skipped | Not in this cycle's rotation |
+
+## Lower-priority / watchlist items
+
+- **IE D8 — Fixed Charge Notice exact SMS wording.** Still outstanding;
+  sixth cycle running, unfiled.
+- **CA French-language keyword gap.** Structural, carried unchanged — fifth
+  cycle; needs native-French review, not a weekly word addition.
+- **AU — "ghost store" AI fake online retailers.** Carried from 2026-11-15;
+  still no safe keyword-level rule identified — needs a product decision.
+- **AU — ASIC's four Yepbit lookalike domains.** See Pack-interface notes;
+  not actionable without a hostname-list field or a shared blocklist feed.
+- **KR, and the 18 minimal regions not in this cycle's rotation.** Recommend
+  KR and ID get a native-language-source pass before the next rotation touches
+  them again, as recommended since 2026-11-15/12-06.
+- **GB/network-layer "SMS blaster" evasion.** Genuinely new mechanism, no
+  text-content signature — same conclusion as the 2026-12-06 roadmap's
+  sender-ID/thread-injection item; flagged for a human in case it ever becomes
+  relevant to a different part of the product.
+- **Quishing evasion tricks (QR embedded in images/PDFs, AI-generated "photo
+  of your parcel" attachments reported in French smishing this cycle).**
+  Still architecturally out of scope for a text/URL/phone analyzer that does
+  not process images — same conclusion as 2026-12-06.
+
+## Sources
+
+- ASIC, Investor Alert List — "Impersonation of eToro AUS Capital Limited"
+  entries (guardequity.ai/CFD Reserve AI, cfdreserve.net, Zeongrow, Arbinio,
+  NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances):
+  <https://moneysmart.gov.au/check-and-report-scams/investor-alert-list>,
+  mirrored at IOSCO I-SCAN (<https://www.iosco.org/i-scan/>) and the Dutch
+  AFM (<https://www.afm.nl/en/consumenten/waarschuwingen>).
+- ASIC — Yepbit enforcement and named lookalike domains (8 Dec 2026),
+  via FinanceMagnates coverage: <https://www.financemagnates.com/cryptocurrency/asic-says-yepbit-falsely-blamed-regulator-for-frozen-investor-funds/>.
+- CommBank newsroom / AFP, "Commonwealth Bank and police warn as payment
+  redirection scam reports nearly double" (3 Dec 2026):
+  <https://www.commbank.com.au/articles/newsroom/2026/12/scams-AFP-scamwatch.html>.
+- ATO scam alerts page (cryptocurrency compliance scam, updated 10 Nov 2026):
+  <https://www.ato.gov.au/online-services/identity-security-and-scams/scam-alerts>.
+- myID, "How to verify or report a scam" (transition-phishing guidance):
+  <https://www.myid.gov.au/security-and-privacy/how-to-verify-or-report-a-scam>.
+- ACCC/NASC, "Keep this festive season stress free with scam safety checks"
+  (scambling fusion cell to 9 Dec 2026): <https://www.accc.gov.au/media-release/keep-this-festive-season-stress-free-with-scam-safety-checks>.
+- GB News / Thinkmoney, "spray and pay" Christmas parcel-delivery smishing
+  and SMS-blaster mechanism: <https://www.gbnews.com/money/fraud-warning-festive-criminals-phone>;
+  <https://thinkmoney.co.uk/blog/how-to-spot-spray-and-pray-delivery-scams-this-christmas>.
+- City of London Police / UK Finance, SMS-blaster prosecutions:
+  <https://www.reportfraud.police.uk/news/man-jailed-for-role-in-sms-blaster-fraud-operation-following-city-of-london-police-investigation/>.
+- FBI / U.S. Postal Inspection Service regional holiday-scam warning
+  (early Dec 2026), via ABC11: <https://abc11.com/post/holiday-shopping-scams-how-spot-fake-package-delivery-texts/20128720/>.
+- ANZ New Zealand, "December 2026 text message and email phishing scams":
+  <https://www.anz.co.nz/banking-with-anz/banking-safely/recognise-scams-fraud/latest-scams/december-2026-text-message-and-email-phishing-scams/>.
+- NCSC New Zealand, public alerts feed (checked directly, 17 Dec 2026):
+  <https://www.ncsc.govt.nz/alerts>.
+- An Garda Síochána / FraudSMART, student and investment-fraud warnings
+  (25 Aug 2026; May 2026): <https://www.garda.ie/en/about-us/our-departments/office-of-corporate-communications/press-releases/2026/august/25-08-2026-an-garda-siochana-issues-student-fraud-warning-ahead-of-cao-offers-25th-august-2026.html>;
+  <https://bpfi.ie/surge-ai-generated-adverts-promoting-bogus-investment-schemes-fraudsmart/>.
+- Canadian Anti-Fraud Centre, fraud-trends and recovery-fraud guidance:
+  <https://antifraudcentre-centreantifraude.ca/features-vedette/2026/08/fraud-trends-tendances-matiere-fraude-eng.htm>.
+- Singapore Police Force, advisories on iMessage courier/DBS/Shopee
+  impersonation (14 Nov 2026, 2 Sep 2026, 20 Aug 2026, 15 Jul 2026):
+  <https://www.police.gov.sg/media-hub/news/2026/11/20261114_police_advisory_on_phishing_scams_via_apple_imessage>;
+  <https://www.police.gov.sg/media-hub/news/2026/09/20260902_police_advisory_on_phishing_scams_impersonating_dbs_and_shopee_via_imessage>.
+- Ministère de l'Intérieur (France) / cybermalveillance.gouv.fr / Ministère
+  de l'Économie fiche (14 Sep 2026), French parcel-smishing opener and
+  AI-generated parcel-photo variant: coverage via Clubic
+  (<https://www.clubic.com/actualite-588127-bonjour-c-est-le-livreur-le-ministere-de-l-interieur-alerte-sur-cette-increvable-arnaque-au-colis-encore-de-retour.html>)
+  and Futura-Sciences (<https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/>).
+- Verbraucherzentrale Hamburg, "Paketdienst-SMS: Vorsicht Abzocke":
+  <https://www.vzhh.de/themen/telefon-internet/phishing-mails-spam/smishing-achtung-gefaehrliche-paket-sms-koennen-teuer-werden>;
+  Notebookcheck (2 Dec 2026) on the same seasonal wave.
+- OJK Satgas PASTI, Semester II 2026 high-level meeting and Jan–Nov 2026
+  totals (17 Dec 2026): <https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-Pasti-Perkuat-Pencegahan-dan-Percepat-Penanganan-Aktivitas-Keuangan-Ilegal-Serta-Penipuan-Digital.aspx>.
+- Korea FSC, Lunar New Year "10 Commandments" voice-phishing advisory
+  (10 Feb 2026): fsc.go.kr (not reached directly this cycle; via search
+  index).
+- Guardio research on ClickFix "CAPTCHAgeddon" — originally published
+  August 2025, not a December 2026 finding (correction noted above):
+  <https://cybersecuritynews.com/captchageddon-new-clickfix-attack/>.
+- Okta Threat Intelligence, Tycoon 2FA post-takedown infrastructure churn:
+  <https://www.okta.com/en-au/blog/threat-intelligence/tycoon_2fa_phishing_actors_scatter/>.
+- Microsoft (via QR-phishing vendor roundups), March 2026 quishing volume
+  figures — secondary citation, not independently verified against a
+  Microsoft primary source this cycle.
+
+## Issues opened
+
+Porcelain `gh issue`/GraphQL commands are unavailable in this environment,
+but `gh api` (REST) works. Checked for duplicates first via
+`gh api search/issues` — no existing open issue matches either title or the
+ASIC/CFD-Reserve/DBS/Shopee/livreur/Paket terms. Two prior *closed* issues
+touch adjacent ground and were checked before filing: **#521** ("ENGINE —
+property-settlement / conveyancing BEC fraud" — this is what shipped as
+`SETTLEMENT_REDIRECT_SIGNALS`) and **#566** ("BASE — generalise bank-redirect
+composite beyond rental context" — a *different*, pre-#521 composite).
+Neither covers widening the already-shipped settlement-redirect composite to
+invoice/payroll framing, so a new issue was filed rather than reopening
+either.
+
+Issues were filed for the two HIGH-priority proposals:
+
+| Proposal | Issue |
+|---|---|
+| AU-1 — ASIC eToro-impersonation AI-trading platform ring | [#591](https://github.com/alekslinde/veriguard/issues/591) |
+| AU-2 / BASE — widen bank-detail redirection to invoice/payroll BEC | [#592](https://github.com/alekslinde/veriguard/issues/592) |
+
+The three MEDIUM-priority proposals (SG, FR, DE) are not filed as issues
+this cycle, per the HIGH-only filing convention — they remain in the
+proposals table above for a future cycle or direct implementation to pick up.
