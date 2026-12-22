@@ -19,9 +19,10 @@ proposed rule to measure. SG's illustrative bare-brand example
 it's included specifically to show that adding the brand alone makes no
 difference (`unknown 0` both times), not because the proposal is
 expected to move it. Where a figure below is followed by its arithmetic
-in parentheses — SG's "(exact: 30 + 20)", AU's `checkEmail` 0.7-discount
-breakdown — that arithmetic explains a number that was itself measured,
-never a substitute for measuring it; nothing below was reached by
+in parentheses — SG's "(exact: 30 + 20)", FR's "(three phrase hits × 10,
+capped at 35)", AU's `checkEmail` 0.7-discount breakdown — that arithmetic
+explains a number that was itself measured, never a substitute for
+measuring it; nothing below was reached by
 calculation alone. The before-score is the candidate message run as-is. The after-score — for
 SG/FR/DE, where the proposal is a pack-data addition (`brandMentions`,
 `urgency.parcel`), not yet in `main` — was obtained by applying that exact

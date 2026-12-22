@@ -67,6 +67,14 @@ individually re-checked against the current tree for this block — only the
 six filed HIGH-priority issues were. A future cycle revisiting one of those
 regions should check its specific row before assuming it unshipped.
 
+This Status block, including BASE-D2's live re-test, was written on
+2026-12-22, sixteen days after the sweep below and after every proposal
+had already shipped. The Methodology note immediately below, in
+contrast, is this sweep's own, unedited account of what it did on
+2026-12-06 — it correctly says no proposal was measured then, because
+none had code to measure against yet. The two aren't in tension; they
+describe different dates.
+
 ## Methodology note for this cycle
 
 **No proposal here was measured against the live detector.** Prior
