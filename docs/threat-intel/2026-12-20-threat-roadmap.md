@@ -45,8 +45,12 @@ Full read of `types.ts` and `base.ts`. `scamDetector.ts` read partially
 `checkEmail`, `checkPhone` or `checkCustom` in full) and otherwise searched
 by `Grep` for the specific functions this cycle's measurements needed. Any
 "already covered" conclusion drawn from that file rests on this partial
-read plus targeted search, not a line-by-line read of the whole file. Also
-read in full: `phoneIntel.ts`,
+read plus targeted search, not a line-by-line read of the whole file. (The
+signal *arrays* this cycle's "already covered" claims name —
+`URGENCY_TAX_THREAT`, `IDENTITY_REREG`, `URGENCY_VOICE_CLONE` — live in the
+pack files, `au.ts` and `base.ts`, both read in full; the generic
+hit-counting logic that consumes them is in the part of `scamDetector.ts`
+that was read.) Also read in full: `phoneIntel.ts`,
 the `signals/` composite modules (`settlementRedirect.ts`, `clickfix.ts`,
 `walletUpdate.ts`, `endorsement.ts`, `familyImpersonation.ts`,
 `taskPayment.ts`, `splicedWording.ts`, `phone.ts`), `au.ts`, `gb.ts` (spot),
@@ -54,14 +58,17 @@ the `signals/` composite modules (`settlementRedirect.ts`, `clickfix.ts`,
 conventions. The last three roadmaps (`2026-12-06`/`2026-11-29`/`2026-11-22`)
 were read for their watchlist sections and region-coverage tables — carried
 items are addressed in §6 rather than re-investigated from scratch, and the
-2026-12-06 executive summary was checked item-by-item against the live code
-(see below) since none of it had a Status block yet.
+2026-12-06 executive summary was checked item-by-item against the live
+code (see below) — it had no Status block when this sweep started; this
+cycle adds one, to `2026-12-06-threat-roadmap.md` itself.
 
 **All six of the 2026-12-06 executive-summary items are shipped**, confirmed
 by grep against the current tree: Punycode decoding (`punycode.ts`, imported
 in `urlSanitizer.ts`), `"commsec"` in `au.ts` (`typosquatBrands`/
-`brandMentions`/`officialSenderNames`), the three US carrier brands in
-`us.ts`, `th.ts`'s `noLinkSenders` is now populated, `"jbhifi"`/
+`brandMentions`/`officialSenderNames`), the `at&t` ampersand spelling now in
+`us.ts` (Verizon and T-Mobile were already there before this cycle — see
+the 2026-12-06 Status block's US-D1 deviation note for the exact scope),
+`th.ts`'s `noLinkSenders` is now populated, `"jbhifi"`/
 `"harrisfarm"`/`"aldi"`/`"ikea"` are in `au.ts`, and the bank-detail
 invoice/payroll BEC widening (exec-summary #2, filed as #566) shipped via
 #579 on 2026-12-13.
@@ -74,11 +81,12 @@ closed by #579 nine days before this sweep ran, and the "before" scores were
 measured with `checkCustom` rather than `checkSms`/`checkEmail`, which is
 where #579's fix actually lives — measured correctly, the gap this proposal
 described no longer exists. The GitHub issue filed for it (#592) has been
-closed as a duplicate of the already-shipped #566, and the content below
-(§"AU-W1", exec-summary item #2, the BASE proposals-table row, and the
-corresponding acceptance criterion) has been removed rather than left
-standing incorrectly. See the detail under "Checked and already covered" in
-the Australia section.
+closed as a duplicate of the already-shipped #566. The exec-summary item,
+the BASE proposals-table row and the acceptance criterion the mistaken
+finding produced have been removed outright; the finding itself, at
+§"AU-W1" below, is kept, but rewritten as a short withdrawal note
+explaining what was wrong and why, in place of the original claim, rather
+than left standing incorrectly.
 
 ## Executive summary — top picks this cycle, ranked by impact × ease
 
@@ -147,12 +155,17 @@ remaining five domains — `neuroinvest.link`, `enterprisoftwareplatform.com`,
 `womaninfinances.com`, `voltrexgroup.com`, `swisswealthpro.com` — carry no
 alternate name in the source beyond the domain itself.
 
-The proposal below covers nine names: the four regulator-quoted ones, plus
-four of the five bare domains read as the brand name a visitor would
-actually see (NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances) —
-lower-confidence than the quoted four, since the source doesn't separately
-confirm these are the names used in outreach, but each is distinctive enough
-to carry the same near-zero FP risk.
+The proposal below covers nine entries from these nine entities, not a
+one-to-one name count: the CFD Reserve AI / GuardEquity AI entity
+contributes **two** entries, since the source gives both as names for the
+one operation and either could appear in a lure; Zeongrow, Arbinio and BTC
++750 Dilc contribute one each (5 entries from the four regulator-quoted
+entities); and four of the five bare domains are read as the brand name a
+visitor would actually see (NeuroInvest, VoltrexGroup, SwissWealthPro,
+WomanInFinances — 4 more entries) — lower-confidence than the regulator-
+quoted names, since the source doesn't separately confirm these are the
+names used in outreach, but each is distinctive enough to carry the same
+near-zero FP risk. 5 + 4 = 9.
 
 `"btc +750 dilc"` is matched by `containsLoose`, which is whitespace-tolerant
 but not punctuation-tolerant: verified directly, it matches "BTC +750 Dilc"
@@ -228,9 +241,9 @@ roadmap reached about SMS sender-ID/thread-injection generally. No proposal.
 
 **US.** Holiday fake-delivery-text coverage (FBI/USPS Inspection Service
 regional warning, early Dec 2026; multiple outlets) describes the same
-USPS/FedEx/UPS impersonation pattern `us.ts` and base already catch via
-existing parcel urgency and carrier brand entries (the latter shipped from the
-2026-12-06 cycle). No new IOC or brand surfaced beyond what already ships.
+USPS/FedEx/UPS impersonation pattern `us.ts` already catches — these parcel
+carriers are long-established entries, not new from any recent cycle. No
+new IOC or brand surfaced beyond what already ships.
 
 **NZ.** ANZ NZ's December 2026 note flags a general rise in phishing texts and
 emails but gives no new tactic, brand or phrase beyond what's already covered.
