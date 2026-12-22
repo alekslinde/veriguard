@@ -22,10 +22,16 @@ The specific score numbers and gate conditions below — the +30 vs +20
 figure, the exact time-pressure wording, the label-word vs substring
 choice — are taken from each shipping PR's own description (read via
 `git show`), not independently re-run against the live detector by this
-sweep. Only the AU-D2/invoice-redirect case was separately live-tested
-(see the Methodology note's Correction), and that test caught a different,
-unrelated error (a wrongly-withdrawn *new* finding), not a problem with
-these six already-shipped items.
+sweep. Only **BASE-D2**'s `invoiceRedirect` gate was separately live-tested
+(see the Methodology note's Correction), and that test confirmed the gate
+fires as shipped — "Our banking details have changed… before Friday to
+avoid late fees" scores `suspicious 30` via `checkSms`, matching #579's own
+figures. The test's actual finding was about a *different* mistake: a new
+proposal in the 2026-12-20 sweep had re-filed this same already-shipped
+BASE-D2 ask as if it were still open, using a `checkCustom` measurement
+that missed the gate entirely. AU-D2 (the retail storefront brands) was
+not live-tested — only its presence in `au.ts` was grep-verified, same as
+the other five rows.
 
 **Deviations** (from the shipping PRs' own descriptions):
 
