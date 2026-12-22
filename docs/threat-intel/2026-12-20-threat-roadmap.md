@@ -11,18 +11,21 @@ correcting in place.
 
 Each proposal's headline test message carries a before-score and an
 after-score, both measured against the live detector, never calculated
-by hand — with two named exceptions: the DE proposal's second phrase
-(`"paket nicht zustellbar"`) was never run against a message of its own;
-and AU-2 (the Yepbit lookalike domains) is evidence only and has no
-proposed rule to measure. SG's illustrative bare-brand example
-("Shopee: your parcel is held…") was measured both before and after —
-it's included specifically to show that adding the brand alone makes no
-difference (`unknown 0` both times), not because the proposal is
-expected to move it. Where a figure below is followed by its arithmetic
-in parentheses — SG's "(exact: 30 + 20)", FR's "(three phrase hits × 10,
-capped at 35)", AU's `checkEmail` 0.7-discount breakdown — that arithmetic
-explains a number that was itself measured, never a substitute for
-measuring it; nothing below was reached by
+by hand — with three named exceptions: the DE proposal's second phrase
+(`"paket nicht zustellbar"`) was never run against a message of its own,
+and neither was the hypothetical of both DE phrases matching the same
+message (the "two hits, +20" figure in the DE acceptance criterion below
+is arithmetic on the per-hit weight, not a run of the function); and AU-2
+(the Yepbit lookalike domains) is evidence only and has no proposed rule
+to measure. SG's illustrative bare-brand example ("Shopee: your parcel is
+held…") was measured both before and after — it's included specifically
+to show that adding the brand alone makes no difference (`unknown 0`
+both times), not because the proposal is expected to move it. Where a
+figure below is followed by its arithmetic in parentheses — SG's "(exact:
+30 + 20)", FR's "(three phrase hits × 10 each, under the 35 per-message
+cap)", AU's `checkEmail` 0.7-discount breakdown — that arithmetic explains
+a number that was itself measured, never a substitute for measuring it;
+every other figure below was reached by running the function, not by
 calculation alone. The before-score is the candidate message run as-is. The after-score — for
 SG/FR/DE, where the proposal is a pack-data addition (`brandMentions`,
 `urgency.parcel`), not yet in `main` — was obtained by applying that exact
@@ -116,9 +119,12 @@ incorrectly.
 
 1. **[AU]** Add nine fraudulent AI-trading platform brand names — four
    quoted directly by ASIC (CFD Reserve AI, Zeongrow, Arbinio, BTC +750
-   Dilc) and five read from the domains of other entities in the same
-   ASIC-named cluster (GuardEquity AI, NeuroInvest, VoltrexGroup,
-   SwissWealthPro, WomanInFinances) — to `au.ts`'s
+   Dilc) and five read from domains with no quoted name: one, GuardEquity
+   AI, is the CFD Reserve AI entity's *own* second domain
+   (`guardequity.ai`) read as a display name, and the other four
+   (NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances) come from
+   separate entities in the same ASIC-named cluster that have no quoted
+   name of their own — to `au.ts`'s
    `fakeInvestmentPlatforms`. Measured: the named-fraudulent-platform signal
    does not fire on any of these today in any of the three real entry
    points that read this list — see the Proposed detection improvements
@@ -182,13 +188,13 @@ name: CFD Reserve AI (its domains are `guardequity.ai` and
 `intelligentprocessoptimization.online`), Arbinio (`ledgerfusionlab.com`),
 and BTC +750 Dilc (`rusymyra.pro`). "GuardEquity AI" is **not** one of
 these four quoted names, despite reading like one — it is this cycle's own
-reading of the `guardequity.ai` domain as a display name, the same
-treatment given to the five domains below, not something the source
-separately quotes. The remaining five domains — `guardequity.ai` (already
-counted above, under CFD Reserve AI's entity), `neuroinvest.link`,
+reading of the `guardequity.ai` domain (one of CFD Reserve AI's own two
+domains, alongside `cfdreserve.net`) as a display name, the same treatment
+given to the five domains below, not something the source separately
+quotes. The remaining five domains — `neuroinvest.link`,
 `enterprisoftwareplatform.com`, `womaninfinances.com`, `voltrexgroup.com`,
-`swisswealthpro.com` — carry no alternate name in the source beyond the
-domain itself.
+`swisswealthpro.com` — belong to entities with no quoted name at all, and
+carry no alternate name in the source beyond the domain itself.
 
 The proposal below covers nine entries from eight of these nine entities
 (`enterprisoftwareplatform.com`'s entity is excluded — see below), not a
@@ -389,7 +395,7 @@ named):
   means "dbs" does not fire inside "database".
 - FR: `checkSms("Bonjour, c'est le livreur, votre colis n'a pas pu être
   déposé. Merci de reprogrammer la livraison.")` → `suspicious 30` (three
-  phrase hits × 10, capped at 35), up from `unknown 0`.
+  phrase hits × 10 each, under the 35 per-message cap), up from `unknown 0`.
 - DE: the proposal adds two phrases (`"paket konnte nicht zugestellt
   werden"`, `"paket nicht zustellbar"`), but only the first matches the
   test message `checkSms("Ihr Paket konnte nicht zugestellt werden. Bitte
@@ -402,7 +408,8 @@ named):
   the `suspicious` floor (20) on one hit; this proposal's measurable
   benefit is in combination with the link signal a real lure carries, not
   the bare opener alone. A message matching both phrases would score
-  higher still (two hits, +20), but that case wasn't separately measured.
+  higher still (two hits, +20 on the per-hit weight) — arithmetic, not a
+  separately measured case; see the Methodology note.
 
 ## Pack-interface notes
 

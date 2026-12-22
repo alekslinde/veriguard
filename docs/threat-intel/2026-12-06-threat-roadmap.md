@@ -7,18 +7,19 @@ tree, grep-verified — not that its scoring behaviour was re-run against
 the live detector (see the paragraph below the table for which row, if
 any, was).
 
-| Proposal | Issue | Shipped in | Status |
-|---|---|---|---|
-| BASE-D1 — Punycode decoding before homoglyph compare | #565 | #578 | ✅ Shipped |
-| BASE-D2 — invoice/payroll BEC redirect widening | #566 | #579 | ✅ Shipped |
-| AU-D1 — CommSec brand/brokerage impersonation | #567 | #577 | ✅ Shipped |
-| US-D1 — major carrier brand gap | #568 | #577 | ✅ Shipped (narrower — see deviation) |
-| TH-D1 — populate empty `noLinkSenders` | #569 | #581 | ✅ Shipped |
-| AU-D2 — AI-cloned retail storefront brands | #570 | #577 | ✅ Shipped |
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| BASE-D1 — Punycode decoding before homoglyph compare | #565 | #578 | 2026-12-13 | ✅ Shipped |
+| BASE-D2 — invoice/payroll BEC redirect widening | #566 | #579 | 2026-12-13 | ✅ Shipped |
+| AU-D1 — CommSec brand/brokerage impersonation | #567 | #577 | 2026-12-13 | ✅ Shipped |
+| US-D1 — major carrier brand gap | #568 | #577 | 2026-12-13 | ✅ Shipped (narrower — see deviation) |
+| TH-D1 — populate empty `noLinkSenders` | #569 | #581 | 2026-12-13 | ✅ Shipped |
+| AU-D2 — AI-cloned retail storefront brands | #570 | #577 | 2026-12-13 | ✅ Shipped |
 
 All six HIGH-priority proposals from this roadmap have the brands, fields
-or files they named present in the current tree — confirmed directly,
-by reading and grepping the files themselves as at 2026-12-22
+or files they named present in the current tree — confirmed directly
+against the tree itself (not against any specific commit of the shipping
+PRs), by reading and grepping the files themselves as at 2026-12-22
 (`punycode.ts` exists and is imported;
 `"commsec"`, the `at&t` ampersand spelling (Verizon and T-Mobile already
 existed — see the US-D1 deviation below), `th.ts`'s populated
