@@ -7,7 +7,7 @@
 | BASE-D1 — Punycode decoding before homoglyph compare | #565 | #578 | ✅ Shipped |
 | BASE-D2 — invoice/payroll BEC redirect widening | #566 | #579 | ✅ Shipped |
 | AU-D1 — CommSec brand/brokerage impersonation | #567 | #577 | ✅ Shipped |
-| US-D1 — major carrier brand gap | #568 | #577 | ✅ Shipped |
+| US-D1 — major carrier brand gap | #568 | #577 | ✅ Shipped (narrower — see deviation) |
 | TH-D1 — populate empty `noLinkSenders` | #569 | #581 | ✅ Shipped |
 | AU-D2 — AI-cloned retail storefront brands | #570 | #577 | ✅ Shipped |
 
@@ -39,11 +39,12 @@ the other five rows.
 
 - **BASE-D2** shipped at +30, not the +20 the issue's example used
   informally, and gated behind a required time-pressure cue ("today",
-  "urgently", "before Friday", "avoid late fees") that the original proposal
-  did not specify as a hard requirement — the issue's own false-positive
-  notes asked for a time-pressure qualifier, and #579 built it as a strict
-  gate rather than a soft signal. See #579's PR description for the exact
-  gate and its own measured before/after scores.
+  "urgently", "before Friday", "avoid late fees"). The issue's own
+  false-positive notes asked for a time-pressure qualifier as a soft
+  signal that would narrow the rule's reach; #579 built it as a hard
+  gate — the row cannot fire at all without that cue, not merely fire
+  more weakly without it. See #579's PR description for the exact gate
+  and its own measured before/after scores.
 - **AU-D2** shipped `aldi` and `ikea` as label words (boundary-matched),
   not substrings as the original filing proposed. Substring matching would
   have flagged `geraldine`, `rinaldi`, `ronaldinho` and `mikeallen` as
