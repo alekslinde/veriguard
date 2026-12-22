@@ -261,6 +261,13 @@ const AUTHORITY_MENTIONS = [
   // were "recovered" and demanding a release fee. "ic3" contains a digit, so
   // it has no dictionary collision and needs no case gate.
   "ic3", "internet crime complaint center",
+  // Callers posing as CISA staff demand cash, gift cards or crypto over a fake
+  // cybercrime investigation (CISA alert, 12 Jun 2024; #587). "cisa" matches
+  // only where it is the speaker (speakerOnlyAuthorities below): CISA is also
+  // ISACA's auditor certification, and the bare word moved genuine exam and
+  // renewal notices with a link from safe to suspicious.
+  "cisa", "cybersecurity & infrastructure security agency",
+  "cybersecurity and infrastructure security agency",
   "ftc", "federal trade commission",
   // Financial regulators and the deposit insurer. The SEC and FDIC never
   // cold-call consumers, and "FDIC insured" is a common false-legitimacy claim.
@@ -461,6 +468,8 @@ export const US: RegionDefinition = {
   languages: ["en"],
   // Ordinary words as well as agency names — matched only in caps.
   caseSensitiveAuthorities: ["ice", "sec"],
+  // Also the name of a professional certification.
+  speakerOnlyAuthorities: ["cisa"],
 
   urgency: {
     foreignAuthority: URGENCY_FOREIGN_AUTHORITY,

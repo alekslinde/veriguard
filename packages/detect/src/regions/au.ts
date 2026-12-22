@@ -451,6 +451,10 @@ const TYPOSQUAT_BRANDS = [
   // stores. Both names are distinctive inside a label. "aldi" and "ikea" are
   // not, and are in the word list below.
   "jbhifi", "harrisfarm",
+  // Another cloned storefront (2026-12-13 sweep, #586; Avast, Nov 2026). The
+  // hyphenated spelling has to be here: the word list splits labels on hyphens.
+  // The joined spelling is in the word list, with "lornajane".
+  "net-a-porter",
 ];
 
 // Brands too short for substring matching in a hostname. Previously excluded
@@ -498,8 +502,13 @@ const TYPOSQUAT_BRANDS = [
 // inside a label: "aldi" sits in geraldine, rinaldi and ronaldinho, "ikea" in
 // mikeallen. As label words they still catch "aldi-specials.shop" and
 // "ikea-sale.top".
+// "lornajane" (#586) is also a personal name: as a substring it called
+// lornajanephotography.com an impersonator. "netaporter" sits in
+// "planetaporter". Both still catch hyphenated squats
+// ("lornajane-giveaway.com"); one glued to another word is missed.
 const TYPOSQUAT_WORD_BRANDS = [
   "agl", "nib", "hcf", "velocity", "startrack", "aupost", "netbank", "aldi", "ikea",
+  "lornajane", "netaporter",
 ];
 
 // Consumer (non-government) brands impersonated in SMS bodies.
@@ -548,6 +557,10 @@ const BRAND_MENTIONS = [
   // CommSec brokerage impersonation (#567). Distinctive, so substring-matched,
   // which also catches it glued into a lookalike domain.
   "commsec",
+  // Cloned retail storefronts (#586), named in prose as well as in a hostname.
+  // "lorna jane" is also a person's name, so a friend's message with a link can
+  // read suspicious. Accepted: without it the refund lure scores safe.
+  "lorna jane", "lornajane", "net-a-porter", "netaporter",
 ];
 
 // "agl" would fire on "bagel", "eagle" and "flagship" as a bare substring.
@@ -564,7 +577,8 @@ const BRAND_MENTIONS = [
 //   - "hcf" has no dictionary collisions, but it is a three-letter acronym in a
 //     product that already learned this lesson with NZ "acc" ⊂ "account", so it
 //     gets the boundary too rather than relying on today's word list.
-const BRAND_MENTION_WORDS = ["agl", "nib", "hcf", "ahm"];
+//   - "net a porter" (#586) with spaces would match "cabinet a porter".
+const BRAND_MENTION_WORDS = ["agl", "nib", "hcf", "ahm", "net a porter"];
 
 // Names whose genuine mail always comes from a .gov.au / .com.au domain, so a
 // mismatched sender domain is textbook impersonation.

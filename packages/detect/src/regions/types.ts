@@ -271,6 +271,17 @@ export interface RegionDefinition {
   caseSensitiveAuthorities?: string[];
 
   /**
+   * The subset of authorityMentions whose name also belongs to something
+   * ordinary, and so match only where the message presents the body as the one
+   * speaking or calling: "Agent Smith from CISA", "CISA called me".
+   *
+   * For a collision that case cannot settle. CISA is both a US agency and an
+   * auditor certification, in caps either way. Entries must also appear in
+   * authorityMentions, as for caseSensitiveAuthorities. See mentionsAsSpeaker.
+   */
+  speakerOnlyAuthorities?: string[];
+
+  /**
    * The subset of authorityMentions that have publicly committed to sending no
    * links in unsolicited SMS — a link alongside one of these is a scam signal.
    * Must be a subset of authorityMentions, else the flag copy would misstate.
@@ -534,6 +545,8 @@ export interface RegionPack {
   languages: LanguageCode[];
   /** Authority entries that match only in caps — see RegionDefinition. */
   caseSensitiveAuthorities: string[];
+  /** Authority entries that match only as the speaker — see RegionDefinition. */
+  speakerOnlyAuthorities: string[];
 
   /** Grouped urgency signals, base and region combined. */
   urgency: UrgencyGroups;

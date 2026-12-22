@@ -601,6 +601,13 @@ describe("caseSensitiveAuthorities", () => {
     expect(dead).toEqual([]);
   });
 
+  it("speakerOnlyAuthorities is a subset of authorityMentions too", () => {
+    for (const region of supportedRegions()) {
+      const pack = resolveRegionPack(region);
+      for (const e of pack.speakerOnlyAuthorities) expect(pack.authorityMentions).toContain(e);
+    }
+  });
+
   it("MX: SAT/INE in caps read as the agency, the lower-case words do not", () => {
     const agency = (t: string) =>
       checkSms(t, undefined, "MX").flags.filter((f) => /government agency/i.test(f));

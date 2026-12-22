@@ -140,6 +140,7 @@ function buildPack(region: RegionDefinition): RegionPack {
     coverage: region.coverage,
     languages: region.languages,
     caseSensitiveAuthorities: region.caseSensitiveAuthorities ?? [],
+    speakerOnlyAuthorities: region.speakerOnlyAuthorities ?? [],
 
     urgency,
     // Flat union the checkers match against. Membership is what matters —
