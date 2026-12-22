@@ -382,7 +382,8 @@ None of that was visible from the word lists alone.
 
 A sweep researches roughly the last one to two months. Sometimes it turns up a
 tactic whose newest credible source is older than that, and the engine still
-misses it. That is a **standing gap**.
+misses it. That is a **standing gap**. An undated page counts as old: record it
+as undated, with the date you read it.
 
 **Rate a standing gap as if its source were published this week.** Age alone
 neither lowers the priority nor raises it. The window decides what counts as
@@ -392,17 +393,20 @@ an issue like any other HIGH proposal.
 Only the age of the source is waived. To rate HIGH, a standing gap needs all of
 these, recorded in the roadmap:
 
-- **A credible source, with its date**, on the same terms as any other proposal
+- **A credible source, with its date if it has one**, on the same terms as any other proposal
   (see [The source registry](#the-source-registry)).
 - **A search for a newer source**, saying where you looked and what you found.
-  If something inside the window describes the tactic, cite it: the finding is
-  then an ordinary one.
+  If a credible, dated source inside the window reports this tactic, cite it:
+  the finding is then an ordinary one. General scam figures, or an unsourced
+  "ongoing", do not count.
 - **A tactic that does not expire.** An impersonated agency or a payment script
   can be reused for years. A domain, a phone number, a named fake platform or a
   one-off event cannot be assumed to be, so an old source is not enough for
-  those. They need evidence of recent use.
+  those. They need evidence of recent use: a dated report inside the window, or,
+  for a named platform, a place on a regulator's current warning list.
 - **A measured miss** on the current engine, as
-  [above](#verify-against-the-live-engine-before-filing).
+  [above](#verify-against-the-live-engine-before-filing): a representative lure
+  that does not reach the verdict the proposal targets. Name that verdict.
 - **A measured false-positive check.** Score ordinary messages that contain the
   proposed term, including its other meanings, before and after the change.
   "Not a dictionary word" is not a check.
@@ -415,8 +419,8 @@ not take it for a new campaign. In the roadmap, keep it out of the week's new
 findings.
 
 **It is not evidence that a campaign is running now.** If a standing gap is
-promoted to the radar, enter it as `watchlist`. `active` still needs what the
-`RadarStatus` authoring rule asks for.
+promoted to the radar, enter it as `watchlist`. Its `lastSeen` is the sweep that
+measured the miss, and that date does not count as confirmation for `active`.
 
 Two examples:
 
