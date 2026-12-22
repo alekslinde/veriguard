@@ -36,22 +36,21 @@
 //   node scripts/check-sources.mjs --issue      # refresh the digest issue
 //   node scripts/check-sources.mjs --validate   # parse + validate, no network
 //   node scripts/check-sources.mjs --stale      # is `updated:` behind the file?
-//   node scripts/check-sources.mjs --auto-bump  # bump `updated:` if content changed
-//                                                # (compares against $BASE_SHA,
-//                                                # falling back to HEAD~1)
+//   node scripts/check-sources.mjs --stale --since main
+//                                                # the same, for what this branch
+//                                                # changed: ignores comment edits
 //
-// Exit codes: 0 all reachable · 1 rot found · 2 registry invalid.
-// With --stale: 0 header current · 1 header behind the file · 2 check failed.
-// With --auto-bump: 0 bumped or nothing to do · 2 check failed. Never exits 1 —
-// it is not a reachability signal.
+// Exit codes: 0 all reachable · 3 rot found · 2 registry invalid.
+// With --stale: 0 header current · 3 header behind the file · 2 check failed.
 
 import { execFileSync } from "node:child_process";
 import { Resolver } from "node:dns/promises";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 import { publishDigestIssue } from "./lib/digestIssue.mjs";
+import { FINDINGS } from "./lib/exitCodes.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REGISTRY = resolve(HERE, "../docs/threat-intel/sources.yml");
@@ -779,7 +778,7 @@ async function checkOne(entry, { resolveHost = defaultResolve } = {}) {
         // A WAF that blackholes the connection hangs rather than returning 403,
         // so `expect: blocked` has to be honoured here too — otherwise the flag
         // the registry advertises does nothing on the very path (acma, cyber)
-        // that motivated it, and the run exits 1 every week.
+        // that motivated it, and the run reports rot every week.
         if (entry.expect === "blocked") {
           result.state = "BLOCKED";
           result.error = "no response to automated agents (expected — bot protection)";
@@ -1010,7 +1009,7 @@ function human(results, reg, retiredCount = 0) {
 }
 
 // ---------------------------------------------------------------------------
-// Content diffing — powers --auto-bump.
+// Content diffing — powers --stale --since.
 //
 // A byte diff on sources.yml can't tell a re-tiered source from a reflowed
 // comment, so it can't decide on its own whether `updated:` needs to move.
@@ -1053,15 +1052,19 @@ export function registryContentChanged(a, b) {
  * working tree is reported separately, since that is the moment to fix the
  * header rather than after it lands.
  *
+ * With `since`, only commits after that ref count, so a branch is judged on its
+ * own edits. Merges are skipped: the merge commit CI checks out is dated now,
+ * whenever the edit was made.
+ *
  * Returns null when git is unavailable (a tarball, a shallow export), which is
  * "cannot tell", not "stale" — the caller treats it as a skip.
  */
-function headerStaleness(reg) {
+function headerStaleness(reg, since) {
   let committed = null;
   let dirty = false;
   try {
     committed =
-      execFileSync("git", ["log", "-1", "--format=%ad", "--date=short", "--", REGISTRY], {
+      execFileSync("git", ["log", "-1", "--no-merges", "--format=%ad", "--date=short", ...(since ? [`${since}..HEAD`] : []), "--", REGISTRY], {
         cwd: HERE,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
@@ -1086,7 +1089,6 @@ async function main() {
   const asIssue = args.includes("--issue");
   const validateOnly = args.includes("--validate");
   const staleOnly = args.includes("--stale");
-  const autoBump = args.includes("--auto-bump");
 
   const text = await readFile(REGISTRY, "utf8");
   const reg = parseRegistry(text);
@@ -1102,7 +1104,31 @@ async function main() {
   }
 
   if (staleOnly) {
-    const st = headerStaleness(reg);
+    const sinceAt = args.indexOf("--since");
+    const since = sinceAt >= 0 ? args[sinceAt + 1] : undefined;
+    if (sinceAt >= 0) {
+      // A date that is behind only because a comment moved is not a false claim,
+      // so with something to compare against, ask whether the CONTENT changed.
+      let previousText;
+      try {
+        if (!since || since.startsWith("-")) throw new Error("--since takes a git ref");
+        previousText = execFileSync("git", ["show", `${since}:docs/threat-intel/sources.yml`], {
+          cwd: HERE,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+      } catch (err) {
+        console.error(`Cannot read the registry at ${since}: ${err.message}`);
+        process.exitCode = 2;
+        return;
+      }
+      if (!registryContentChanged(parseRegistry(previousText), reg)) {
+        console.log(`No content change since ${since} — \`updated: ${reg.updated}\` stands.`);
+        return;
+      }
+    }
+
+    const st = headerStaleness(reg, since);
     if (st === null) {
       console.log("Cannot read git history for the registry — skipping the freshness check.");
       return;
@@ -1122,71 +1148,10 @@ async function main() {
         `freshness claim the file does not support. Set \`updated:\` to the date\n` +
         `the registry's CONTENT last changed.`,
       );
-      process.exitCode = 1;
+      process.exitCode = FINDINGS;
       return;
     }
     console.log(`Registry header is current — updated ${st.declared}, last changed ${st.committed}.`);
-    return;
-  }
-
-  if (autoBump) {
-    // Runs on main, after merge — never on a PR. The PR-time --stale warning
-    // is the human nudge; this is the backstop for whatever lands anyway,
-    // deciding by content rather than trusting the author remembered.
-    //
-    // BASE_SHA (the push event's `before` SHA) is preferred over HEAD~1: a
-    // push can carry more than one commit — a merge commit among them — and
-    // HEAD~1 only reaches the last commit's immediate parent, not the state
-    // before the push. Falls back to HEAD~1 for a local/manual run, where
-    // there is no push event to supply it, and for the same reason on a
-    // GitHub-documented all-zero SHA (a branch's first push, or a rewritten
-    // history the runner has no record of) — `git show` on 40 zeros always
-    // fails, and treating that the same as "no BASE_SHA at all" still gives
-    // the real previous commit on disk to diff against, rather than silently
-    // skipping a bump a genuine content change earned.
-    const ZERO_SHA = "0000000000000000000000000000000000000000";
-    const baseRef = (process.env.BASE_SHA && process.env.BASE_SHA !== ZERO_SHA)
-      ? process.env.BASE_SHA
-      : "HEAD~1";
-    let previousText;
-    try {
-      previousText = execFileSync("git", ["show", `${baseRef}:docs/threat-intel/sources.yml`], {
-        cwd: HERE,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch {
-      console.log("No previous commit to diff against (first commit, or shallow clone) — nothing to bump.");
-      return;
-    }
-
-    const previous = parseRegistry(previousText);
-    if (previous.errors.length) {
-      // The prior commit's registry doesn't parse — nothing safe to diff
-      // against. Not this run's problem to fix; just skip the bump.
-      console.log("Previous registry revision does not parse — skipping the content diff.");
-      return;
-    }
-
-    if (!registryContentChanged(previous, reg)) {
-      console.log(`No content change since the last commit — leaving \`updated: ${reg.updated}\` as is.`);
-      return;
-    }
-
-    const today = new Date().toISOString().slice(0, 10);
-    if (reg.updated === today) {
-      console.log(`\`updated:\` is already ${today} — nothing to bump.`);
-      return;
-    }
-
-    const bumped = text.replace(/^updated:\s*.*$/m, `updated: ${today}`);
-    if (bumped === text) {
-      console.error("Could not find an `updated:` line to replace — registry header may be malformed.");
-      process.exitCode = 2;
-      return;
-    }
-    await writeFile(REGISTRY, bumped, "utf8");
-    console.log(`Content changed since the last commit — bumped \`updated:\` from ${reg.updated} to ${today}.`);
     return;
   }
 
@@ -1236,7 +1201,7 @@ async function main() {
     }
     // Publishing the digest IS the deliverable, so a failure here must not be
     // swallowed — it exits 2, which the workflow reports separately from the
-    // rot signal (exit 1).
+    // rot signal (exit 3).
     try {
       const { number, action } = await publishDigestIssue({
         repo,
@@ -1258,7 +1223,7 @@ async function main() {
     }
   }
 
-  process.exitCode = rotted ? 1 : 0;
+  process.exitCode = rotted ? FINDINGS : 0;
 }
 
 // Only run when invoked directly, so the parser and validator can be imported

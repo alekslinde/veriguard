@@ -33,13 +33,14 @@
 //   npx tsx scripts/check-readme-freshness.ts             # human report
 //   npx tsx scripts/check-readme-freshness.ts --markdown  # issue-body format
 //
-// Exit codes: 0 all current · 1 at least one README is behind its subject ·
+// Exit codes: 0 all current · 3 at least one README is behind its subject ·
 // 2 the check itself failed.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { FINDINGS } from "./lib/exitCodes.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -146,7 +147,7 @@ function markdown(rows: Row[]): string {
 function main() {
   const rows = report();
   process.stdout.write((process.argv.includes("--markdown") ? markdown(rows) : human(rows)) + "\n");
-  process.exit(rows.some((r) => r.stale) ? 1 : 0);
+  process.exit(rows.some((r) => r.stale) ? FINDINGS : 0);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

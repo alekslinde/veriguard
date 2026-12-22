@@ -31,9 +31,17 @@ jobs:
   triage:
     runs-on: ubuntu-latest
     # Never act on the repo owner / collaborators — only outside accounts.
-    if: github.event.comment.author_association != 'OWNER' &&
-        github.event.issue.author_association != 'OWNER' &&
-        github.event.sender.login != github.repository_owner
+    #
+    # Judged by who WROTE the issue or comment, never by whose thread it is on:
+    # most threads here are the owner's, so skipping those skipped nearly every
+    # comment an outsider could leave. Apps are skipped because one can only
+    # comment where it has been installed, and their empty profiles would score
+    # as throwaway accounts.
+    if: >-
+      github.event.sender.login != github.repository_owner &&
+      github.event.sender.type != 'Bot' &&
+      !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association)
     steps:
       - uses: actions/github-script@v9
         with:

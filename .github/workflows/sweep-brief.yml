@@ -16,8 +16,11 @@ name: Weekly sweep brief
 
 on:
   schedule:
-    # Sundays 21:30 UTC — an hour before the weekly sweep routine fires.
-    - cron: "30 21 * * 0"
+    # Sundays 15:17 UTC, about seven hours before the weekly sweep routine fires.
+    # Scheduled runs here start late: this one by 2 to 3.5 hours from October
+    # to November 2026, and the Monday checks by up to 6. An hour's head start
+    # meant the sweep read last week's brief. Off the hour, when load is lower.
+    - cron: "17 15 * * 0"
   workflow_dispatch:
 
 permissions:

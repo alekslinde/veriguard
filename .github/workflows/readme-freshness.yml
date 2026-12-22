@@ -56,7 +56,7 @@ jobs:
       # Staleness never fails a build, on any trigger. A stale README is a
       # maintenance signal, and blocking a PR on someone else's undocumented
       # directory would train people to route around this. Only a broken
-      # checker (exit 2) goes red, or a silently broken check looks identical
+      # checker (any code but 0 and 3) goes red, or a silently broken check looks identical
       # to a clean week forever.
       - name: Report README freshness
         run: |
@@ -66,7 +66,7 @@ jobs:
           set -e
           if [ "$code" -eq 0 ]; then
             echo "Every README has been reviewed since its subject last changed."
-          elif [ "$code" -eq 1 ]; then
+          elif [ "$code" -eq 3 ]; then
             echo "::warning::One or more READMEs are behind the code they document — see the run summary."
           else
             echo "::error::check-readme-freshness failed (exit $code)."
