@@ -112,12 +112,15 @@ That is a real result, not an absence of research.
   takedowns in 2026 to date, timed ahead of Black Friday/Christmas (Scamwatch,
   late Oct/early Nov 2026,
   https://www.scamwatch.gov.au/about-us/news-and-alerts/media-update-when-the-shopfront-is-a-scam
-  ); ACCC's warning that AI shopping agents can be steered toward scam
-  retailers (late Nov 2026,
-  https://ppc.land/businesses-stay-liable-for-what-their-ai-agents-tell-shoppers-accc-says/
-  ) — this describes risk to someone using a third-party AI shopping agent,
-  not a message or link a user pastes into Veriguard, so there is no rule to
-  propose; recorded for awareness.
+  ); ACCC media release 128/26, "Think and check before letting AI shop on
+  your behalf" (27 Nov 2026) —
+  https://www.accc.gov.au/media-release/think-and-check-before-letting-ai-shop-on-your-behalf
+  — warns that AI shopping agents may not accurately identify a scam and
+  can present one alongside legitimate products, and that businesses (not
+  consumers) are liable under consumer law for what their AI tools tell
+  shoppers — this describes risk to someone using a third-party AI shopping
+  agent, not a message or link a user pastes into Veriguard, so there is no
+  rule to propose; recorded for awareness.
 - **Nothing materially new found on:** toll/Linkt smishing, myGov/ATO
   impersonation mechanics, cyber.gov.au/ACSC consumer-scam advisories, or bank
   (CommBank/NAB/Westpac/ANZ) impersonation scripts — all unchanged since the
@@ -125,14 +128,15 @@ That is a real result, not an absence of research.
 
 ### GB (full)
 
-- **DWP post-outage scam wave (early Dec 2026).** Following a DWP system
-  outage, fraudulent texts push "direct links" to (re)claim benefits or
-  report earnings — DWP says it never sends these. Measured: `gb.ts`
-  already carries `dwp` in `AUTHORITY_MENTIONS`; a representative
-  lure text ("DWP: Due to a recent system outage you must reclaim your
-  benefit now…") already scores `suspicious`/35 via the existing authority +
-  urgency rules. Checked, not a gap. Sources: FFNews/londonlovesbusiness.com
-  (early Dec 2026); GBNews.
+- **DWP post-cyber-incident scam wave (early Dec 2026).** Following a cyber
+  attack that took DWP's benefits systems offline, fraudulent texts push
+  "direct links" to (re)claim benefits or report earnings — DWP says it
+  never sends these. Measured: `gb.ts` already carries `dwp` in
+  `AUTHORITY_MENTIONS`; representative lure text using either the sourced
+  "cyber attack"/"cyber incident" wording or the looser "system outage"
+  phrasing scores identically — `suspicious`/35 via the existing authority +
+  urgency rules in every case tested. Checked, not a gap. Sources: FFNews/
+  londonlovesbusiness.com (early Dec 2026); GBNews.
 - **Ofcom "Avoid being Ho-Ho-Hoaxed" festive advisory (26 Nov 2026).**
   Titled as five festive scams; only three are confirmed here: fake
   missed-parcel texts, bogus seasonal job offers, and "you've won a
@@ -438,12 +442,15 @@ https://thenightly.com.au/business/scammers-impersonating-posties-are-catching-p
 · CFOtech Australia / Avast, AI-cloned storefronts (late Nov 2026) —
 https://cfotech.com.au/story/avast-warns-of-surge-in-fake-online-shops-in-australia
 · Linkt sender-ID guidance — https://www.linkt.com.au/help/security/latest-scams
+· ACMA, "SMS Sender ID Register goes live" (Jun 2026) —
+https://www.acma.gov.au/articles/2026-06/sms-sender-id-register-goes-live-help-protect-australians-scams
 · Services Australia myGov link-scam guidance —
 https://www.servicesaustralia.gov.au/mygov-text-message-link-scams
 · Scamwatch shopfront-takedown update —
 https://www.scamwatch.gov.au/about-us/news-and-alerts/media-update-when-the-shopfront-is-a-scam
-· ACCC AI shopping-agent liability warning —
-https://ppc.land/businesses-stay-liable-for-what-their-ai-agents-tell-shoppers-accc-says/
+· ACCC media release 128/26, AI shopping-agent liability warning (27 Nov
+2026) —
+https://www.accc.gov.au/media-release/think-and-check-before-letting-ai-shop-on-your-behalf
 (ato.gov.au scam-alerts page and a yourlifechoices.com.au article were not
 reached this cycle.)
 
@@ -471,6 +478,9 @@ https://www.consumer.ftc.gov/consumer-alerts/2026/04/job-offer-text-probably-sca
 https://blog.knowbe4.com/fbi-warns-of-phishing-attacks-ahead-of-the-us-midterm-elections
 · FTC gift-card "boss" alert (Jan 2026) —
 https://consumer.ftc.gov/consumer-alerts/2026/01/no-thats-not-your-boss-asking-you-buy-gift-cards
+· Fortune, "FTC data confirms job offer text scams more common now" (17 Nov
+2025) —
+https://fortune.com/2025/11/17/ftc-data-confirms-job-offer-text-scams-more-common-now/
 
 **NZ:** Netsafe scams update, August 2026 —
 https://resource.netsafe.org.nz/Netsafe-scams-update-August-2026.pdf
