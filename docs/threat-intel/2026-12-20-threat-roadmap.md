@@ -2,19 +2,25 @@
 
 ## Methodology note for this cycle
 
-Every proposal below carries a before-score measured against the live
-detector (`packages/detect/src/scamDetector.ts`, run directly against each
-candidate message) — but not every proposal was measured against the same
-function, and that distinction mattered this cycle: the AU proposal's
-before/after figures cover `checkSms`, `checkCustom` and `checkEmail`
-individually (see the Proposed detection improvements table); the SG/FR/DE
-proposals are measured through `checkSms` only, since that is the channel
-each lure arrives on. The Correction below describes a measurement that
-used only `checkCustom` and was wrong as a result — that was a mistake in
-one withdrawn finding, not a general property of `checkCustom`. The region
-count, coverage tiers, and every claim about what the engine already
-catches were checked directly against the files in this repository, not
-from memory or from last cycle's roadmap.
+Every proposal below carries a before-score and an after-score, both
+measured against the live detector, never calculated by hand. The
+before-score is the candidate message run as-is. The after-score — for
+SG/FR/DE, where the proposal is a pack-data addition (`brandMentions`,
+`urgency.parcel`), not yet in `main` — was obtained by applying that exact
+addition to a local copy of the pack file, running the same message through
+the real function, and reverting the pack file before anything was
+committed; AU's after-score (`fakeInvestmentPlatforms`) was obtained the
+same way. Not every proposal was measured against the same function, and
+that distinction mattered this cycle: AU's before/after figures cover
+`checkSms`, `checkCustom` and `checkEmail` individually (see the Proposed
+detection improvements table); SG/FR/DE are measured through `checkSms`
+only, since that is the channel each lure arrives on. The Correction below
+describes a measurement that used only `checkCustom` and was wrong as a
+result — that was a mistake in one withdrawn finding, not a general
+property of `checkCustom`. The region count, coverage tiers, and every
+claim about what the engine already catches were checked directly against
+the files in this repository, not from memory or from last cycle's
+roadmap.
 
 The region demand signal (§5) was not measured — see that section.
 
@@ -34,8 +40,13 @@ Plus `rest-of-world.ts` (code `ZZ`, `coverage: "none"`), the base-only
 fallback, not counted among the 27. Identical count and tiers to the
 2026-12-06 cycle — no pack has changed coverage tier since.
 
-Full read of `types.ts`, `base.ts`, `scamDetector.ts` (partial, ~2,000 of
-~3,755 lines — the signal-list and URL/SMS-checker sections), `phoneIntel.ts`,
+Full read of `types.ts` and `base.ts`. `scamDetector.ts` read partially
+(~2,000 of ~3,755 lines — the signal-list and URL/SMS-checker sections, not
+`checkEmail`, `checkPhone` or `checkCustom` in full) and otherwise searched
+by `Grep` for the specific functions this cycle's measurements needed. Any
+"already covered" conclusion drawn from that file rests on this partial
+read plus targeted search, not a line-by-line read of the whole file. Also
+read in full: `phoneIntel.ts`,
 the `signals/` composite modules (`settlementRedirect.ts`, `clickfix.ts`,
 `walletUpdate.ts`, `endorsement.ts`, `familyImpersonation.ts`,
 `taskPayment.ts`, `splicedWording.ts`, `phone.ts`), `au.ts`, `gb.ts` (spot),
@@ -82,10 +93,16 @@ the Australia section.
    before/after. Near-zero FP, same regulator (ASIC Investor Alert List via
    IOSCO I-SCAN).
 2. **[SG]** Seed `sg.ts`'s empty `brandMentions` (`{ substring: [], word: [] }`
-   today) with `dbs` and `shopee`. Singapore Police Force advisories from
-   Mar, Jul, Aug, Sep, Oct and Nov 2026 describe DBS- and Shopee-impersonation
-   smishing/iMessage phishing, with one advisory alone citing S$2.2m+ in
-   iMessage-channel losses. Measured: "DBS: Your account has been suspended
+   today) with `dbs` and `shopee`. Four Singapore Police Force advisories —
+   15 Jul 2026 (courier-company impersonation), 20 Aug 2026 (S$2.2m+ in
+   iMessage-channel losses, 30,000+ accounts disrupted), 2 Sep 2026 (DBS and
+   Shopee named directly), and 14 Nov 2026 (S$31,000+ in a newer courier
+   wave) — describe the same iMessage-phishing pattern naming DBS and
+   Shopee specifically or courier brands generally. (Two other 2026 SPF
+   advisories turned up in research — 27 Mar on SG Post impersonation via
+   WhatsApp, 29 Oct on SIMBA staff impersonation — but name different brands
+   on a different channel and aren't evidence for this proposal.) Measured:
+   "DBS: Your account has been suspended
    due to unusual activity. Call 1800-111-1111 to verify." scores
    `suspicious 30` today on generic urgency wording alone, with no
    brand-specific signal; adding `"dbs"` settles the engine's existing
@@ -418,7 +435,9 @@ Not measured this cycle.
 - Singapore Police Force, advisories on iMessage courier/DBS/Shopee
   impersonation (14 Nov 2026, 2 Sep 2026, 20 Aug 2026, 15 Jul 2026):
   <https://www.police.gov.sg/media-hub/news/2026/11/20261114_police_advisory_on_phishing_scams_via_apple_imessage>;
-  <https://www.police.gov.sg/media-hub/news/2026/09/20260902_police_advisory_on_phishing_scams_impersonating_dbs_and_shopee_via_imessage>.
+  <https://www.police.gov.sg/media-hub/news/2026/09/20260902_police_advisory_on_phishing_scams_impersonating_dbs_and_shopee_via_imessage>;
+  <https://www.police.gov.sg/Media-Hub/News/2026/08/20260820_police_advisory_on_exploitation_of_apple_imessage_by_scammers>;
+  <https://www.police.gov.sg/Media-Hub/News/2026/07/20260715_police_advisory_on_phishing_scams_impersonating_courier_companies>.
 - Ministère de l'Intérieur (France) / cybermalveillance.gouv.fr / Ministère
   de l'Économie fiche (14 Sep 2026), French parcel-smishing opener and
   AI-generated parcel-photo variant: coverage via Clubic
