@@ -1,5 +1,12 @@
 # Threat-intelligence roadmap — 2026-12-20
 
+**Correction (2026-12-22):** one of this cycle's original findings (a
+bank-detail-redirection proposal for AU/BASE) was withdrawn after review —
+it had already shipped before this sweep ran. See the Correction under
+"Step 1 — live orientation" below for the full account; it is kept there
+as a withdrawal note rather than deleted, per this archive's convention of
+correcting in place.
+
 ## Methodology note for this cycle
 
 Each proposal's headline test message carries a before-score and an
@@ -399,7 +406,7 @@ Not measured this cycle.
 
 | Region | Depth | Notes |
 |---|---|---|
-| AU | deep | 3 items below (AU-1, AU-2, AU-W1): 1 new proposal (AU-1), 1 evidence-only with no actionable field (AU-2), 1 withdrawn on correction (AU-W1, already shipped before this sweep ran — see Methodology note) |
+| AU | deep | 3 items below (AU-1, AU-2, AU-W1): 1 new proposal (AU-1), 1 evidence-only with no actionable field (AU-2), 1 withdrawn on correction (AU-W1, already shipped before this sweep ran — see the Correction under "Step 1 — live orientation") |
 | GB | deep | 1 cluster checked ("spray and pay"), fully already covered; the novel part (SMS-blaster delivery mechanism) has no text signature to add |
 | US | deep | Checked; nothing beyond what's already shipped |
 | NZ | deep | Quiet — no new consumer-scam item in NCSC NZ's public alert feed this cycle, ANZ note too general to action |
@@ -503,7 +510,8 @@ Reserve/DBS/Shopee/livreur/Paket terms. Two prior *closed* issues touch
 adjacent ground: **#521** (the property-settlement/conveyancing composite
 this cycle's AU-1 and the SG/FR/DE proposals have no connection to) and
 **#566**, which turned out — on correction — to be the exact ask this
-roadmap originally tried to re-file as new (see the Methodology note).
+roadmap originally tried to re-file as new (see the Correction under
+"Step 1 — live orientation").
 
 One issue was filed for the sole HIGH-priority proposal that survived
 correction:
