@@ -2,6 +2,11 @@
 
 ## Status — as at 2026-12-22
 
+"Shipped" below means the named brand, field or file is present in the
+tree, grep-verified — not that its scoring behaviour was re-run against
+the live detector (see the paragraph below the table for which row, if
+any, was).
+
 | Proposal | Issue | Shipped in | Status |
 |---|---|---|---|
 | BASE-D1 — Punycode decoding before homoglyph compare | #565 | #578 | ✅ Shipped |
