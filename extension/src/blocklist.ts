@@ -4,10 +4,10 @@
 // The extension's copy of the URLhaus blocklist.
 //
 // **This is the one network call the extension makes, and it is worth being
-// precise about what it does and does not disclose.** It fetches a static,
-// cached list on a timer. It never sends the pasted content, the hostname being
-// checked, or anything derived from them — the request body is empty and the URL
-// carries no parameters. The server learns that a client asked for the list,
+// precise about what it does and does not disclose.** It fetches a static list
+// when a check finds no current copy. It never sends the pasted content, the
+// hostname being checked, or anything derived from them — the request body is
+// empty and the URL carries no parameters. The server learns that a client asked for the list,
 // which is the same thing it learns from any page load, and nothing about what
 // the user is checking.
 //
@@ -81,6 +81,10 @@ function isFresh(cache: CachedBlocklist, now: number): boolean {
  * An unrecognised algorithm is rejected outright rather than stored and ignored
  * — matching hashes from a scheme this client does not implement would silently
  * answer `false` for everything, which is indistinguishable from a clean feed.
+ *
+ * A list with no valid hash is rejected too. The server sends an empty one when
+ * it could not fetch its feed, so storing it would replace a usable copy with
+ * nothing.
  */
 function parse(body: BlocklistResponse, now: number): CachedBlocklist | null {
   if (body.algorithm !== HOST_HASH_ALGORITHM) return null;
@@ -89,6 +93,7 @@ function parse(body: BlocklistResponse, now: number): CachedBlocklist | null {
   const hashes = body.hashes
     .filter((h): h is string => typeof h === "string" && /^[0-9a-f]+$/.test(h))
     .slice(0, MAX_HASHES);
+  if (hashes.length === 0) return null;
 
   const ttl = typeof body.ttl === "number" && body.ttl > 0 ? body.ttl : DEFAULT_TTL_SECONDS;
 
