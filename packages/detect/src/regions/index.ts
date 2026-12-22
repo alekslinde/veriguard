@@ -168,6 +168,7 @@ function buildPack(region: RegionDefinition): RegionPack {
     suspiciousHosting: BASE_SIGNALS.suspiciousHosting,
     hostingScores: BASE_SIGNALS.hostingScores,
 
+    fakeInvestmentPlatformWords: region.fakeInvestmentPlatformWords ?? [],
     fakeInvestmentPlatforms: [
       ...BASE_SIGNALS.fakeInvestmentPlatforms,
       ...(region.fakeInvestmentPlatforms ?? []),

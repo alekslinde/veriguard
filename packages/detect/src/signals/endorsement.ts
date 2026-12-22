@@ -92,7 +92,10 @@ export const ENDORSEMENT_SIGNALS: readonly SignalDef[] = [
         AS_SEEN_ON.test(text) ||
         ctx.pack.impersonatedPublicFigures.some((name) => matches(ctx.body, name));
       if (!credibility) return [];
-      const platform = ctx.pack.fakeInvestmentPlatforms.some((p) => matches(ctx.body, p));
+      const platform = [
+        ...ctx.pack.fakeInvestmentPlatforms,
+        ...ctx.pack.fakeInvestmentPlatformWords,
+      ].some((p) => matches(ctx.body, p));
       const invite = GROUP_INVITE.test(text);
       const strongHook = platform || INVESTMENT_HOOK.some((re) => re.test(text));
       const fires =
