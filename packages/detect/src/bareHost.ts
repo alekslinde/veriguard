@@ -24,6 +24,8 @@
 // which is this repo's own rule: if two pieces of code must agree, make one call
 // the other.
 
+import { stripTrailingPunctuation } from "./urlSanitizer";
+
 // ── Schemeless hostnames ──────────────────────────────────────────────────────
 //
 // Scam SMS routinely omits the scheme ("Login at commbank-secure-login.tk/auth"),
@@ -259,7 +261,10 @@ export function extractBareHosts(text: string, suspiciousTlds: string[]): string
   const found: string[] = [];
   for (const match of text.matchAll(BARE_HOST_GLOBAL)) {
     if (!isBareHostMatch(match, text, flagged)) continue;
-    found.push(match[0].replace(/[.,;:!?)]+$/, ""));
+    // The same trim a schemed link gets, so "auspost.com.au/track." and
+    // "https://auspost.com.au/track." name one address. It is an index scan: a
+    // regex here was quadratic on a long run of punctuation inside the path.
+    found.push(stripTrailingPunctuation(match[0]));
   }
   return found;
 }
