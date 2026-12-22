@@ -3,11 +3,18 @@
 ## Methodology note for this cycle
 
 Every proposal below carries a before-score measured against the live
-detector (`checkCustom`/`checkSms` from `packages/detect/src/scamDetector.ts`,
-run directly against each candidate message). The region count, coverage
-tiers, and every claim about what the engine already catches were checked
-directly against the files in this repository, not from memory or from last
-cycle's roadmap.
+detector (`packages/detect/src/scamDetector.ts`, run directly against each
+candidate message) — but not every proposal was measured against the same
+function, and that distinction mattered this cycle: the AU proposal's
+before/after figures cover `checkSms`, `checkCustom` and `checkEmail`
+individually (see the Proposed detection improvements table); the SG/FR/DE
+proposals are measured through `checkSms` only, since that is the channel
+each lure arrives on. The Correction below describes a measurement that
+used only `checkCustom` and was wrong as a result — that was a mistake in
+one withdrawn finding, not a general property of `checkCustom`. The region
+count, coverage tiers, and every claim about what the engine already
+catches were checked directly against the files in this repository, not
+from memory or from last cycle's roadmap.
 
 The region demand signal (§5) was not measured — see that section.
 
@@ -68,12 +75,12 @@ the Australia section.
    the "Impersonation of eToro AUS Capital Limited" cluster (CFD Reserve AI,
    GuardEquity AI, Zeongrow, Arbinio, BTC +750 Dilc, NeuroInvest,
    VoltrexGroup, SwissWealthPro, WomanInFinances) to `au.ts`'s
-   `fakeInvestmentPlatforms`. Measured: the named-platform signal
-   (`scamDetector.ts:2865`, flat +50) does not fire on any of these today —
-   "CFD Reserve AI" scores `safe 8`; adding the entry brings the identical
-   message to `likely_scam 58` (+50 exactly), matching the existing
-   `"yepbit"` entry's measured effect. Near-zero FP, same regulator (ASIC
-   Investor Alert List via IOSCO I-SCAN).
+   `fakeInvestmentPlatforms`. Measured: the named-fraudulent-platform signal
+   does not fire on any of these today in any of the three real entry
+   points that read this list — see the Proposed detection improvements
+   table below for the full `checkSms`/`checkCustom`/`checkEmail`
+   before/after. Near-zero FP, same regulator (ASIC Investor Alert List via
+   IOSCO I-SCAN).
 2. **[SG]** Seed `sg.ts`'s empty `brandMentions` (`{ substring: [], word: [] }`
    today) with `dbs` and `shopee`. Singapore Police Force advisories from
    Mar, Jul, Aug, Sep, Oct and Nov 2026 describe DBS- and Shopee-impersonation
@@ -128,7 +135,18 @@ four of the five bare domains read as the brand name a visitor would
 actually see (NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances) —
 lower-confidence than the quoted four, since the source doesn't separately
 confirm these are the names used in outreach, but each is distinctive enough
-to carry the same near-zero FP risk. `enterprisoftwareplatform.com` is
+to carry the same near-zero FP risk.
+
+`"btc +750 dilc"` is matched by `containsLoose`, which is whitespace-tolerant
+but not punctuation-tolerant: verified directly, it matches "BTC +750 Dilc"
+and "BTC  +750  Dilc" (any run of whitespace between the three parts) but
+not "BTC+750Dilc" with no space at all. The entry is kept in the spacing the
+source itself quotes the name in, on the understanding that a victim
+typing or pasting it is more likely to reproduce that spacing than to
+collapse it — but this is a narrower match than the other eight names in
+this proposal, which have no internal punctuation to miss.
+
+`enterprisoftwareplatform.com` is
 deliberately left out: its domain reads as a generic phrase
 ("enterprise software platform"), not a brand name distinctive enough for
 text matching — adding it as a `fakeInvestmentPlatforms` entry risks matching
