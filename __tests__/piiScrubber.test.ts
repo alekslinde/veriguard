@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, it, expect } from "vitest";
-import { scrubPii, stripReporterHeaders, findPii } from "@/lib/piiScrubber";
+import { scrubPii, scrubUrlPii, stripReporterHeaders, findPii } from "@/lib/piiScrubber";
 
 describe("scrubPii", () => {
   it("redacts email addresses", () => {
@@ -162,6 +162,132 @@ describe("scrubPii", () => {
 
   it("redacts an AU mobile with zero-width characters spliced between digits", () => {
     expect(scrubPii("Ring 0412​345​678 thanks")).toBe("Ring [phone removed] thanks");
+  });
+});
+
+describe("scrubPii — ways the same number is written", () => {
+  it.each([
+    "0412.345.678",
+    "0412 34 56 78",
+    "(02) 9876 5432",
+    "+61 (0)412 345 678",
+    "+61412345678",
+    "0061 412 345 678",
+    "61412345678",
+    "1300 123 456",
+    "1800 123 456",
+    "(555) 123-4567",
+    "555-123-4567",
+    "1-555-123-4567",
+    "07700 900123",
+    "07700900123",
+    "020 7946 0958",
+    "0161 496 0000",
+    "085 123 4567",
+    "01 234 5678",
+    "021 123 4567",
+  ])("redacts the phone number %s whole", (number) => {
+    expect(scrubPii(`Call ${number} today`)).toBe("Call [phone removed] today");
+  });
+
+  it.each([
+    ["4111111111111111", "[card removed]"],
+    ["3782 822463 10005", "[card removed]"],
+    ["378282246310005", "[card removed]"],
+    ["123456782", "[TFN removed]"],
+    ["123-45-6789", "[SSN removed]"],
+    ["123 45 6789", "[SSN removed]"],
+    ["AB 12 34 56 C", "[NI number removed]"],
+    ["AB123456C", "[NI number removed]"],
+    ["josé@example.com", "[email removed]"],
+    ["victim%40gmail.com", "[email removed]"],
+  ])("redacts %s", (value, label) => {
+    expect(scrubPii(`Mine is ${value} thanks`)).toBe(`Mine is ${label} thanks`);
+  });
+
+  it("redacts an unbroken SSN when the text names it", () => {
+    expect(scrubPii("My SSN is 123456789")).toBe("My SSN is [SSN removed]");
+    expect(scrubPii("Social Security Number: 123456789")).toBe("Social Security Number: [SSN removed]");
+  });
+
+  it.each([
+    "Your appointment is 01-02-2026 12:30",
+    "Due 09.12.2026 10:15",
+    "Sent 2026-12-22 08:00",
+    "Order 1234567890123456", // sixteen digits that fail the card checksum
+    "Reference 123456789", // nine digits that fail the TFN checksum
+    "Lifeline is 13 11 14 and emergencies are 000",
+    "Pay $1,300.50 for 123 items",
+  ])("leaves %s alone", (text) => {
+    expect(scrubPii(text)).toBe(text);
+  });
+});
+
+describe("scrubUrlPii — chat links", () => {
+  it("still redacts a number the link carries as message text", () => {
+    expect(scrubUrlPii("https://wa.me/61412345678?text=call+0498765432")).toBe(
+      "https://wa.me/61412345678?text=call[phone removed]",
+    );
+  });
+
+  it("does not keep a number on a host that only looks like a chat link", () => {
+    expect(scrubUrlPii("https://wa.me.evil.example/61412345678")).not.toMatch(/61412345678/);
+  });
+});
+
+describe("scrubPii — numbers side by side", () => {
+  // The international rule takes up to 15 digits, so it can run into whatever
+  // follows. Nothing of the second number may be left behind.
+  it.each([
+    "+61 412 345 678 0498 765 432",
+    "+61 412 345 678\n0498 765 432",
+    "+61412345678 0498765432",
+    "+61 412 345 678 123 456 782",
+    "+61 412 345 678 192.168.10.25",
+    "+1 555 123 4567 555 987 6543",
+    "0412 345 678 0498 765 432",
+  ])("leaves no digit of %j", (text) => {
+    expect(scrubPii(text)).not.toMatch(/\d/);
+  });
+});
+
+describe("scrubPii — cost", () => {
+  // Each unit once made a pattern rescan the rest of the run from every
+  // position in it: 400KB took between 5 and 135 seconds, and takes about 20ms
+  // now. The bound leaves room for a loaded machine, not for a square.
+  it.each(["a", "a-", "a.", "ab:", "a:", "f", "1", "1 ", "0", "04", "+1", "(0", "a@", "a%40", "::"])(
+    "stays linear on %j repeated",
+    (unit) => {
+      const text = unit.repeat(Math.ceil(400_000 / unit.length));
+      const started = performance.now();
+      scrubPii(text);
+      expect(performance.now() - started).toBeLessThan(2000);
+    },
+  );
+});
+
+describe("scrubUrlPii", () => {
+  it.each([
+    ["https://evil.tk/x?email=victim@gmail.com&s=1", "https://evil.tk/x?email=[email removed]&s=1"],
+    ["https://evil.tk/x?email=victim%40gmail.com", "https://evil.tk/x?email=[email removed]"],
+    ["https://evil.tk/#victim@gmail.com", "https://evil.tk/#[email removed]"],
+    ["https://victim@gmail.com@evil.tk/", "https://[email removed]@evil.tk/"],
+    ["evil.tk/pay?to=%2B61412345678", "evil.tk/pay?to=[phone removed]"],
+  ])("removes the recipient's details from %s", (url, expected) => {
+    expect(scrubUrlPii(url)).toBe(expected);
+  });
+
+  it.each([
+    "http://203.0.113.5/login",
+    "http://[2001:db8::1]:8080/login",
+    "https://ato.gov.au@evil.tk/refund",
+    "https://bit.ly/AbC123",
+    "https://wa.me/61412345678",
+    "https://api.whatsapp.com/send?phone=61412345678",
+    "viber://chat?number=%2B61412345678",
+    "",
+  ])("keeps the scam's own address intact in %s", (url) => {
+    expect(scrubUrlPii(url)).toBe(url);
   });
 });
 
