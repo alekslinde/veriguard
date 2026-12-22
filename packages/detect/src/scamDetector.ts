@@ -409,6 +409,17 @@ export function containsLoose(text: string, entry: string): boolean {
   return new RegExp(escaped.replace(/\s+/g, "\\s+"), "i").test(text);
 }
 
+/** The fraudulent investment platform `text` names, if any. `text` is lowercased. */
+function namedFakePlatform(
+  text: string,
+  pack: Pick<RegionPack, "fakeInvestmentPlatforms" | "fakeInvestmentPlatformWords">,
+): string | undefined {
+  return (
+    pack.fakeInvestmentPlatforms.find((p) => containsLoose(text, p)) ??
+    pack.fakeInvestmentPlatformWords.find((p) => mentions(text, p))
+  );
+}
+
 /**
  * Strip combining accents so an accented entry matches an unaccented paste.
  *
@@ -1888,7 +1899,6 @@ export function checkSms(
     urgencyWords: URGENCY_WORDS,
     rewardWords: REWARD_WORDS,
     requestWords: REQUEST_WORDS,
-    fakeInvestmentPlatforms: FAKE_INVESTMENT_PLATFORMS,
     identityRereg: MYID_REREG_PHRASES,
     brandMentions: BRAND_MENTIONS,
     bankIdentifiers: BANK_IDENTIFIERS,
@@ -2907,7 +2917,7 @@ export function checkSms(
   // Named fraudulent investment platforms (D4 / #104). ASIC/Scamwatch have
   // explicitly warned against these exact names — a single match is a
   // high-confidence scam signal with essentially no legitimate use case.
-  const platformHit = FAKE_INVESTMENT_PLATFORMS.find((p) => containsLoose(lower, p));
+  const platformHit = namedFakePlatform(lower, PACK);
   if (platformHit) {
     sig.add("message", PACK.fakeInvestmentPlatformFlag(platformHit), 50);
   }
@@ -3440,7 +3450,6 @@ export function checkCustom(text: string, blocklist?: HostLookup, region?: Regio
     urgencyWords: URGENCY_WORDS,
     rewardWords: REWARD_WORDS,
     requestWords: REQUEST_WORDS,
-    fakeInvestmentPlatforms: FAKE_INVESTMENT_PLATFORMS,
     identityRereg: MYID_REREG_PHRASES,
   } = PACK;
   const sig = new Signals();
@@ -3480,7 +3489,7 @@ export function checkCustom(text: string, blocklist?: HostLookup, region?: Regio
 
   // Named fraudulent investment platforms (D4 / #104) — mirror of the checkSms
   // rule so pasted ad text / recruitment messages are caught here too.
-  const platformHit = FAKE_INVESTMENT_PLATFORMS.find((p) => containsLoose(lower, p));
+  const platformHit = namedFakePlatform(lower, PACK);
   if (platformHit) {
     sig.add("message", PACK.fakeInvestmentPlatformFlag(platformHit), 50);
   }

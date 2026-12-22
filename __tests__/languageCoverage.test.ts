@@ -190,6 +190,7 @@ describe("what counts as prose", () => {
       "caseSensitiveAuthorities",
       "cryptoExchanges",
       "fakeInvestmentPlatforms",
+      "fakeInvestmentPlatformWords",
       "foreignAuthorityMentions",
       "governmentHostSuffixes",
       "impersonatedPublicFigures",

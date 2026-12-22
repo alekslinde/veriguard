@@ -659,7 +659,24 @@ export const AU: RegionDefinition = {
   //  - Loxaris (#540): ASIC Investor Alert List 18 Nov 2026, passed to
   //    IOSCO's I-SCAN network 19 Nov 2026. Substring match also covers its
   //    loxaris.net domain.
-  fakeInvestmentPlatforms: ["yepbit", "qufc exchange", "qufcexchange", "loxaris"],
+  //
+  // December 2026 (2026-12-20 sweep, #591): fake AI-trading sites on ASIC's
+  // Investor Alert List as "Impersonation of eToro AUS Capital Limited", under
+  // the aliases ASIC records for them. "cfdreserve", "guardequity",
+  // "swisswealthpro" and "voltrexgroup" are read from the listed domains.
+  //  - Two of those domains contain words other people use, so they are matched
+  //    as the whole domain: "neuroinvest" would flag a neuroscience conference,
+  //    and "womaninfinances" a hashtag.
+  //  - "Billera", another alias, is also a surname and is left out.
+  fakeInvestmentPlatforms: [
+    "yepbit", "qufc exchange", "qufcexchange", "loxaris",
+    "cfd reserve ai", "cfdreserve", "guardequity", "ai arbitrix", "zeongrow",
+    "btc +750 dilc", "voltrex group", "voltrexgroup", "swisswealthpro",
+    "neuroinvest.link", "womaninfinances.com",
+  ],
+  // Same source. As a substring "gelogas" is inside angelogasparini@, an
+  // ordinary Italian name, and "arbinio" could sit in one the same way.
+  fakeInvestmentPlatformWords: ["gelogas", "arbinio"],
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only, matching every other pack.

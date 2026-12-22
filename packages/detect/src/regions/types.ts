@@ -527,6 +527,12 @@ export interface RegionDefinition {
   impersonatedPublicFigures?: string[];
   /** Region-specific fraudulent platforms appended to the base list. */
   fakeInvestmentPlatforms?: string[];
+  /**
+   * Fraudulent platforms whose name also sits inside ordinary words or names,
+   * so it is matched on word boundaries. The main list matches anywhere, which
+   * is what catches a name glued into a domain. Scores the same.
+   */
+  fakeInvestmentPlatformWords?: string[];
   /** Region-specific reward/bait phrases appended to the base list. */
   rewardWords?: string[];
   /** Region-specific solicited identifiers appended to the base list. */
@@ -563,6 +569,8 @@ export interface RegionPack {
   hostingScores: Record<string, number>;
 
   fakeInvestmentPlatforms: string[];
+  /** Platforms matched on word boundaries — see RegionDefinition. */
+  fakeInvestmentPlatformWords: string[];
   callbackBrands: string[];
   cryptoExchanges: string[];
   /** Empty where the region names none. */
