@@ -2,45 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { NextRequest, NextResponse } from "next/server";
-import { guardSubmission } from "@/lib/submissionGuard";
+import { guardSubmission, MAX_REPORT_LENGTH, type AccusedIdentifier } from "@/lib/submissionGuard";
 import { generateReportId, storeReport, getStats } from "@/lib/reportStore";
 import { stripTrackingParams } from "@veriguard/detect/urlSanitizer";
 import { summariseAuth } from "@veriguard/detect/emailHeaders";
-import { scrubPii } from "@/lib/piiScrubber";
+import { scrubPii, scrubUrlPii } from "@/lib/piiScrubber";
 import { distillEmailContent } from "@/lib/emailDistiller";
 import { clientIpFromHeaders, locationFromHeaders } from "@/lib/geo";
 import { resolveRegion } from "@/lib/regionResolver";
 import { issueFormToken, verifyFormToken } from "@/lib/formToken";
 import { REPORT_SOURCES } from "@/lib/reportPrefill";
+import { readJsonObject } from "@/lib/jsonBody";
 
 // The client IP is used ONLY for transient, in-memory rate limiting inside
 // guardSubmission. It is never written to the database — the only geographic
 // trace a report carries is the coarse region string from locationFromHeaders.
 
-// Same priority order as reportStore.getPrimaryIdentifier — a report only
-// ever has one "accused" identifier, so the guard should cross-check the
-// same one that will end up driving report_count aggregation.
-function identifierFor(
-  url: string,
-  phone: string,
-  email: string,
-): { kind: "url" | "phone" | "email"; value: string } | undefined {
-  if (url)   return { kind: "url",   value: url };
-  if (phone) return { kind: "phone", value: phone };
-  if (email) return { kind: "email", value: email };
-  return undefined;
-}
-
 export async function POST(req: NextRequest) {
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    // Malformed JSON — treat as bot
-    return NextResponse.json({ success: true, reportId: generateReportId() });
-  }
+  const body = await readJsonObject(req);
+  // Malformed JSON — treat as bot
+  if (!body) return NextResponse.json({ success: true, reportId: generateReportId() });
 
   const rawContent = String(body.content ?? "");
+  // Turned away before anything below reads it. The guard discards an oversized
+  // report too, but by then it has been distilled and scrubbed.
+  if (rawContent.length > MAX_REPORT_LENGTH) {
+    return NextResponse.json({ success: true, reportId: generateReportId() });
+  }
   const type = String(body.type ?? "");
   const rawScamUrl = String(body.scamUrl ?? "").slice(0, 2000);
   const rawDescription = String(body.description ?? "").slice(0, 1000);
@@ -49,6 +37,7 @@ export async function POST(req: NextRequest) {
   // trimmed it.
   const rawScamPhone = String(body.scamPhone ?? "").slice(0, 50);
   const rawScamEmail = String(body.scamEmail ?? "").slice(0, 200);
+  const rawScamReplyTo = String(body.scamReplyTo ?? "").slice(0, 200);
 
   // For URL/QR reports strip tracking parameters before storing — keeping them
   // would let the scammer correlate which of their campaigns got reported.
@@ -67,7 +56,15 @@ export async function POST(req: NextRequest) {
         ? distillEmailContent(rawContent)
         : rawContent
   );
-  const safeScamUrl = rawScamUrl ? stripTrackingParams(rawScamUrl) : "";
+  const cleanScamUrl = rawScamUrl ? stripTrackingParams(rawScamUrl) : "";
+
+  // Every identifier the report would publish, because each one names someone.
+  const accused: AccusedIdentifier[] = [
+    { kind: "url" as const, value: cleanScamUrl },
+    { kind: "phone" as const, value: rawScamPhone },
+    { kind: "email" as const, value: rawScamEmail },
+    { kind: "email" as const, value: rawScamReplyTo },
+  ].filter((identifier) => identifier.value.trim());
 
   // Email-authentication verdicts are submitted as raw tokens; summariseAuth
   // validates them against an allowlist and composes a defanged display string,
@@ -104,7 +101,7 @@ export async function POST(req: NextRequest) {
     ip: clientIpFromHeaders(req.headers),
     userAgent: req.headers.get("user-agent") ?? "",
     contentLength: rawContent.length,
-    scamIdentifier: identifierFor(safeScamUrl, rawScamPhone, rawScamEmail),
+    accused,
     substantiationText,
   });
 
@@ -121,15 +118,15 @@ export async function POST(req: NextRequest) {
       id: reportId,
       type,
       content:     safeContent.slice(0, 2000),
-      description: scrubPii(String(body.description ?? "").slice(0, 1000)),
+      description: scrubPii(rawDescription),
       contact:     String(body.contact ?? "").slice(0, 200),
       submittedAt: Date.now(),
       location:    locationFromHeaders(req.headers),
       region:      resolveRegion(req.headers, body.region),
-      scamUrl:     safeScamUrl,
-      scamPhone:   String(body.scamPhone ?? "").slice(0, 50),
-      scamEmail:   String(body.scamEmail ?? "").slice(0, 200),
-      scamReplyTo: String(body.scamReplyTo ?? "").slice(0, 200),
+      scamUrl:     scrubUrlPii(cleanScamUrl),
+      scamPhone:   rawScamPhone,
+      scamEmail:   rawScamEmail,
+      scamReplyTo: rawScamReplyTo,
       emailAuth,
       // Allowlisted, not trusted and not clamped. This arrives from a query
       // param anyone can edit, so a length-bounded free-text field would still

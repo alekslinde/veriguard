@@ -61,6 +61,12 @@ describe("guardSubmission — payload sanity", () => {
     expect(result.reason).toBe("missing_required_fields");
   });
 
+  it("returns poison for a type the form never sends", () => {
+    const result = guardSubmission(validInput({ type: "url<script>" }));
+    expect(result.verdict).toBe("poison");
+    expect(result.reason).toBe("unknown_type");
+  });
+
   it("returns poison when the payload exceeds 8000 bytes", () => {
     const result = guardSubmission(validInput({ contentLength: 8001 }));
     expect(result.verdict).toBe("poison");
@@ -143,6 +149,23 @@ describe("guardSubmission — rate limiting", () => {
     expect(result.verdict).toBe("poison");
     expect(result.reason).toBe("rate_limited");
   });
+
+  it("applies the limit to a submission that would only have been a suspect", () => {
+    // Suspects are stored. Each of these used to return before the limiter ran,
+    // so a flood of them was never counted.
+    vi.mocked(checkAndRecordRateLimit).mockReturnValue(false);
+    for (const overrides of [{ loadedAt: 0 }, { userAgent: "" }, { userAgent: "curl/7.85.0" }]) {
+      expect(guardSubmission(validInput(overrides)).reason).toBe("rate_limited");
+    }
+  });
+
+  it("does not charge a submission that is discarded anyway", () => {
+    vi.mocked(checkAndRecordRateLimit).mockClear();
+    guardSubmission(validInput({ hp: "bot" }));
+    guardSubmission(validInput({ contentLength: 8001 }));
+    guardSubmission(validInput({ type: "not-a-type" }));
+    expect(checkAndRecordRateLimit).not.toHaveBeenCalled();
+  });
 });
 
 describe("guardSubmission — duplicate detection", () => {
@@ -180,7 +203,7 @@ describe("guardSubmission — identifier substantiation", () => {
       validInput({
         content: "URGENT: verify your account now or it will be suspended",
         substantiationText: "URGENT: verify your account now or it will be suspended",
-        scamIdentifier: { kind: "url", value: "https://innocent-business.example" },
+        accused: [{ kind: "url", value: "https://innocent-business.example" }],
       })
     );
     expect(result.verdict).toBe("suspect");
@@ -195,7 +218,7 @@ describe("guardSubmission — identifier substantiation", () => {
       validInput({
         content: "Scam link: https://paypa1.com verify your account now urgent suspended",
         substantiationText: "Scam link: https://paypa1.com verify your account now urgent suspended",
-        scamIdentifier: { kind: "url", value: "https://paypa1.com" },
+        accused: [{ kind: "url", value: "https://paypa1.com" }],
       })
     );
     expect(result.verdict).toBe("accept");
@@ -206,7 +229,7 @@ describe("guardSubmission — identifier substantiation", () => {
       validInput({
         content: "Got this: http://bit.ly/scam123 urgent verify account suspended",
         substantiationText: "Got this: https://bit.ly/scam123?utm_source=sms urgent verify",
-        scamIdentifier: { kind: "url", value: "https://bit.ly/different-path" },
+        accused: [{ kind: "url", value: "https://bit.ly/different-path" }],
       })
     );
     expect(result.verdict).toBe("accept");
@@ -220,7 +243,7 @@ describe("guardSubmission — identifier substantiation", () => {
         type: "sms",
         content: "URGENT: your parcel is held. Call [phone removed] to release it.",
         substantiationText: "URGENT: your parcel is held. Call 0412345678 to release it.",
-        scamIdentifier: { kind: "phone", value: "0412345678" },
+        accused: [{ kind: "phone", value: "0412345678" }],
       })
     );
     expect(result.verdict).toBe("accept");
@@ -232,7 +255,7 @@ describe("guardSubmission — identifier substantiation", () => {
         type: "sms",
         content: "URGENT: parcel held, verify now. Call [phone removed]",
         substantiationText: "URGENT: parcel held, verify now. Call +61 412 345 678",
-        scamIdentifier: { kind: "phone", value: "0412 345 678" },
+        accused: [{ kind: "phone", value: "0412 345 678" }],
       })
     );
     expect(result.verdict).toBe("accept");
@@ -244,7 +267,7 @@ describe("guardSubmission — identifier substantiation", () => {
         content: "URGENT: verify your account now or it will be suspended",
         substantiationText:
           "URGENT: verify your account now or it will be suspended\nIt linked to scam-site.example",
-        scamIdentifier: { kind: "url", value: "https://scam-site.example" },
+        accused: [{ kind: "url", value: "https://scam-site.example" }],
       })
     );
     expect(result.verdict).toBe("accept");
@@ -258,10 +281,56 @@ describe("guardSubmission — identifier substantiation", () => {
         type: "email",
         content: "Dear Customer, open the attached invoice immediately.",
         substantiationText: "Dear Customer, open the attached invoice immediately.",
-        scamIdentifier: { kind: "email", value: "scammer@dodgy.example" },
+        accused: [{ kind: "email", value: "scammer@dodgy.example" }],
       })
     );
     expect(result.verdict).toBe("accept");
+  });
+});
+
+describe("guardSubmission — every identifier is substantiated", () => {
+  const content = "URGENT: parcel held, verify now at https://scam-site.example/pay";
+  const real = { kind: "url", value: "https://scam-site.example/pay" } as const;
+  const report = (type: string, ...accused: GuardInput["accused"] & object) =>
+    guardSubmission(validInput({ type, content, substantiationText: content, accused }));
+
+  it("accepts the identifier the message really contained", () => {
+    expect(report("sms", real).verdict).toBe("accept");
+  });
+
+  it.each([
+    ["phone", "0412345678"],
+    ["email", "owner@innocent-business.example"],
+  ] as const)("does not publish an unrelated %s behind a real link", (kind, value) => {
+    const result = report("sms", real, { kind, value });
+    expect(result.verdict).toBe("suspect");
+    expect(result.reason).toBe("identifier_not_substantiated");
+  });
+
+  it.each([
+    ["email", "email", "Jane Citizen of 12 High St is a scammer"],
+    ["email", "email", "Jane Citizen <jane@innocent.example>"],
+    ["sms", "phone", "Jane Citizen is a scammer 0412345678"],
+  ] as const)("does not publish free text on an %s report's %s field: %s", (type, kind, value) => {
+    const text = `${content} call 0412345678`;
+    const result = guardSubmission(
+      validInput({ type, content: text, substantiationText: text, accused: [{ kind, value }] }),
+    );
+    expect(result.reason).toBe("identifier_malformed");
+  });
+
+  it.each(["+61 412 345 678", "(02) 9876-5432", "0412.345.678"])("accepts %s as a phone number", (value) => {
+    const text = `${content} call ${value}`;
+    expect(
+      guardSubmission(validInput({ type: "sms", content: text, substantiationText: text, accused: [{ kind: "phone", value }] })).verdict,
+    ).toBe("accept");
+  });
+
+  it("exempts both sender addresses on an email report, and nothing else", () => {
+    const from = { kind: "email", value: "scammer@dodgy.example" } as const;
+    const replyTo = { kind: "email", value: "collect@elsewhere.example" } as const;
+    expect(report("email", real, from, replyTo).verdict).toBe("accept");
+    expect(report("email", real, from, { kind: "phone", value: "0412345678" }).verdict).toBe("suspect");
   });
 });
 

@@ -5,15 +5,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkAndRecordRateLimit } from "@/lib/reportStore";
 import { sanitizeBugReport, storeBugReport } from "@/lib/bugStore";
 import { clientIpFromHeaders } from "@/lib/geo";
+import { readJsonObject } from "@/lib/jsonBody";
 
 export async function POST(req: NextRequest) {
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    // Malformed JSON — treat as a bot, fake success so it learns nothing.
-    return NextResponse.json({ success: true });
-  }
+  const body = await readJsonObject(req);
+  // Malformed JSON — treat as a bot, fake success so it learns nothing.
+  if (!body) return NextResponse.json({ success: true });
 
   // Honeypot: a hidden field only bots fill in.
   if (String(body.hp ?? "").trim()) {

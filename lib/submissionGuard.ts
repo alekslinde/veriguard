@@ -13,6 +13,17 @@
 
 import { checkUrl, checkSms, checkEmail, checkPhone, checkCustom, ScamType } from "@veriguard/detect/scamDetector";
 import { checkAndRecordRateLimit, isRecentDuplicate } from "./reportStore";
+import { REPORT_TYPES } from "./reportTypes";
+
+/** The longest report accepted, in characters. */
+export const MAX_REPORT_LENGTH = 8000;
+
+/** `kind` is the identifier's own shape, which is NOT the report's `type`: an
+ *  email report still names a scamUrl. */
+export interface AccusedIdentifier {
+  kind: "url" | "phone" | "email";
+  value: string;
+}
 
 export type GuardVerdict = "accept" | "suspect" | "poison";
 
@@ -30,12 +41,10 @@ export interface GuardInput {
   ip: string;
   userAgent: string;
   contentLength: number;
-  // The scam identifier the reporter is accusing, if any — cross-checked
-  // against substantiationText so an innocent third party's domain cannot
-  // ride along behind unrelated scam-flavoured free text. `kind` is the
-  // identifier's own shape, which is NOT the report's `type`: an email report
-  // still names a scamUrl.
-  scamIdentifier?: { kind: "url" | "phone" | "email"; value: string };
+  // Every identifier the reporter is accusing — each cross-checked against
+  // substantiationText, so an innocent third party's number cannot ride along
+  // behind a link that really was in the message.
+  accused?: AccusedIdentifier[];
   // The reporter's text BEFORE PII scrubbing, used only for the substantiation
   // match above and never stored or returned. Scrubbing redacts the very
   // phone/email shapes an identifier holds, so the scrubbed `content` cannot
@@ -68,11 +77,24 @@ export function guardSubmission(input: GuardInput): GuardResult {
   if (!input.type || !input.content?.trim()) {
     return { verdict: "poison", reason: "missing_required_fields" };
   }
-  if (input.contentLength > 8000) {
+  if (input.contentLength > MAX_REPORT_LENGTH) {
     return { verdict: "poison", reason: "payload_too_large" };
   }
+  // The form only ever sends one of these, and the value is published as-is.
+  if (!REPORT_TYPES.some((type) => type === input.type)) {
+    return { verdict: "poison", reason: "unknown_type" };
+  }
 
-  // ── 3. Timing check ────────────────────────────────────────────────────────
+  // ── 3. Rate limiting ───────────────────────────────────────────────────────
+  // Before every check that can return "suspect", because a suspect report is
+  // stored: a limit reached only by the ones that look genuine would leave the
+  // others unbounded. Over the limit is a silent discard rather than an error
+  // that says to back off and retry.
+  if (!checkAndRecordRateLimit(input.ip)) {
+    return { verdict: "poison", reason: "rate_limited" };
+  }
+
+  // ── 4. Timing check ────────────────────────────────────────────────────────
   // A human takes at least a few seconds to read the form and fill it in.
   //
   // An unverified loadedAt is a claim, not evidence. It still gates
@@ -89,20 +111,13 @@ export function guardSubmission(input: GuardInput): GuardResult {
     return { verdict: "suspect", reason: "suspicious_timestamp" };
   }
 
-  // ── 4. User-agent check ────────────────────────────────────────────────────
+  // ── 5. User-agent check ────────────────────────────────────────────────────
   const ua = input.userAgent.toLowerCase();
   if (!ua || ua.length < 10) {
     return { verdict: "suspect", reason: "missing_user_agent" };
   }
   if (BOT_UA_PATTERNS.some((p) => ua.includes(p))) {
     return { verdict: "suspect", reason: "bot_user_agent" };
-  }
-
-  // ── 5. Rate limiting ───────────────────────────────────────────────────────
-  // Runs after UA check so legitimate rate-limited users get poison (silent discard)
-  // rather than a real error that tells them to back off and retry.
-  if (!checkAndRecordRateLimit(input.ip)) {
-    return { verdict: "poison", reason: "rate_limited" };
   }
 
   // ── 6. Duplicate detection ─────────────────────────────────────────────────
@@ -121,11 +136,11 @@ export function guardSubmission(input: GuardInput): GuardResult {
 
   // ── 8. Identifier substantiation ───────────────────────────────────────────
   // scoreContent above only checks the free-text `content` field — it never
-  // looks at the accused identifier itself. That gap would let a submission
+  // looks at the accused identifiers themselves. That gap would let a submission
   // name an innocent third party while padding `content` with filler that
-  // clears the plausibility floor on its own. Since accepted reports appear
-  // on the public feed, this guards against targeted reputational harm, not
-  // just spam.
+  // clears the plausibility floor on its own. Since accepted reports appear on
+  // the public feed, this guards against targeted reputational harm, not just
+  // spam. Every identifier is checked, because every one is published.
   //
   // The test is whether the accusation is ABOUT the thing being named, not
   // whether the named thing scores as a scam. Scoring it is tempting and
@@ -146,10 +161,10 @@ export function guardSubmission(input: GuardInput): GuardResult {
   // positive costs a legitimate reporter a delay, not their report.
   //
   // Email identifiers on an email report are EXEMPT, and deliberately so. The
-  // scammer's address there is parsed from headers on the reporter's device
-  // and the raw source is never transmitted — a privacy guarantee the product
-  // makes on purpose — so the address is structurally absent from everything
-  // the server receives. Any test against submitted text would therefore fail
+  // scammer's addresses there (From and Reply-To) are parsed from headers on the
+  // reporter's device and the raw source is never transmitted — a privacy
+  // guarantee the product makes on purpose — so they are structurally absent
+  // from everything the server receives. Any test against submitted text would therefore fail
   // for every genuine email report, which is the product's main flow.
   //
   // Corroborating it against the parsed Reply-To was the obvious alternative
@@ -158,11 +173,17 @@ export function guardSubmission(input: GuardInput): GuardResult {
   // reports to review while an attacker simply supplies two matching
   // addresses. Leaving the exemption visible is better than a check that
   // inverts its own intent.
-  if (input.scamIdentifier) {
-    const exempt = input.type === "email" && input.scamIdentifier.kind === "email";
-    if (!exempt && !isSubstantiated(input.scamIdentifier, input.substantiationText)) {
-      return { verdict: "suspect", reason: "identifier_not_substantiated" };
-    }
+  // An identifier field holding anything but an identifier is free text that
+  // would be published without passing through the scrubber.
+  if ((input.accused ?? []).some((identifier) => !isWellFormed(identifier))) {
+    return { verdict: "suspect", reason: "identifier_malformed" };
+  }
+  const unsubstantiated = (input.accused ?? []).some((identifier) => {
+    const exempt = input.type === "email" && identifier.kind === "email";
+    return !exempt && !isSubstantiated(identifier, input.substantiationText);
+  });
+  if (unsubstantiated) {
+    return { verdict: "suspect", reason: "identifier_not_substantiated" };
   }
 
   // A submission that cleared every other gate but whose timing proof was
@@ -174,6 +195,14 @@ export function guardSubmission(input: GuardInput): GuardResult {
   }
 
   return { verdict: "accept", reason: "ok" };
+}
+
+/** Whether the value has the shape its kind claims, and nothing around it. */
+function isWellFormed({ kind, value }: AccusedIdentifier): boolean {
+  const text = value.trim();
+  if (kind === "phone") return /^[+\d][\d ().\-]*$|^\([\d ().\-]+$/.test(text);
+  if (kind === "email") return /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(text);
+  return !/\s/.test(text);
 }
 
 /**
@@ -193,7 +222,7 @@ export function guardSubmission(input: GuardInput): GuardResult {
  *   - email: plain case-insensitive substring; addresses are written one way.
  */
 function isSubstantiated(
-  identifier: { kind: "url" | "phone" | "email"; value: string },
+  identifier: AccusedIdentifier,
   text: string,
 ): boolean {
   const { kind, value } = identifier;
