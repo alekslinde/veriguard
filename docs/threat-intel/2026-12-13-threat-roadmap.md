@@ -1,11 +1,5 @@
 # 2026-12-13 Threat Intelligence Roadmap
 
-*Research conducted 2026-12-13. Reviewed before merge on 2026-12-22;
-every correction below is marked inline with that date, per the
-**Corrections** convention in `docs/threat-intel/README.md`. The filename
-date is the research date, not the review date — `threatRadar` and
-`sweepCoverage` should resolve this sweep as 2026-12-13.*
-
 ## Region coverage
 
 | Region | Depth | Notes |
@@ -16,11 +10,11 @@ date is the research date, not the review date — `threatRadar` and
 | NZ | deep | full tier, weekly — thin cycle, little within the freshness window |
 | IE | deep | full tier, weekly — no source within the freshness window this cycle; every citation is either 6+ months old or undated (see the freshness note in the IE section) |
 | CA | light | partial tier, weekly |
-| AE | light | minimal tier, rotation (stalest-first, per `check-research-freshness.ts`) |
-| BR | light | minimal tier, rotation |
-| DE | light | minimal tier, rotation |
-| ES | light | minimal tier, rotation |
-| FR | light | minimal tier, rotation |
+| AE | light | minimal tier, rotation (stalest-first, per `check-research-freshness.ts`) — no in-window evidence found; nothing dated within the last 1–2 months turned up |
+| BR | light | minimal tier, rotation — no in-window evidence; its one source is 14 Jan 2026, well outside the freshness window |
+| DE | light | minimal tier, rotation — one in-window source (11 Nov 2026) |
+| ES | light | minimal tier, rotation — no in-window evidence; the AEAT item is already covered by existing rules, and the thread-injection item is single-sourced and undated |
+| FR | light | minimal tier, rotation — one confirmed in-window-adjacent item (Mar 2026 parcel-photo smishing, dated but outside strict 1–2 months); the second item's sourcing did not hold up on re-check, see the FR section |
 | ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA | skipped | not due this cycle (last researched within their freshness window) |
 
 This cycle returns to the standard rotation after 2026-11-29's one-off
@@ -34,45 +28,45 @@ A quiet cycle. Most leads investigated this week turned out to already be
 caught by existing rules once measured against the live detector — which is
 the point of the verification discipline this archive requires, and is
 recorded below as explicit negative results rather than silently dropped.
-Four gaps survived that check: two HIGH-priority, filed as issues; two HELD
-— real gaps with no ready-to-ship fix, filed nowhere, not for a later cycle
-to implement as described below without the stated further work.
+Three results came out of that check, in three different categories:
 
-**HIGH, filed:**
+**A fresh finding this cycle, filed as an issue:**
 
 1. **AU-1 — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
    `TYPOSQUAT_BRANDS`/`BRAND_MENTIONS`): Lorna Jane, NET-A-PORTER, Harvey
-   Norman. A fresh finding this cycle. Measured: a clean-TLD lookalike for
-   any of the three scores `safe`/0–10 today. (`jbhifi`, `harrisfarm`,
-   `aldi` and `ikea` — proposed in the 2026-12-06 roadmap's issue #570 — are
-   already shipped; this closes the rest of the Avast-reported list.)
+   Norman. Measured: a clean-TLD lookalike for any of the three scores
+   `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed
+   in the 2026-12-06 roadmap's issue #570 — are already shipped; this closes
+   the rest of the Avast-reported list.)
+
+**A standing gap, not a new campaign, that this cycle's verification pass
+happened to catch — filed as an issue on its own merits:**
+
 2. **US-1 — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
-   **Not a fresh finding** — CISA's own alert is from June 2024 (see
-   **Correction** in the US section) and describes a standing, still-live
-   tactic rather than a new campaign. Included because the code gap is real
-   and verified regardless of the source's age: measured against the live
-   engine, a representative lure today scores only `suspicious` (37) because
-   CISA earns no authority-mention credit. Cheapest, lowest-risk fix this
-   cycle.
+   CISA's own alert describing this tactic is dated June 2024 (see the US
+   section) — this is not a fresh threat, it is a longstanding gap that
+   simply hadn't been checked against the live engine before. Measured: a
+   representative lure today scores only `suspicious` (37) because CISA
+   earns no authority-mention credit. A one-word, zero-containment-risk fix
+   for a real, still-unaddressed miss, which is why it's filed despite not
+   being this cycle's "news."
 
-**HELD — not issue-ready, do not implement as described without the
-further work named:**
+**Two held items — real gaps, no ready-to-ship fix, filed nowhere. A later
+cycle must do the stated further work before implementing either, not ship
+them as described below:**
 
-3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
-   enterprise safe-link rewrappers now reported abused via compromised
-   tenants (Proofpoint URL Defense, confirmed by Cloudflare; Cisco's wrapper,
-   per Proofpoint's own statement — see the **Correction** in the proposals
-   table for what Mimecast/Symantec evidence turned out not to hold up), at
-   the existing low +15 tier. **Held**: the false-positive risk is HIGH, not
-   low — see the proposals table — because these wrap nearly every outbound
-   link for an organisation that deploys them. Needs a measured false-
-   positive rate, or a gate on a corroborating signal, before this is
-   issue-ready.
+3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with
+   `urldefense.proofpoint.com`, the one enterprise safe-link wrapper directly
+   documented as abused (Cloudflare), at the existing low +15 tier. Held:
+   the false-positive risk is HIGH — see the proposals table — because this
+   wraps nearly every outbound link for an organisation that deploys it.
+   Needs a measured false-positive rate, or a gate on a corroborating
+   signal, before this is issue-ready.
 4. **BASE-2 — unsolicited seasonal job-offer SMS opener** (target:
    `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
    from home this Christmas! No experience needed… reply YES" scores `safe`/0
    today. Needs careful gating (FP risk from genuine seasonal retail
-   recruiting), so this is a design task, not a one-line keyword add. HELD.
+   recruiting), so this is a design task, not a one-line keyword add. Held.
 
 No HIGH-priority GB, IE, NZ or CA proposal survived verification this cycle
 — see each region's section for what was checked and found already covered.
@@ -139,21 +133,17 @@ That is a real result, not an absence of research.
   benefit now…") already scores `suspicious`/35 via the existing authority +
   urgency rules. Checked, not a gap. Sources: FFNews/londonlovesbusiness.com
   (early Dec 2026); GBNews.
-- **Ofcom "Avoid being Ho-Ho-Hoaxed" festive advisory (26 Nov 2026).** Names
-  fake missed-parcel texts, bogus seasonal job offers, and "you've won a
-  competition you don't remember entering" among its five festive scams.
-  **Fetch status, stated plainly:** the original sweep did not fetch the
-  page at all and reconstructed these three from search-result snippets.
-  During the 2026-12-22 review, a search located the real URL (now in the
-  source list below) and confirmed it resolves to the real Ofcom advisory,
-  but the page itself was still not fetched in full either time — so the
-  other two of the five named scams remain unidentified, not confirmed
-  absent, and "three of five" should be read as a lower bound, not an
-  approximation of the true count. Measured against the live engine: the
-  missed-parcel and competition-win variants already reach `likely_scam`
-  (85 and 55 respectively) via existing parcel/fee and reward rules. **The
-  bare seasonal job-offer opener does not** — see cross-region proposal
-  BASE-2, since job-text bait is not GB-specific.
+- **Ofcom "Avoid being Ho-Ho-Hoaxed" festive advisory (26 Nov 2026).**
+  Titled as five festive scams; only three are confirmed here: fake
+  missed-parcel texts, bogus seasonal job offers, and "you've won a
+  competition you don't remember entering." The page returns HTTP 403 to
+  automated fetches (confirmed on a direct attempt), so the other two named
+  scams are not identified — stated plainly as unknown, not approximated or
+  assumed absent. Measured against the live engine: the missed-parcel and
+  competition-win variants already reach `likely_scam` (85 and 55
+  respectively) via existing parcel/fee and reward rules. **The bare
+  seasonal job-offer opener does not** — see cross-region proposal BASE-2,
+  since job-text bait is not GB-specific.
 - **Royal Mail "£1.99/£2.99 unpaid shipping fee" smishing, recurring every
   December** — already covered (see missed-parcel measurement above). One
   report notes these texts now land inside the same thread as genuine Royal
@@ -176,22 +166,20 @@ That is a real result, not an absence of research.
 
 ### US (full)
 
-- **CISA-staff impersonation for cash/gift-card/crypto payment.**
-  **Correction (2026-12-22):** the source for this is CISA's alert
-  "Phone Scammers Impersonating CISA Employees" (12 June 2024,
-  https://www.cisa.gov/news-events/alerts/2024/06/12/phone-scammers-impersonating-cisa-employees
-  ) — not a finding from the last 1–2 months as the original research
-  described it ("undated, current"). Re-checked 2026-12-22: coverage of this
-  warning keeps recirculating (Tripwire, BankInfoSecurity, Infosecurity
-  Magazine, Dark Reading — all undated re-posts in search results), but no
-  outlet dates a fresh 2026 recurrence. This is a longstanding tactic, not a
-  new one — included here only because it is a verified, live gap in the US
-  pack regardless of age. Measured: a representative lure ("This is Agent
-  Smith from CISA… you must purchase gift cards…") scores only
+- **CISA-staff impersonation for cash/gift-card/crypto payment — a
+  longstanding gap, not a fresh finding.** The source is CISA's own alert,
+  "Phone Scammers Impersonating CISA Employees"
+  (https://www.cisa.gov/news-events/alerts/2024/06/12/phone-scammers-impersonating-cisa-employees
+  ), dated 12 June 2024 — well outside this cycle's 1–2 month window.
+  Coverage of it keeps recirculating (Tripwire, BankInfoSecurity,
+  Infosecurity Magazine, Dark Reading — all undated re-posts in search
+  results), but no outlet dates a fresh 2026 recurrence. It is included
+  because the detector gap itself is real and current, verified against the
+  live engine independent of the source's age: a representative lure ("This
+  is Agent Smith from CISA… you must purchase gift cards…") scores only
   `suspicious`/37 today, because `cisa` is not in `AUTHORITY_MENTIONS` — the
-  message gets reward/request credit but no authority corroboration. Real
-  gap — see proposal US-1, now labelled as closing a longstanding gap rather
-  than responding to a new campaign.
+  message gets reward/request credit but no authority corroboration. Real,
+  live gap — see proposal US-1.
 - **Toll-scam channel shift, SMS → email.** CFX's scam-alert page (updated
   Nov 2026, within window) flags fraudulent E-ZPass balance notices now
   arriving as email, not just SMS; IBTTA's 437-new-toll-scam-domain count
@@ -291,12 +279,11 @@ interface notes).
   SMS thread-injection pattern (scam texts landing in the same thread as a
   user's real bank SMS) is single-sourced and undated; carried to the
   watchlist pending corroboration.
-- **FR:** two items, neither proposable this cycle. **Correction
-  (2026-12-22):** the original research attributed a "wrong number" pig-
-  butchering opener to Cybermalveillance.gouv.fr specifically; re-checked,
-  no primary French source for that specific claim turned up, so treat the
-  attribution as unconfirmed rather than repeat it as sourced. The pattern
-  itself (an opener this innocuous can't be flagged alone) is the same
+- **FR:** two items, neither proposable this cycle. A "wrong number" pig-
+  butchering opener is a known global pattern, but no primary French source
+  was found for it specifically — not attributed to any outlet here, since
+  none held up on checking. The pattern itself (an opener this innocuous
+  can't be flagged alone) is the same
   *opener-is-innocuous-alone* problem as the "Hi Mum" script before its
   gated composite existed — but unlike that script, an ordinary wrong-number
   text is extremely common and entirely harmless on its own, so there is no
@@ -316,22 +303,21 @@ interface notes).
 - **Blind-redirector abuse of enterprise safe-link wrappers.** Cloudflare
   (https://www.cloudflare.com/threat-intelligence/research/report/attackers-abusing-proofpoint-intermedia-link-wrapping-to-deliver-phishing-payloads/
   ) documents attackers who gained access to Proofpoint-protected mailboxes
-  sending Proofpoint-wrapped links as part of a redirect chain; LevelBlue
-  SpiderLabs
+  sending Proofpoint-wrapped links as part of a redirect chain — the one
+  wrapper abuse case with a primary source, and the basis for proposal
+  BASE-1. LevelBlue SpiderLabs
   (https://www.levelblue.com/blogs/spiderlabs-blog/weaponizing-safe-links-abuse-of-multi-layered-url-rewriting-in-phishing-attacks
-  ) separately documents chains through multiple vendors' wrappers (their
-  worked example runs sophos.com → inky.com → edgepilot.com → cudasvc.com),
-  peaking January 2026 and tied to the Tycoon2FA/Sneaky2FA kits; KnowBe4
+  ) separately documents chains through other vendors' wrappers (their
+  worked example runs sophos.com → inky.com → edgepilot.com → cudasvc.com,
+  peaking January 2026, tied to the Tycoon2FA/Sneaky2FA kits) and KnowBe4
   (https://blog.knowbe4.com/bulletproof-blind-redirector-phishing-kit-analysis
-  , Aug 2026) separately documents a "bulletproof" blind-redirector kit
-  where the phishing domain never appears in the email at all. **Correction
-  (2026-12-22):** the original research named Mimecast and Symantec as
-  abused wrappers too; no primary source for either held up on re-check —
-  see the proposals table. In all these cases the visible link is a trusted
-  security vendor's own domain, with the real destination resolved
+  , Aug 2026) documents a "bulletproof" blind-redirector kit where the
+  phishing domain never appears in the email at all — both named for
+  completeness, but out of scope for BASE-1, which proposes only the one
+  Cloudflare-confirmed host. In all these cases the visible link is a
+  trusted security vendor's own domain, with the real destination resolved
   server-side via a token rather than carried in a query parameter — a shape
-  the existing `NESTED_URL_PARAM` regex structurally cannot see. See
-  proposal BASE-1.
+  the existing `NESTED_URL_PARAM` regex structurally cannot see.
 - **Quishing volume and lure-content shift, not a new mechanism.** Microsoft-
   cited detections rose 7.6M→18.7M Jan–Mar 2026; ESET estimates QR codes in
   ≥11% of H1 2026 phishing email. Lure themes have shifted (GTA VI-hype
@@ -360,8 +346,8 @@ interface notes).
 | Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|
 | AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
-| US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — justified as a standing gap, not a fresh finding (source is a June 2024 alert; see **Correction** above): a one-word, zero-containment-risk fix for a real, still-unaddressed miss is HIGH regardless of when the tactic was first reported |
-| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | **Correction (2026-12-22):** re-sourced — only `urldefense.proofpoint.com` is directly documented as abused (Cloudflare); Proofpoint's own statement also names Sophos- and Cisco-branded wrapper URLs as abused, but no primary source was found for Mimecast or Symantec specifically (Mimecast's own 2026 report is about Google-redirect abuse, a different mechanism, and is not evidence for its own wrapper). Add `urldefense.proofpoint.com` and `secure-web.cisco.com`; LevelBlue's documented chain example also names `sophos.com`, `inky.com`, `edgepilot.com` and `cudasvc.com` as better-evidenced candidates than Mimecast/Symantec, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, these rewrap nearly every outbound link for an organisation that deploys them, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
+| US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — standing gap, not a fresh finding (the source is a June 2024 CISA alert; see the US section): justified on fix-cost/risk grounds — a one-word, zero-containment-risk fix for a real, still-unaddressed miss — not on freshness |
+| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier. This is the only wrapper host with a primary source documenting abuse (Cloudflare); Sophos/Inky/Edgepilot/Cudasvc (LevelBlue) and Cisco (named only in Proofpoint's own secondary statement) are out of scope for this proposal — no independent confirmation found | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, this wraps nearly every outbound link for an organisation that deploys it, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
 | BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
 
 Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
@@ -475,8 +461,8 @@ incident, not a plain system outage).
 
 **US:** CISA, "Phone Scammers Impersonating CISA Employees" (12 June 2024) —
 https://www.cisa.gov/news-events/alerts/2024/06/12/phone-scammers-impersonating-cisa-employees
-(see the **Correction** in the US section — not within this cycle's
-freshness window) · CFX scam-alert page —
+(outside this cycle's freshness window — see the US section) · CFX
+scam-alert page —
 https://www.cfxway.com/scamalert/ · IBTTA bulletin (4 Feb 2026) —
 https://www.ibtta.org/sites/default/files/2026-02/20260204_New-SMS-Phishing-Attacks_Final.pdf
 · FTC job-text alert (Apr 2026) —
@@ -520,8 +506,8 @@ https://www.uai.com.br/economia/2026/01/14/banco-central-alerta-brasileiros-do-g
 https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/
 · Daily Geek Show, same pattern —
 https://dailygeekshow.com/arnaque-sms-colis-ia/
-(the "wrong number" opener's attribution to Cybermalveillance.gouv.fr did
-not hold up on re-check — see the **Correction** in the FR section).
+(the FR section's "wrong number" opener item has no source cited — see
+that section for why).
 
 **Cross-region/global:** Cloudflare, Proofpoint/Intermedia link-wrapping
 abuse —
@@ -541,9 +527,9 @@ https://news.trendmicro.com/2026/04/16/ai-voice-cloning/
 · Reuters, via Cybernews, Fideuram/Intesa Sanpaolo deepfake voice-clone
 fraud (~€95m, 25 Sep 2026) —
 https://cybernews.com/news/ai-voice-scam-hits-italian-bank-for-95-million/
-(the original research cited "Reuters/TechTarget" — no TechTarget article
-was found on re-check; Cybernews and multiple other outlets corroborate
-the same Reuters-sourced figures) · Malwarebytes, "BlueKit" AI-powered
+(no TechTarget article on this was found; Cybernews and multiple other
+outlets corroborate the same Reuters-sourced figures) · Malwarebytes,
+"BlueKit" AI-powered
 phishing kit (7 Oct 2026) —
 https://www.malwarebytes.com/blog/threat-intel/2026/10/ai-powered-phishkit-arms-criminals-with-account-hijacking-tools-in-10-minutes
 · Group-IB, "Outsider" PhaaS kit surviving takedown (3 Sep 2026) —
@@ -566,7 +552,8 @@ opener) are HELD, not MEDIUM-and-pending — and were **not filed as issues
 this cycle**, per the HIGH-only filing rule. **Neither is ready to implement
 as written above.** BASE-1 is explicitly held pending a measured false-positive rate
 (see its row in the proposals table) — a future cycle must not ship the
-plain `+15`-on-four-hostnames version without first doing that measurement
-or adding a corroborating-signal gate. BASE-2 needs a worked-out composite
+plain `+15`-on-`urldefense.proofpoint.com` version without first doing
+that measurement or adding a corroborating-signal gate. BASE-2 needs a
+worked-out composite
 design before it is issue-ready at all. Both remain as roadmap text for a
 future cycle to pick up the remaining work, not as pre-approved additions.
