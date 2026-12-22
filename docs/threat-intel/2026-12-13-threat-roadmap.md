@@ -72,7 +72,7 @@ further work named:**
    `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
    from home this Christmas! No experience needed… reply YES" scores `safe`/0
    today. Needs careful gating (FP risk from genuine seasonal retail
-   recruiting), so this is a design task, not a one-line keyword add. MEDIUM.
+   recruiting), so this is a design task, not a one-line keyword add. HELD.
 
 No HIGH-priority GB, IE, NZ or CA proposal survived verification this cycle
 — see each region's section for what was checked and found already covered.
@@ -141,17 +141,19 @@ That is a real result, not an absence of research.
   (early Dec 2026); GBNews.
 - **Ofcom "Avoid being Ho-Ho-Hoaxed" festive advisory (26 Nov 2026).** Names
   fake missed-parcel texts, bogus seasonal job offers, and "you've won a
-  competition you don't remember entering" among its five festive scams —
-  the original research reconstructed only these three from search snippets,
-  without fetching the page; the real URL is now in the source list below
-  (confirmed 2026-12-22), so the other two named scams are unverified rather
-  than absent. Measured against the live engine: the missed-parcel and
-  competition-win variants already reach `likely_scam` (85 and 55
-  respectively) via existing parcel/fee and reward rules. **The bare
-  seasonal job-offer opener does not** — see cross-region proposal BASE-2,
-  since job-text bait is not GB-specific. Source: ofcom.org.uk, 26 Nov 2026
-  (not fetched by the original sweep, so treat the "three of five" framing
-  as approximate).
+  competition you don't remember entering" among its five festive scams.
+  **Fetch status, stated plainly:** the original sweep did not fetch the
+  page at all and reconstructed these three from search-result snippets.
+  During the 2026-12-22 review, a search located the real URL (now in the
+  source list below) and confirmed it resolves to the real Ofcom advisory,
+  but the page itself was still not fetched in full either time — so the
+  other two of the five named scams remain unidentified, not confirmed
+  absent, and "three of five" should be read as a lower bound, not an
+  approximation of the true count. Measured against the live engine: the
+  missed-parcel and competition-win variants already reach `likely_scam`
+  (85 and 55 respectively) via existing parcel/fee and reward rules. **The
+  bare seasonal job-offer opener does not** — see cross-region proposal
+  BASE-2, since job-text bait is not GB-specific.
 - **Royal Mail "£1.99/£2.99 unpaid shipping fee" smishing, recurring every
   December** — already covered (see missed-parcel measurement above). One
   report notes these texts now land inside the same thread as genuine Royal
@@ -277,7 +279,8 @@ interface notes).
   Portuguese research. Carried to the watchlist as a pack-seeding candidate.
 - **DE:** a genuinely new *vector*, not just a new campaign — fake bank
   letters (apoBank branding) sent by registered post with an embedded QR
-  code, surfaced late November 2026. QR-phishing delivered on paper rather
+  code, per netzwelt.de's 11 Nov 2026 report (32 days before this sweep —
+  inside the 1–2 month window). QR-phishing delivered on paper rather
   than by SMS/email is a real escalation, but it is image-based and outside
   what a text/URL checker can see — the same architectural limit as every
   other quishing-evasion item already on the standing watchlist. Not
