@@ -37,7 +37,12 @@ Four items came out of that check, across three different categories:
    Norman. Measured: a clean-TLD lookalike for any of the three scores
    `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed
    in the 2026-12-06 roadmap's issue #570 — are already shipped; this closes
-   the rest of the Avast-reported list.)
+   the rest of the Avast-reported list.) **Two implementation subtleties
+   found while verifying this, both detailed in the proposals table:**
+   NET-A-PORTER needs *both* a hyphenated and unhyphenated substring entry
+   to catch real and lookalike hostnames alike, and Harvey Norman's real
+   `.com.my` site would false-positive because no Malaysia pack exists to
+   exempt it.
 
 **A standing gap, not a new campaign, that this cycle's verification pass
 happened to catch — filed as an issue on its own merits:**
@@ -188,11 +193,14 @@ That is a real result, not an absence of research.
   https://darkreading.com/cyberattacks-data-breaches/widespread-vishing-impersonates-cisa-staff
   ). It is included
   because the detector gap itself is real and current, verified against the
-  live engine independent of the source's age: a representative lure ("This
-  is Agent Smith from CISA… you must purchase gift cards…") scores only
-  `suspicious`/37 today, because `cisa` is not in `AUTHORITY_MENTIONS` — the
-  message gets reward/request credit but no authority corroboration. Real,
-  live gap — see proposal US-1.
+  live engine independent of the source's age, across three independently-
+  worded lures so the result isn't an artifact of one hand-written sample:
+  "This is Agent Smith from CISA… you must purchase gift cards…" scores
+  `suspicious`/37; a text-only gift-card demand with no name/agent framing
+  also scores `suspicious`/37; a crypto-payment variant scores `safe`/15
+  (worse, since it also misses the reward-word credit the other two get).
+  All three miss for the same reason: `cisa` is not in `AUTHORITY_MENTIONS`,
+  so none gets authority corroboration. Real, live gap — see proposal US-1.
 - **Toll-scam channel shift, SMS → email.** CFX's scam-alert page (updated
   Nov 2026, within window) flags fraudulent E-ZPass balance notices now
   arriving as email, not just SMS; IBTTA's 437-new-toll-scam-domain count
@@ -367,7 +375,7 @@ interface notes).
 
 | Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|
-| AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
+| AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `harveynorman`, AND BOTH `netaporter` and `net-a-porter` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries. Both NET-A-PORTER forms are needed: `hostname.includes()` is a literal substring check with no hyphen-stripping, so `netaporter` alone never matches the real `net-a-porter.com` or a hyphenated lookalike, and `net-a-porter` alone never matches an unhyphenated one (`netaporter-sale.com`) — verified against the live engine both ways, neither form is a substring of the other so this doesn't double-score | `packages/detect/src/regions/au.ts` | AU | MEDIUM, not LOW as first measured — no dictionary-word collision for any of the four entries, and no containment clash with existing entries, **but** Harvey Norman's real `harveynorman.com.my` site would score a false `+45` impersonation hit: the brand-owns-the-label exemption checks a global union of every region pack's `brandSuffixes`, and there is no Malaysia pack to contribute `com.my` to it. (Harvey Norman's `.ie`, `.co.nz` and `.com.sg` sites, and both of Lorna Jane's real domains, are fine — checked individually against the live engine: `.ie` and single-label suffixes are exempt by construction, and NZ's/Singapore's own packs already contribute `co.nz`/`com.sg` to the union.) Needs either an accepted `.com.my` false positive or a narrower fix before this ships | HIGH |
 | US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — standing gap, not a fresh finding (the source is a June 2024 CISA alert; see the US section): justified on fix-cost/risk grounds — a one-word, zero-containment-risk fix for a real, still-unaddressed miss — not on freshness |
 | BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier. This is the only wrapper host with a primary source documenting abuse (Cloudflare); Sophos/Inky/Edgepilot/Cudasvc (LevelBlue) and Cisco (named only in Proofpoint's own secondary statement) are out of scope for this proposal — no independent confirmation found | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, this wraps nearly every outbound link for an organisation that deploys it, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
 | BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$NNN a day" or "£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Measured as `safe`/0 for both the £-GB and $-US/AU phrasings of the same opener — the gap is in the shape of the lure, not tied to one region's currency or season name, which is why this is proposed as base rather than per-region. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
