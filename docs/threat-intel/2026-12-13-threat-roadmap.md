@@ -65,8 +65,11 @@ them as described below:**
 4. **BASE-2 — unsolicited seasonal job-offer SMS opener** (target:
    `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
    from home this Christmas! No experience needed… reply YES" scores `safe`/0
-   today. Needs careful gating (FP risk from genuine seasonal retail
-   recruiting), so this is a design task, not a one-line keyword add. Held.
+   today, and so does the same opener with "$300" in place of "£300" for a
+   US or AU region — the gap is in the lure's shape, not one currency or
+   market, which is why it's proposed at base level. Needs careful gating
+   (FP risk from genuine seasonal retail recruiting), so this is a design
+   task, not a one-line keyword add. Held.
 
 No HIGH-priority GB, IE, NZ or CA proposal survived verification this cycle
 — see each region's section for what was checked and found already covered.
@@ -352,7 +355,7 @@ interface notes).
 | AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
 | US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — standing gap, not a fresh finding (the source is a June 2024 CISA alert; see the US section): justified on fix-cost/risk grounds — a one-word, zero-containment-risk fix for a real, still-unaddressed miss — not on freshness |
 | BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier. This is the only wrapper host with a primary source documenting abuse (Cloudflare); Sophos/Inky/Edgepilot/Cudasvc (LevelBlue) and Cisco (named only in Proofpoint's own secondary statement) are out of scope for this proposal — no independent confirmation found | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, this wraps nearly every outbound link for an organisation that deploys it, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
-| BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
+| BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$NNN a day" or "£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Measured as `safe`/0 for both the £-GB and $-US/AU phrasings of the same opener — the gap is in the shape of the lure, not tied to one region's currency or season name, which is why this is proposed as base rather than per-region. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
 
 Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
 competition-win lures, EE reward-points smishing, US toll-via-email, the

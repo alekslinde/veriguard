@@ -361,6 +361,17 @@ A criterion of "→ `suspicious` or `likely_scam`" on a phrase that already scor
 and the eventual PR unreviewable. Name the target verdict, the score, or the
 specific signal that must fire.
 
+**A standing gap — a tactic sourced from an old advisory, still unaddressed —
+can rate HIGH on this verification alone, same as a freshly-reported one.**
+This archive's sources are cited for evidence that a tactic is real and that a
+rule would catch it, not as a freshness clock on the fix itself. A 2024 CISA
+alert describing a cash/gift-card/crypto impersonation script the detector
+still misses today is exactly as worth fixing as a tactic reported last week —
+what sets priority is the fix's cost and risk against the size of the miss,
+not when the source was published. Flag it plainly as a standing gap rather
+than this week's news (so the sweep's "new this week" framing stays honest),
+but file it at the priority the fix earns.
+
 ### Why this is a gate and not a review note
 
 This check already exists in this archive as a *correction*. The 2026-07-26
