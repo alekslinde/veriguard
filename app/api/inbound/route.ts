@@ -10,6 +10,7 @@ import { analysePressureTactics } from "@/lib/pressureTactics";
 import { formatVerdictEmail } from "@/lib/verdictSummary";
 import { checkAndRecordRateLimit, incrementCheckCount, recordCheckEvent, recordTargetRegion } from "@/lib/reportStore";
 import { inferTargetRegion } from "@/lib/targetRegion";
+import { readJsonObject } from "@/lib/jsonBody";
 import { SITE_URL } from "@/lib/siteUrl";
 import { describePartialCheck, trimToLastLine } from "@/lib/partialCheck";
 
@@ -29,7 +30,8 @@ import { describePartialCheck, trimToLastLine } from "@/lib/partialCheck";
 // bounces mail back to a possibly-spoofed sender.
 //
 // Like /api/check, analysis here makes NO outbound request to any URL in the
-// email — the only network calls are the trusted abuse.ch blocklist fetch.
+// email — the only network calls are the trusted abuse.ch blocklist fetch and
+// HEAD requests to allowlisted URL shorteners.
 
 const MAX_RAW_BYTES = 1_000_000; // 1 MB — defence in depth; Worker also caps.
 
@@ -48,19 +50,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let body: {
+  const body = (await readJsonObject(req)) as {
     raw?: string;
     from?: string;
     delivered?: boolean;
     truncated?: boolean;
     totalBytes?: number;
     receivedBytes?: number;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: true, skip: "bad-json" });
-  }
+  } | null;
+  if (!body) return NextResponse.json({ ok: true, skip: "bad-json" });
 
   // A forward over the Worker's size cap arrives as its first part, flagged
   // `truncated`, with the full size alongside. It is trimmed back to its last
@@ -188,6 +186,7 @@ export async function POST(req: NextRequest) {
       senderAddress: headers.fromAddress,
       replyToAddress: headers.replyTo,
       partial,
+      blocklistChecked: blocklist.size > 0,
     });
 
     // NOT counted here: the Worker confirms delivery with a `delivered` POST

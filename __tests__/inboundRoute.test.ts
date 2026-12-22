@@ -182,6 +182,13 @@ describe("POST /api/inbound — check counter", () => {
     expect(incrementCheckCount).not.toHaveBeenCalled();
   });
 
+  it("tells the forwarder when the blocklist was not consulted", async () => {
+    // The stub returns the empty set the loader gives when the feed is down.
+    const raw = "From: Sam <sam@friend.example>\nSubject: Lunch\n\nLunch at noon tomorrow?";
+    const res = await POST(inbound({ raw, from: "blocklist-probe@gmail.com" }));
+    expect((await res.json()).reply.text).toMatch(/One check did not run/);
+  });
+
   it("records the analysis attempt even when analysis then throws", async () => {
     // Recording after a successful analysis would drop every crash from the
     // `analysed` volume, making the path look healthiest when it fails most.

@@ -5,6 +5,25 @@
 
 import { useLang } from "@/lib/lang";
 import type { RegionCoverage } from "@veriguard/detect/regions";
+import type { Verdict } from "@veriguard/detect/verdictRank";
+
+/**
+ * Shown when the known-malicious-host list could not be consulted.
+ *
+ * Only on a verdict that found nothing. Where something was found the list
+ * would not have changed the advice; on a quiet result it is the difference
+ * between "we checked and found nothing" and "one of the checks did not run".
+ */
+export function BlocklistNotice({ verdict }: { verdict: Verdict }) {
+  const { t } = useLang();
+  if (verdict !== "safe" && verdict !== "unknown") return null;
+  return (
+    <div className="rounded-lg border border-[var(--caution)]/40 bg-[var(--caution)]/[0.07] p-4 space-y-1.5">
+      <p className="text-sm font-bold text-[var(--caution)]">{t("verdict.blocklist.title")}</p>
+      <p className="text-sm text-[var(--text-dim)]">{t("verdict.blocklist.body")}</p>
+    </div>
+  );
+}
 
 /**
  * What this check could and couldn't see, when the region pack that ran has

@@ -6,6 +6,7 @@ import { analyzeContent } from "@veriguard/detect/scamDetector";
 import { CHECK_RATE_LIMIT, checkAndRecordRateLimit, incrementCheckCount, recordTargetRegion } from "@/lib/reportStore";
 import { inferTargetRegion } from "@/lib/targetRegion";
 import { clientIpFromHeaders } from "@/lib/geo";
+import { readJsonObject } from "@/lib/jsonBody";
 import { getUrlhausBlocklist } from "@/lib/urlhausBlocklist";
 import { resolveRegion } from "@/lib/regionResolver";
 import { corsHeaders, corsPreflightHeaders } from "@/lib/cors";
@@ -61,8 +62,9 @@ export async function POST(req: NextRequest) {
       return rateLimitedResponse("Too many checks — give it a minute and try again.", cors);
     }
 
-    const { content, region, surface, shareRegion }: {
-      content: string;
+    const body = (await readJsonObject(req)) ?? {};
+    const { content, region, surface, shareRegion } = body as {
+      content?: unknown;
       region?: string;
       surface?: string;
       /**
@@ -73,9 +75,9 @@ export async function POST(req: NextRequest) {
        * A client sending `false` is excluded from the aggregate entirely.
        */
       shareRegion?: boolean;
-    } = await req.json();
+    };
 
-    if (!content?.trim()) {
+    if (typeof content !== "string" || !content.trim()) {
       return NextResponse.json({ error: "Missing content" }, { status: 400, headers: cors });
     }
 
@@ -143,7 +145,13 @@ export async function POST(req: NextRequest) {
       const target = inferTargetRegion(content);
       recordTargetRegion(checkSurface, target.region, target.confidence).catch(() => {});
     }
-    return NextResponse.json({ results, region: resolvedRegion }, { headers: cors });
+
+    // An empty list means it could not be fetched, so the client can say that
+    // this one check did not run instead of presenting a clean result as whole.
+    return NextResponse.json(
+      { results, region: resolvedRegion, blocklistChecked: blocklist.size > 0 },
+      { headers: cors },
+    );
   } catch {
     return NextResponse.json(
       { error: "Something went sideways on our end" },

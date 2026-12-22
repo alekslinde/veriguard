@@ -29,6 +29,20 @@ function check(body: unknown, headers: Record<string, string> = {}): NextRequest
 
 const SCAM = "ATO: your tax refund is waiting, verify now at http://ato-refund.xyz";
 
+describe("POST /api/check — the body", () => {
+  it.each([["null", null], ["an array", []], ["non-string content", { content: 42 }], ["no content", {}]])(
+    "answers %s with a 400, not a server error",
+    async (_label, body) => {
+      expect((await POST(check(body))).status).toBe(400);
+    },
+  );
+
+  it("says when the blocklist was not consulted", async () => {
+    // The stub returns the empty set the loader gives when the feed is down.
+    expect((await (await POST(check({ content: SCAM }))).json()).blocklistChecked).toBe(false);
+  });
+});
+
 describe("POST /api/check region resolution", () => {
   it("reports the region it actually used", async () => {
     const res = await POST(check({ content: SCAM }));
