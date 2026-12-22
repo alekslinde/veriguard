@@ -4,7 +4,7 @@ A no-nonsense scam detector. Paste a suspicious link, text message, phishing ema
 
 Detection is region-aware: local government domains, banks, phone number formats, and the scams actually in circulation, with full coverage for Australia, the UK, US, New Zealand and Ireland.
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-23.*
 
 ---
 

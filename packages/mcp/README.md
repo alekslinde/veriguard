@@ -15,7 +15,7 @@ allow/denylists, regex and weighted scoring. Your assistant decides what to
 ship this as a tool rather than a prompt: a model that is wrong about a link
 cannot make the verdict wrong, only the summary of it.
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-23.*
 
 ## Install
 
@@ -86,7 +86,7 @@ modules from the detector entirely.
 
 ## Reading a result
 
-Two things worth knowing before you act on one, both about not overreading:
+Three things worth knowing before you act on one, all about not overreading:
 
 **`Safe` means "no rules matched", not "verified legitimate".** The output says
 so on every safe verdict.
@@ -94,6 +94,9 @@ so on every safe verdict.
 **Coverage qualifies a low score.** Where a region's rules are partial or
 absent, a low score can mean "nothing matched" rather than "nothing is wrong",
 and the result says which case you are in.
+
+**A missing blocklist is stated.** If the list could not be loaded, a result that
+found nothing says that one check did not run.
 
 ## Options
 

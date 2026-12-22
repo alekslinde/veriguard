@@ -10,7 +10,7 @@ Edge, Firefox and Safari from one source.
 | Firefox | `npm run ext:firefox` | `dist/firefox`; differs only in the report link's `source` label, the background form and the `browser_specific_settings` block (gecko id, data declaration, version floors). Desktop 140+, Android 142+ — on Android the toolbar popup is the only entry point, as that runtime has no `menus` API |
 | Safari | `npm run ext:safari` | Wraps `dist/chrome` in an Xcode project. Builds; needs a signing identity to run |
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-23.*
 
 ## What it does, and what it deliberately does not
 
