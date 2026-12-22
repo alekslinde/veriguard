@@ -270,12 +270,13 @@ interface notes).
 
 - **AE:** nothing dated within the last 1–2 months found. Nothing new this
   cycle.
-- **BR:** "Pix agendado" (scheduled-transfer-that-never-completes) fraud —
-  background, not a fresh finding: the main source (uai.com.br, 14 Jan
-  2026) is well outside the 1–2 month window — and the recurring "Pix de
-  R$0,01" wrong-transfer refund-request scam are real and reported as
-  having made "thousands of victims" in 2026, but both are refinements of
-  already-known Pix bait rather than a new shape — and `br.ts` is a
+- **BR:** two real but background items, neither a new shape of fraud.
+  "Pix agendado" (scheduled-transfer-that-never-completes) fraud is sourced
+  to uai.com.br (14 Jan 2026 — well outside the window), reported as having
+  made "thousands of victims" in 2026. The recurring "Pix de R$0,01"
+  wrong-transfer refund-request scam is also circulating again (TecMundo —
+  https://www.tecmundo.com.br/seguranca/415695-golpe-do-pix-de-r-001-so-transferencia-nao-invade-conta-bancaria.htm
+  , undated). Both are refinements of already-known Pix bait, and `br.ts` is a
   `minimal` pack with no keyword authoring to extend without native-
   Portuguese research. Carried to the watchlist as a pack-seeding candidate.
 - **DE:** a genuinely new *vector*, not just a new campaign — fake bank
@@ -528,6 +529,8 @@ https://www.cp24.com/news/canada/2026/04/04/a-new-alarming-scam-trend-is-running
 2026) — https://www.netzwelt.de/news/261648-verbraucherzentrale-warnt-gefaelschte-bank-briefe-kommen-per-einschreiben-steckt-quishing-masche.html
 · uai.com.br, "Pix agendado" fraud (14 Jan 2026) —
 https://www.uai.com.br/economia/2026/01/14/banco-central-alerta-brasileiros-do-golpe-do-pix-agendado-que-ja-fez-milhares-de-vitimas-em-2026/
+· TecMundo, "Pix de R$0,01" scam (undated) —
+https://www.tecmundo.com.br/seguranca/415695-golpe-do-pix-de-r-001-so-transferencia-nao-invade-conta-bancaria.htm
 · Futura Sciences, AI-generated parcel-photo smishing (Mar 2026) —
 https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/
 · Daily Geek Show, same pattern —
