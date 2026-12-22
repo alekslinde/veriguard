@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.0](https://github.com/alekslinde/veriguard/compare/mcp-v0.2.0...mcp-v0.3.0) (2026-12-22)
+
+
 ## [0.2.0](https://github.com/alekslinde/veriguard/compare/mcp-v0.1.2...mcp-v0.2.0) (2026-10-18)
 
 
