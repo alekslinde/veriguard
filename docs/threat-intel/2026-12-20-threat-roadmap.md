@@ -11,22 +11,26 @@ correcting in place.
 
 Each proposal's headline test message carries a before-score and an
 after-score, both measured against the live detector, never calculated
-by hand — with three named exceptions: the DE proposal's second phrase
+by hand. Two DE figures are named exceptions to that: the second phrase
 (`"paket nicht zustellbar"`) was never run against a message of its own,
 and neither was the hypothetical of both DE phrases matching the same
 message (the "two hits, +20" figure in the DE acceptance criterion below
-is arithmetic on the per-hit weight, not a run of the function); and AU-2
-(the Yepbit lookalike domains) is evidence only and has no proposed rule
-to measure. SG's illustrative bare-brand example ("Shopee: your parcel is
-held…") was measured both before and after — it's included specifically
-to show that adding the brand alone makes no difference (`unknown 0`
-both times), not because the proposal is expected to move it. Where a
-figure below is followed by its arithmetic in parentheses — SG's "(exact:
-30 + 20)", FR's "(three phrase hits × 10 each, under the 35 per-message
-cap)", AU's `checkEmail` 0.7-discount breakdown — that arithmetic explains
-a number that was itself measured, never a substitute for measuring it;
-every other figure below was reached by running the function, not by
-calculation alone. The before-score is the candidate message run as-is. The after-score — for
+is arithmetic on the per-hit weight, not a run of the function). AU-2
+(the Yepbit lookalike domains) is a different case, not a third exception
+to the same rule — it has no proposed rule at all, so there is no figure
+to measure or calculate. SG's illustrative bare-brand example ("Shopee:
+your parcel is held…") was measured both before and after — it's included
+specifically to show that adding the brand alone makes no difference
+(`unknown 0` both times), not because the proposal is expected to move
+it. Where a figure below is followed by its arithmetic in parentheses —
+SG's "(exact: 30 + 20)", FR's "(three phrase hits × 10 each, under the 35
+per-message cap)", AU's `checkEmail` 0.7-discount breakdown — that
+arithmetic explains a number that was itself measured, never a
+substitute for measuring it; every other figure below was reached by
+running the function, not by calculation alone — though, as the next
+paragraph describes, SG/FR/DE's and AU's after-scores are reproducible
+only by applying the stated pack change first, not by running the
+function against `main` as it stands today. The before-score is the candidate message run as-is. The after-score — for
 SG/FR/DE, where the proposal is a pack-data addition (`brandMentions`,
 `urgency.parcel`), not yet in `main` — was obtained by applying that exact
 addition to a local copy of the pack file, running the same message through
@@ -99,21 +103,11 @@ the 2026-12-06 Status block's US-D1 deviation note for the exact scope),
 invoice/payroll BEC widening (the 2026-12-06 roadmap's second executive-summary item, filed as #566) shipped via
 #579 on 2026-12-13.
 
-**Correction (2026-12-22):** this roadmap originally carried the #566
-invoice/payroll BEC-widening proposal forward as still-open, filed it again
-as a new issue, and used it as the basis for an "AU-W1" finding below with
-measured before/after scores. That was wrong on two counts: #566 was already
-closed by #579 seven days before this sweep ran (2026-12-13 to 2026-12-20),
-and the "before" scores were
-measured with `checkCustom` rather than `checkSms`/`checkEmail`, which is
-where #579's fix actually lives — measured correctly, the gap this proposal
-described no longer exists. The GitHub issue filed for it (#592) has been
-closed as a duplicate of the already-shipped #566. The exec-summary item
-and the proposals-table row and acceptance criterion it produced have
-been removed outright; the finding itself, at §"AU-W1" below, is kept,
-but rewritten as a short withdrawal note explaining what was wrong and
-why, in place of the original claim, rather than left standing
-incorrectly.
+**Correction (2026-12-22):** the #566 invoice/payroll BEC-widening proposal
+was already closed by #579 seven days before this sweep ran (2026-12-13 to
+2026-12-20); treating it as still open was wrong. See AU-W1 below for the
+correct measurement and the full account. The GitHub issue filed for it
+(#592) has been closed as a duplicate of the already-shipped #566.
 
 ## Executive summary — top picks this cycle, ranked by impact × ease
 
@@ -194,8 +188,9 @@ The entries date from December 2025 to June 2026, so this is a coverage gap
 rather than a new campaign this week. They are also a subset: ASIC lists
 other sites impersonating the same company.
 
-**Correction (2026-12-22):** an earlier draft said five of these domains
-carried no alternate name. ASIC's data gives one for each of them.
+**Correction (2026-12-22):** ASIC's own published data gives every one of
+these domains an alias — not only four of them, as this entry previously
+had it.
 
 The proposal below covers twelve entries. Seven are ASIC's own aliases: CFD
 Reserve AI, Zeongrow, Arbinio, BTC +750 Dilc, AI Arbitrix, Gelogas and
