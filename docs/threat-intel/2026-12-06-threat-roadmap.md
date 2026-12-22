@@ -14,7 +14,8 @@
 All six HIGH-priority proposals from this roadmap have the brands, fields
 or files they named present in the current tree — confirmed directly by the
 2026-12-20 sweep via `Read`/`Grep` (`punycode.ts` exists and is imported;
-`"commsec"`, the three US carrier spellings, `th.ts`'s populated
+`"commsec"`, the `at&t` ampersand spelling (Verizon and T-Mobile already
+existed — see the US-D1 deviation below), `th.ts`'s populated
 `noLinkSenders`, and `"jbhifi"`/`"harrisfarm"`/`"aldi"`/`"ikea"` are all in
 the pack files; the `invoiceRedirect` gate exists in `scamDetector.ts`).
 
@@ -23,7 +24,8 @@ figure, the exact time-pressure wording, the label-word vs substring
 choice — are taken from each shipping PR's own description (read via
 `git show`), not independently re-run against the live detector by this
 sweep. Only **BASE-D2**'s `invoiceRedirect` gate was separately live-tested
-(see the Methodology note's Correction), and that test confirmed the gate
+(see the Correction in `2026-12-20-threat-roadmap.md`'s Methodology note),
+and that test confirmed the gate
 fires as shipped — "Our banking details have changed… before Friday to
 avoid late fees" scores `suspicious 30` via `checkSms`, matching #579's own
 figures. The test's actual finding was about a *different* mistake: a new

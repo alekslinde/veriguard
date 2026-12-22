@@ -77,7 +77,8 @@ invoice/payroll BEC widening (exec-summary #2, filed as #566) shipped via
 invoice/payroll BEC-widening proposal forward as still-open, filed it again
 as a new issue, and used it as the basis for an "AU-W1" finding below with
 measured before/after scores. That was wrong on two counts: #566 was already
-closed by #579 nine days before this sweep ran, and the "before" scores were
+closed by #579 seven days before this sweep ran (2026-12-13 to 2026-12-20),
+and the "before" scores were
 measured with `checkCustom` rather than `checkSms`/`checkEmail`, which is
 where #579's fix actually lives — measured correctly, the gap this proposal
 described no longer exists. The GitHub issue filed for it (#592) has been
@@ -194,8 +195,8 @@ doubled, 1,388 → 2,691, Apr–Sep 2025 vs. 2026), and used it to re-propose
 widening bank-detail redirect detection to supplier-invoice and payroll BEC
 framing. That proposal — down to the same evidence — was already filed as
 #566 after the 2026-12-06 sweep and shipped via #579 ("fix(detector): score
-invoice redirects without IDs") on 2026-12-13, nine days before this sweep
-ran. The "still unshipped" claim was wrong because the before-scores behind
+invoice redirects without IDs") on 2026-12-13, seven days before this
+sweep ran. The "still unshipped" claim was wrong because the before-scores behind
 it were measured with `checkCustom` rather than `checkSms`/`checkEmail`,
 which is where #579's `invoiceRedirect` gate actually lives: measured
 correctly, "Our banking details have changed. Please remit all outstanding
@@ -347,13 +348,19 @@ named):
 - FR: `checkSms("Bonjour, c'est le livreur, votre colis n'a pas pu être
   déposé. Merci de reprogrammer la livraison.")` → `suspicious 30` (three
   phrase hits × 10, capped at 35), up from `unknown 0`.
-- DE: `checkSms("Ihr Paket konnte nicht zugestellt werden. Bitte bestätigen
-  Sie die Zustellung hier: http://paket-service.top/x")` → `likely_scam 45`
-  (the existing link/TLD signal's `suspicious 35` plus one +10 phrase hit),
-  up from `suspicious 35`. On text alone with no link, the same phrase
-  raises `unknown 0` to `unknown 10` — below the `suspicious` floor (20) on
-  a single hit; this proposal's measurable benefit is in combination with
-  the link signal a real lure carries, not the bare opener alone.
+- DE: the proposal adds two phrases (`"paket konnte nicht zugestellt
+  werden"`, `"paket nicht zustellbar"`), but only the first matches the
+  test message `checkSms("Ihr Paket konnte nicht zugestellt werden. Bitte
+  bestätigen Sie die Zustellung hier: http://paket-service.top/x")` —
+  the second phrase does not appear in it. That one phrase hit → +10,
+  measured (both before and after applying the pack change) at
+  `likely_scam 45` (the existing link/TLD signal's `suspicious 35` plus
+  the one phrase hit), up from `suspicious 35`. On text alone with no
+  link, the same single phrase raises `unknown 0` to `unknown 10` — below
+  the `suspicious` floor (20) on one hit; this proposal's measurable
+  benefit is in combination with the link signal a real lure carries, not
+  the bare opener alone. A message matching both phrases would score
+  higher still (two hits, +20), but that case wasn't separately measured.
 
 ## Pack-interface notes
 
