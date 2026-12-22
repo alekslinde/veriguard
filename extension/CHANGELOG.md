@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.5.0](https://github.com/alekslinde/veriguard/compare/extension-v0.4.0...extension-v0.5.0) (2026-12-22)
+
+
 ## [0.4.0](https://github.com/alekslinde/veriguard/compare/extension-v0.3.2...extension-v0.4.0) (2026-10-06)
 
 
