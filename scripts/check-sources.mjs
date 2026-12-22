@@ -1039,6 +1039,23 @@ export function registryContentChanged(a, b) {
 }
 
 /**
+ * Did the content change between two registries without the date moving?
+ *
+ * Compares the two files and not commit dates, which say when someone committed
+ * rather than when the content changed: a later comment edit, a merge, or an
+ * author whose day starts before UTC's would each give a wrong answer.
+ *
+ * A date that is still yesterday's or today's passes unmoved, because two
+ * changes can land on the same day.
+ */
+export function dateLeftBehind(previous, current, now = new Date()) {
+  if (!registryContentChanged(previous, current)) return false;
+  if (previous.updated === null || current.updated > previous.updated) return false;
+  const yesterday = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+  return current.updated < previous.updated || current.updated < yesterday;
+}
+
+/**
  * Is the `updated:` header behind the file's own last change?
  *
  * The header is printed in every report — "Registry v1, updated 2026-09-09" —
@@ -1052,19 +1069,15 @@ export function registryContentChanged(a, b) {
  * working tree is reported separately, since that is the moment to fix the
  * header rather than after it lands.
  *
- * With `since`, only commits after that ref count, so a branch is judged on its
- * own edits. Merges are skipped: the merge commit CI checks out is dated now,
- * whenever the edit was made.
- *
  * Returns null when git is unavailable (a tarball, a shallow export), which is
  * "cannot tell", not "stale" — the caller treats it as a skip.
  */
-function headerStaleness(reg, since) {
+function headerStaleness(reg) {
   let committed = null;
   let dirty = false;
   try {
     committed =
-      execFileSync("git", ["log", "-1", "--no-merges", "--format=%ad", "--date=short", ...(since ? [`${since}..HEAD`] : []), "--", REGISTRY], {
+      execFileSync("git", ["log", "-1", "--format=%ad", "--date=short", "--", REGISTRY], {
         cwd: HERE,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
@@ -1105,30 +1118,35 @@ async function main() {
 
   if (staleOnly) {
     const sinceAt = args.indexOf("--since");
-    const since = sinceAt >= 0 ? args[sinceAt + 1] : undefined;
     if (sinceAt >= 0) {
-      // A date that is behind only because a comment moved is not a false claim,
-      // so with something to compare against, ask whether the CONTENT changed.
-      let previousText;
+      const since = args[sinceAt + 1];
+      const git = (...cmd) =>
+        execFileSync("git", cmd, { cwd: HERE, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      let previous;
       try {
         if (!since || since.startsWith("-")) throw new Error("--since takes a git ref");
-        previousText = execFileSync("git", ["show", `${since}:docs/threat-intel/sources.yml`], {
-          cwd: HERE,
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "pipe"],
-        });
+        // Where this branch left `since`, so that ref's own later edits are not
+        // counted as the branch's.
+        const base = git("merge-base", since, "HEAD").trim();
+        previous = parseRegistry(git("show", `${base}:docs/threat-intel/sources.yml`));
       } catch (err) {
-        console.error(`Cannot read the registry at ${since}: ${err.message}`);
+        console.error(`Cannot compare the registry with ${since}: ${err.message}`);
         process.exitCode = 2;
         return;
       }
-      if (!registryContentChanged(parseRegistry(previousText), reg)) {
-        console.log(`No content change since ${since} — \`updated: ${reg.updated}\` stands.`);
+      if (dateLeftBehind(previous, reg)) {
+        console.error(
+          `The registry's content changed since ${since}, but \`updated: ${reg.updated}\` did not move. ` +
+          `Set it to the date of the change.`,
+        );
+        process.exitCode = FINDINGS;
         return;
       }
+      console.log(`Registry header is current — updated ${reg.updated}.`);
+      return;
     }
 
-    const st = headerStaleness(reg, since);
+    const st = headerStaleness(reg);
     if (st === null) {
       console.log("Cannot read git history for the registry — skipping the freshness check.");
       return;

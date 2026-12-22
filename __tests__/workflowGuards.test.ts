@@ -178,15 +178,18 @@ describe("check-sources --stale --since", () => {
   const registry = (updated: string, name: string, comment = "") =>
     `${comment}version: 1\nupdated: ${updated}\ntiers:\n  1:\n    - domain: a.test\n      name: ${name}\n      url: https://a.test\nbrands:\nindicators:\n`;
 
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "pipe" });
+  // Without the developer's own git settings, such as commit or tag signing.
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: repo, stdio: "pipe", env: isolated });
   const commit = (text: string, date: string) => {
     writeFileSync(join(repo, "docs/threat-intel/sources.yml"), text);
     git("add", "-A");
-    execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "-qm", "x"], {
+    execFileSync("git", ["commit", "-qm", "x"], {
       cwd: repo,
       stdio: "pipe",
       env: {
-        ...process.env,
+        ...isolated,
         GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.test",
         GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.test",
         GIT_AUTHOR_DATE: `${date}T12:00:00Z`, GIT_COMMITTER_DATE: `${date}T12:00:00Z`,
@@ -224,6 +227,27 @@ describe("check-sources --stale --since", () => {
 
   it("passes a comment-only change", () => {
     expect(onBranch(registry("2026-09-01", "A", "# reflowed\n")).status).toBe(0);
+  });
+
+  it("passes a dated content change followed by a later comment edit", () => {
+    onBranch(registry("2026-09-05", "B"));
+    commit(registry("2026-09-05", "B", "# reflowed\n"), "2026-09-09");
+    expect(check("base").status).toBe(0);
+  });
+
+  it("ignores what the base branch changed after this one left it", () => {
+    onBranch(registry("2026-09-01", "A", "# reflowed\n"));
+    git("checkout", "-q", "-B", "moved", "base");
+    commit(registry("2026-09-07", "C"), "2026-09-07");
+    git("checkout", "-q", "topic");
+    expect(check("moved").status).toBe(0);
+  });
+
+  it("fails an undated content change that is not committed yet", () => {
+    git("checkout", "-q", "-B", "topic", "base");
+    writeFileSync(join(repo, "docs/threat-intel/sources.yml"), registry("2026-09-01", "B"));
+    expect(check("base").status).toBe(FINDINGS);
+    git("checkout", "-q", "--", ".");
   });
 
   it("reports a base it cannot read as a failure, not a pass", () => {

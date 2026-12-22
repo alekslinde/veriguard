@@ -130,7 +130,7 @@ so their regions read as *never recorded*: the honest answer for a quiet-week
 line nobody can now confirm.
 
 **The sweep brief** is the sweep's input. [`sweep-brief.ts`](../../scripts/sweep-brief.ts)
-runs in CI an hour before the sweep. It collects new items since the newest
+runs in CI several hours before the sweep, because scheduled runs start late. It collects new items since the newest
 roadmap from every registered source with a `feed:`, adds the rotation plan,
 names the cycle's regions that have no feed (or whose every feed failed this
 run), and publishes all of it as one
@@ -160,7 +160,7 @@ or what it feeds:
 |---|---|---|
 | **Sweep** (threat roadmap) | Roughly weekly, by hand | No |
 | **Probe** | Event-triggered — see below | No |
-| **Sweep brief** | Weekly, Monday ~07:30 AEST (an hour before the sweep routine) | **Yes** |
+| **Sweep brief** | Weekly, early Monday AEST, about seven hours before the sweep routine | **Yes** |
 | **Source check** | Weekly, Tuesday ~07:00 AEST | **Yes** |
 | **Promotion freshness** | Weekly, Tuesday ~08:00 AEST | **Yes** |
 
