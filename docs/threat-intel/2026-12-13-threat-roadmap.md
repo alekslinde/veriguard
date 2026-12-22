@@ -616,7 +616,7 @@ terms):
 - https://github.com/alekslinde/veriguard/issues/586 — AU, AI-cloned retail
   storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman)
 - https://github.com/alekslinde/veriguard/issues/587 — US, CISA
-  impersonation not in `AUTHORITY_MENTIONS`
+  impersonation not in `AUTHORITY_MENTIONS` (standing gap)
 
 BASE-1 (safe-link-wrapper redirect abuse) and BASE-2 (seasonal job-offer
 opener) are HELD, not MEDIUM-and-pending — and were **not filed as issues
