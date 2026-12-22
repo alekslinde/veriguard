@@ -13,8 +13,14 @@ name: Threat-intel roadmap review
 # whole directory — so a sources.yml or README edit does not trigger a review
 # whose prompt is entirely about roadmaps, and does not spend quota on one.
 
+# Runs when a PR is opened, reopened or marked ready, not on every push. Each
+# run posts findings, so reviewing every push lets an automated author and this
+# reviewer answer each other without end. Close and reopen the PR for a fresh
+# review of later commits.
+
 on:
   pull_request:
+    types: [opened, reopened, ready_for_review]
     paths:
       - "docs/threat-intel/*-threat-roadmap.md"
 
