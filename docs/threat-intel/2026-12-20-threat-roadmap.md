@@ -114,10 +114,11 @@ incorrectly.
 
 ## Executive summary — top picks this cycle, ranked by impact × ease
 
-1. **[AU]** Add nine ASIC-named fraudulent AI-trading platform brands from
-   the "Impersonation of eToro AUS Capital Limited" cluster (CFD Reserve AI,
-   GuardEquity AI, Zeongrow, Arbinio, BTC +750 Dilc, NeuroInvest,
-   VoltrexGroup, SwissWealthPro, WomanInFinances) to `au.ts`'s
+1. **[AU]** Add nine fraudulent AI-trading platform brand names — four
+   quoted directly by ASIC (CFD Reserve AI, Zeongrow, Arbinio, BTC +750
+   Dilc) and five read from the domains of other entities in the same
+   ASIC-named cluster (GuardEquity AI, NeuroInvest, VoltrexGroup,
+   SwissWealthPro, WomanInFinances) — to `au.ts`'s
    `fakeInvestmentPlatforms`. Measured: the named-fraudulent-platform signal
    does not fire on any of these today in any of the three real entry
    points that read this list — see the Proposed detection improvements
@@ -174,26 +175,34 @@ platform ring impersonating eToro AUS Capital Limited.** ASIC's Investor
 Alert List (mirrored on IOSCO's I-SCAN network and the Dutch AFM's own
 warning page) lists at least nine fraudulent operations under the standard
 entry name "Impersonation of eToro AUS Capital Limited", across eleven
-domains. Four carry a regulator-quoted alternate name distinct from their
-domain: CFD Reserve AI (`guardequity.ai`, also `cfdreserve.net`), Zeongrow
-(`advancedmarketingstop.com`, also `intelligentprocessoptimization.online`),
-Arbinio (`ledgerfusionlab.com`), and BTC +750 Dilc (`rusymyra.pro`). The
-remaining five domains — `neuroinvest.link`, `enterprisoftwareplatform.com`,
-`womaninfinances.com`, `voltrexgroup.com`, `swisswealthpro.com` — carry no
-alternate name in the source beyond the domain itself.
+domains. Exactly **four** carry a regulator-quoted alternate name distinct
+from their domain — the source itself says each is "also known as" this
+name: CFD Reserve AI (its domains are `guardequity.ai` and
+`cfdreserve.net`), Zeongrow (`advancedmarketingstop.com` and
+`intelligentprocessoptimization.online`), Arbinio (`ledgerfusionlab.com`),
+and BTC +750 Dilc (`rusymyra.pro`). "GuardEquity AI" is **not** one of
+these four quoted names, despite reading like one — it is this cycle's own
+reading of the `guardequity.ai` domain as a display name, the same
+treatment given to the five domains below, not something the source
+separately quotes. The remaining five domains — `guardequity.ai` (already
+counted above, under CFD Reserve AI's entity), `neuroinvest.link`,
+`enterprisoftwareplatform.com`, `womaninfinances.com`, `voltrexgroup.com`,
+`swisswealthpro.com` — carry no alternate name in the source beyond the
+domain itself.
 
 The proposal below covers nine entries from eight of these nine entities
 (`enterprisoftwareplatform.com`'s entity is excluded — see below), not a
-one-to-one name count: the CFD Reserve AI / GuardEquity AI entity
-contributes **two** entries, since the source gives both as names for the
-one operation and either could appear in a lure; Zeongrow, Arbinio and BTC
-+750 Dilc contribute one each (5 entries from the four regulator-quoted
-entities); and four of the five bare domains are read as the brand name a
-visitor would actually see (NeuroInvest, VoltrexGroup, SwissWealthPro,
-WomanInFinances — 4 more entries) — lower-confidence than the regulator-
-quoted names, since the source doesn't separately confirm these are the
-names used in outreach, but each is distinctive enough to carry the same
-near-zero FP risk. 5 + 4 = 9.
+one-to-one name count: Zeongrow, Arbinio and BTC +750 Dilc each contribute
+one entry under their regulator-quoted name (3 entries); the CFD Reserve
+AI entity contributes two entries — its regulator-quoted name
+`"cfd reserve ai"`, plus `"guardequity ai"` as a domain-derived second
+name for the same operation (2 entries); and four of the five domains with
+no quoted name are read as the brand name a visitor would actually see
+(NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances — 4 entries) —
+lower-confidence than the regulator-quoted names, since the source doesn't
+separately confirm these are the names used in outreach, but each is
+distinctive enough to carry the same near-zero FP risk. 3 + 2 + 4 = 9, from
+four regulator-quoted names and five domain-derived ones.
 
 `"btc +750 dilc"` is matched by `containsLoose`, which is whitespace-tolerant
 but not punctuation-tolerant: verified directly, it matches "BTC +750 Dilc"
@@ -348,7 +357,7 @@ architecture question.
 | Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|
 | ASIC eToro-impersonation AI-trading ring | Add `"cfd reserve ai"`, `"guardequity ai"`, `"zeongrow"`, `"arbinio"`, `"btc +750 dilc"`, `"neuroinvest"`, `"voltrexgroup"`, `"swisswealthpro"`, `"womaninfinances"` to `fakeInvestmentPlatforms` (`enterprisoftwareplatform.com` deliberately excluded — see AU-1) | `packages/detect/src/regions/au.ts` | AU | Very low — nine distinctive invented brand names, no dictionary/common-word collision, same bar as existing `yepbit`/`loxaris` entries | HIGH |
-| DBS/Shopee impersonation smishing & iMessage phishing | Add `"dbs"`, `"shopee"` to `brandMentions` | `packages/detect/src/regions/sg.ts` | SG | Low — both are distinctive brand names with no common-word collision | MEDIUM |
+| DBS/Shopee impersonation smishing & iMessage phishing | Add `"shopee"` to `brandMentions.substring` and `"dbs"` to `brandMentions.word` | `packages/detect/src/regions/sg.ts` | SG | Low — `"dbs"` is only 3 characters and `brandMentions.substring` has no automatic boundary protection (unlike `mentions()`), so it must go in `word`, not `substring`, to avoid matching inside tokens like "database"; `"shopee"` is distinctive enough for `substring` | MEDIUM |
 | French parcel-redelivery smishing opener | Add `"bonjour, c'est le livreur"`, `"colis n'a pas pu être déposé"`, `"reprogrammer la livraison"` to `urgency.parcel` | `packages/detect/src/regions/fr.ts` | FR | Low — specific multi-word French phrases named by the Ministère de l'Intérieur as the recurring fraud opener; no legitimate courier uses this exact self-introduction | MEDIUM |
 | German parcel-redelivery smishing opener | Add `"paket konnte nicht zugestellt werden"`, `"paket nicht zustellbar"` to `urgency.parcel` | `packages/detect/src/regions/de.ts` | DE | Low — specific German phrasing from Verbraucherzentrale Hamburg's own alert; genuine German carriers don't phrase delivery failure this way in an unsolicited text | MEDIUM |
 
@@ -367,13 +376,17 @@ named):
   channel-wide 0.7 discount to a merged SMS sub-result (50 × 0.7 = 35),
   which is already true of every other `fakeInvestmentPlatforms` entry and
   not something this proposal changes.
-- SG: `checkSms("DBS: Your account has been suspended due to unusual
-  activity. Call 1800-111-1111 to verify.")` settles the existing deferred
-  brand-mention row (+20) against the urgency hit already present → raises
-  `suspicious 30` to `likely_scam 50` (exact: 30 + 20). A brand name with no
-  other signal in the message (e.g. a bare "Shopee: your parcel is held…"
-  text) stays at `unknown 0` — `brandMentions` corroborates, it does not
-  score alone.
+- SG: with `"dbs"` added to `brandMentions.word` (not `substring`) and
+  `"shopee"` to `substring`, `checkSms("DBS: Your account has been
+  suspended due to unusual activity. Call 1800-111-1111 to verify.")`
+  settles the existing deferred brand-mention row (+20) against the
+  urgency hit already present → raises `suspicious 30` to `likely_scam 50`
+  (exact: 30 + 20). A brand name with no other signal in the message
+  (e.g. a bare "Shopee: your parcel is held…" text) stays at `unknown 0`
+  — `brandMentions` corroborates, it does not score alone. FP check,
+  measured: `checkSms("Your database management system needs an update.
+  Call 6555-0000.")` stays at `unknown 0` — the `word`-list placement
+  means "dbs" does not fire inside "database".
 - FR: `checkSms("Bonjour, c'est le livreur, votre colis n'a pas pu être
   déposé. Merci de reprogrammer la livraison.")` → `suspicious 30` (three
   phrase hits × 10, capped at 35), up from `unknown 0`.
@@ -452,8 +465,12 @@ Not measured this cycle.
 ## Sources
 
 - ASIC, Investor Alert List — "Impersonation of eToro AUS Capital Limited"
-  entries (guardequity.ai/CFD Reserve AI, cfdreserve.net, Zeongrow, Arbinio,
-  NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances):
+  entries. Regulator-quoted names: CFD Reserve AI (guardequity.ai,
+  cfdreserve.net), Zeongrow, Arbinio, BTC +750 Dilc. Domains with no
+  quoted name, read as a display name this cycle rather than separately
+  confirmed by the source: neuroinvest.link, voltrexgroup.com,
+  swisswealthpro.com, womaninfinances.com, enterprisoftwareplatform.com
+  (not proposed — see AU-1):
   <https://moneysmart.gov.au/check-and-report-scams/investor-alert-list>,
   mirrored at IOSCO I-SCAN (<https://www.iosco.org/i-scan/>) and the Dutch
   AFM (<https://www.afm.nl/en/consumenten/waarschuwingen>).
