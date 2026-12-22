@@ -1887,6 +1887,62 @@ function gluedOnlyOnListedBrandSites(
   return true;
 }
 
+const HELD_MONEY_FEE_ROW =
+  "Asks you to pay a fee before money you are owed is released — advance-fee fraud. An organisation that really holds money for you takes its costs out of the amount; it does not ask you to pay first. Contact it using details you find yourself, never the ones in this message.";
+
+/**
+ * Whether the message makes the reader pay a fee to be given their own money:
+ * "To release your funds, pay the fee today".
+ *
+ * The recovery-fraud rule's sibling, for lures that never say the money was
+ * "recovered". Dispute schemes, regulators and courts are all impersonated this
+ * way; FSCL, a New Zealand complaints scheme, warned of it in 2025 (#602).
+ * Matching the demand covers every such name, and spares the genuine lenders
+ * and insurers that name FSCL as their complaints scheme.
+ *
+ * The message has to tie the fee to the release. Funds and a fee side by side
+ * is ordinary: "funds will be released once you sign; a $250 establishment fee
+ * is added to the loan". "Claim" is not a release verb here, because a tribunal
+ * does charge a filing fee to lodge a claim.
+ *
+ * A warning about this scam uses the same words, so one is not matched. Gaps
+ * are bounded and stop at sentence ends, a decimal point aside.
+ */
+function asksFeeForHeldMoney(text: string): boolean {
+  const gap = (max: number) => `(?:[^.!?]|\\.(?=\\d)){0,${max}}`;
+  const money =
+    "(?:funds?|money|compensation|settlement|payout|refund|inheritance|winnings|award)";
+  const matches = (pattern: string) => new RegExp(pattern, "i").test(text);
+
+  const warning =
+    "\\b(?:never|won['’]?t|will\\s+not|does\\s+not|doesn['’]?t|do\\s+not|don['’]?t)\\s+(?:ever\\s+)?(?:ask|require|request|charge|(?:need|have)\\s+to\\s+pay)\\b" +
+    // Not a bare "if you … ask": "if you have questions, ask Mark" is a lure's
+    // own small talk, and would switch the rule off.
+    `|\\bif\\s+(?:you(?:\\s+a|['’])re\\s+(?:asked|told)|(?:any|some)(?:one|body)${gap(15)}\\b(?:asks?|tells?))\\b|\\bpay\\s+no\\b`;
+  if (matches(warning)) return false;
+
+  return (
+    // "To release your funds, pay the fee" / "agree to release funds and pay the
+    // fee". The "to" keeps out "we will release the funds and pay the fees".
+    matches(`\\bto\\s+(?:release|unlock|receive)\\b${gap(20)}\\b${money}\\b${gap(30)}\\bpay\\b${gap(40)}\\bfees?\\b`) ||
+    // "Pay the release fee now to get your compensation"
+    // but not "pay your membership fee to get a $50 refund".
+    matches(`\\bpay\\b${gap(40)}\\bfees?\\b${gap(15)}\\bto\\s+(?:(?:release|unlock)|(?:receive|get)\\s+(?:your|the))\\b${gap(20)}\\b${money}\\b`) ||
+    // "We are holding your funds. Pay the fee to release them."
+    (matches(`\\bpay\\b${gap(40)}\\bfees?\\b${gap(15)}\\bto\\s+(?:release|unlock|receive|get)\\s+(?:it|them)\\b`) &&
+      matches(`\\byour\\s+${money}\\b`)) ||
+    // "Your funds will be released once the processing fee is paid"
+    matches(`\\b${money}\\b${gap(40)}\\breleased\\b${gap(10)}\\b(?:once|after|when|until)\\b${gap(30)}\\bfees?\\b${gap(15)}\\bpaid\\b`) ||
+    matches(`\\b${money}\\b${gap(40)}\\breleased\\b${gap(10)}\\b(?:once|after|when|until)\\b${gap(15)}\\b(?:pay|paid)\\b${gap(30)}\\bfees?\\b`) ||
+    // "A release fee is required before we can transfer the funds"
+    matches(`\\bfees?\\b${gap(30)}\\b(?:required|payable|due|needed|paid)\\b${gap(10)}\\bbefore\\b${gap(30)}\\b(?:releas\\w+|transfer\\w*|send)\\b${gap(15)}\\b${money}\\b`) ||
+    // "A processing fee must be paid before the money can be released"
+    matches(`\\bfees?\\b${gap(30)}\\b(?:required|payable|due|needed|paid)\\b${gap(10)}\\bbefore\\b${gap(10)}\\b(?:your|the)\\b${gap(15)}\\b${money}\\b${gap(20)}\\breleased\\b`) ||
+    // "Before your settlement can be released you must pay a clearance fee"
+    matches(`\\bbefore\\b${gap(15)}\\b${money}\\b${gap(20)}\\breleased\\b${gap(20)}\\bpay\\b${gap(40)}\\bfees?\\b`)
+  );
+}
+
 export function checkSms(
   text: string,
   blocklist?: HostLookup,
@@ -2535,6 +2591,8 @@ export function checkSms(
       "Says your lost money has been recovered but needs a fee to release it — recovery fraud. No police force, regulator or bank charges you to return recovered funds. This is the same scammer, or one who bought the victim list, coming back for a second payment.",
       35,
     );
+  } else if (asksFeeForHeldMoney(text)) {
+    sig.add("message", HELD_MONEY_FEE_ROW, 35);
   }
 
   // WhatsApp/Telegram investment-group pig-butchering funnel (D5 / #76 / ASIC
