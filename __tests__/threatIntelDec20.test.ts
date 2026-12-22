@@ -25,6 +25,8 @@ describe("#591 AU — platforms on ASIC's Investor Alert List", () => {
     "CFD Reserve AI", "AI Arbitrix", "Zeongrow", "BTC +750 Dilc", "Arbinio", "Gelogas",
     "Voltrex Group", "cfdreserve.net", "guardequity.ai", "voltrexgroup.com",
     "swisswealthpro.com", "neuroinvest.link", "womaninfinances.com",
+    // Earlier aliases on the same list, added after #591.
+    "Arbitrox", "AI Arbitrox", "Arbivex",
   ])("names %s on every message channel", (name) => {
     // Probed 2026-12-22 against main with "CFD Reserve AI": 12, 8 and 8, all safe.
     const [sms, email, custom] = channels(
@@ -43,6 +45,7 @@ describe("#591 AU — platforms on ASIC's Investor Alert List", () => {
     "Loved the panel today #womaninfinances",
     "Dr Billera can see you at 9am on Tuesday",
     "The Voltrex electrician is coming at 9",
+    "The arbitration is booked for Tuesday, arbitrator to be confirmed",
     "eToro: your monthly statement is ready in the app",
   ])("does not read a platform into an ordinary message: %s", (text) => {
     for (const r of channels(text)) {

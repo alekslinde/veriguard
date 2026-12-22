@@ -668,11 +668,14 @@ export const AU: RegionDefinition = {
   //    as the whole domain: "neuroinvest" would flag a neuroscience conference,
   //    and "womaninfinances" a hashtag.
   //  - "Billera", another alias, is also a surname and is left out.
+  //  - "Arbitrox" (13 entries, Jul-Oct 2025) and "Arbivex" (Nov 2025) are
+  //    earlier aliases on the same list. Checked 2026-12-22: neither is inside a
+  //    dictionary word, and a search found no company using either name.
   fakeInvestmentPlatforms: [
     "yepbit", "qufc exchange", "qufcexchange", "loxaris",
     "cfd reserve ai", "cfdreserve", "guardequity", "ai arbitrix", "zeongrow",
     "btc +750 dilc", "voltrex group", "voltrexgroup", "swisswealthpro",
-    "neuroinvest.link", "womaninfinances.com",
+    "neuroinvest.link", "womaninfinances.com", "arbitrox", "arbivex",
   ],
   // Same source. As a substring "gelogas" is inside angelogasparini@, an
   // ordinary Italian name, and "arbinio" could sit in one the same way.
