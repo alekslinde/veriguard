@@ -361,32 +361,6 @@ A criterion of "→ `suspicious` or `likely_scam`" on a phrase that already scor
 and the eventual PR unreviewable. Name the target verdict, the score, or the
 specific signal that must fire.
 
-**A standing gap — a tactic sourced from an old advisory, still unaddressed —
-can rate HIGH on this verification alone, same as a freshly-reported one.**
-This is deliberately separate from a sweep's recency window (each cycle's
-research targets tactics from roughly the last 1–2 months, to keep the
-roadmap about what's new): that window governs what counts as *this week's*
-finding, not what's worth *fixing*. This archive's sources are cited for
-evidence that a tactic is real and that a rule would catch it, not as a
-freshness clock on the fix itself. A 2024 CISA alert describing a cash/
-gift-card/crypto impersonation script the detector still misses today is
-exactly as worth fixing as a tactic reported last week — what sets priority
-is the fix's cost and risk against the size of the miss, not when the
-source was published. Flag it plainly as a standing gap rather than this
-week's news (so the sweep's "new this week" framing stays honest) in the
-roadmap text, and in the issue too — the issue's title or its opening line
-must say "standing gap," so a reader who opens the issue alone, without the
-roadmap, doesn't mistake it for a fresh campaign.
-
-**This relaxes recency only, nothing else.** A standing gap still needs
-everything any other proposal needs — a credible source establishing the
-tactic is real, a live-engine measurement showing the miss, and an honest
-false-positive assessment — and a sweep should still search for a fresher
-source before reaching for an old one; "standing gap" labels a source that
-turned out to be old after a normal search, not a reason to stop looking.
-It is not a tag that can be stuck on any old finding to bypass this
-section's other requirements.
-
 ### Why this is a gate and not a review note
 
 This check already exists in this archive as a *correction*. The 2026-07-26
