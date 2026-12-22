@@ -372,6 +372,10 @@ export const CA: RegionDefinition = {
   // `.ca` is open to any Canadian registrant; `.gc.ca` is the federal
   // government. Canadian brands use `.com` at least as often as `.ca`.
   brandSuffixes: ["ca", "gc.ca", "com", "net", "org"],
+  // Each served the brand's own site, or redirected to one, on 2026-12-22 (#599).
+  brandForeignSites: [
+    "wealthsimple.co.uk", "wealthsimple.co.nz",
+  ],
   brandMentions: { substring: BRAND_MENTIONS, word: BRAND_MENTION_WORDS },
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 

@@ -772,6 +772,30 @@ const BRAND_SUFFIXES: ReadonlySet<string> = new Set(
   supportedRegions().flatMap((code) => resolveRegionPack(code).brandSuffixes),
 );
 
+/** Suffixes whose registry vets who may register, in any pack. */
+const VETTED_SUFFIXES: ReadonlySet<string> = new Set(
+  supportedRegions().flatMap((code) =>
+    resolveRegionPack(code).trustedHostSuffixes.map((s) => s.replace(/^\./, "")),
+  ),
+);
+
+/**
+ * For each brand, the suffixes of the packs that list it: where it trades, as
+ * far as the packs know. "commbank" maps to Australia's endings only.
+ */
+const BRAND_HOME_SUFFIXES: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+  const homes = new Map<string, Set<string>>();
+  for (const code of supportedRegions()) {
+    const { typosquatBrands, brandSuffixes } = resolveRegionPack(code);
+    for (const brand of [...typosquatBrands.substring, ...typosquatBrands.word]) {
+      const home = homes.get(brand) ?? new Set<string>();
+      for (const suffix of brandSuffixes) home.add(suffix);
+      homes.set(brand, home);
+    }
+  }
+  return homes;
+})();
+
 /**
  * The brands from the global floor, as a set for the ownership rule.
  *
@@ -1018,9 +1042,10 @@ export function checkUrl(
     // suffixes the packs author sit outside the commercial set (`org.uk`,
     // `me.uk`, `asn.au`…). Widening cannot reopen the squats: those suffixes
     // are in no pack's `brandSuffixes` either.
+    const knownForeignSite = PACK.brandForeignSites.includes(registrableDomain(hostname));
     const brandOwnsLabel = (brand: string) =>
       registrable === brand
-      && (onBrandSuffix
+      && (onBrandSuffix || knownForeignSite
         || (GLOBAL_BRANDS.has(brand) && isNationalCommercialSuffix(suffix)));
 
     // Separator-delimited words within the registrable label, so "agl-billing"
@@ -1043,6 +1068,28 @@ export function checkUrl(
       if (labelWords.includes(brand) && !brandOwnsLabel(brand)) {
         sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
       }
+    }
+
+    // The exact name of a brand, on the ending of a country no pack lists it in:
+    // commbank.co.nz (#599). The exemption above has to let these through,
+    // because the address alone cannot say whose site it is. Probed 2026-12-22,
+    // 498 such names resolved: some were the brand (ebay.co.uk, jbhifi.co.nz),
+    // some an unrelated business (hcf.co.uk is a financial adviser), and some
+    // were for sale. So this asks the reader to check and accuses no one. At 15
+    // a plain address stays safe, and one asking for a login reads suspicious.
+    const foreignBrand = [...TYPOSQUAT_BRANDS.substring, ...TYPOSQUAT_BRANDS.word].find(
+      (brand) => brand === registrable,
+    );
+    if (
+      foreignBrand && suffix.includes(".") && brandOwnsLabel(foreignBrand)
+      && !knownForeignSite && !GLOBAL_BRANDS.has(foreignBrand)
+      && !VETTED_SUFFIXES.has(suffix) && !BRAND_HOME_SUFFIXES.get(foreignBrand)?.has(suffix)
+    ) {
+      sig.add(
+        "link",
+        `Uses the name "${foreignBrand}" with another country's ending (.${suffix}) — this could be its site there, an unrelated business or a copy. Compare it with the address you normally use before you sign in or pay.`,
+        15,
+      );
     }
 
     // ── Keyboard-adjacency typosquat ───────────────────────────────────────

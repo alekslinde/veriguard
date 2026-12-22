@@ -715,6 +715,12 @@ export const AU: RegionDefinition = {
   // Where Australian brands actually register: the gated government namespace,
   // the open commercial ones, and the global gTLDs every brand also uses.
   brandSuffixes: ["com.au", "net.au", "org.au", "gov.au", "edu.au", "asn.au", "id.au", "au", "com", "net", "org"],
+  // Each served the brand's own site, or redirected to one, on 2026-12-22 (#599).
+  brandForeignSites: [
+    "ebay.co.uk", "ebay.co.nz", "ebay.com.sg", "telstra.co.uk", "telstra.co.nz",
+    "telstra.com.sg", "deliveroo.co.uk", "deliveroo.com.sg", "jbhifi.co.nz",
+    "lornajane.co.uk", "lornajane.co.nz", "net-a-porter.co.uk", "netaporter.co.uk",
+  ],
   brandMentions: { substring: BRAND_MENTIONS, word: BRAND_MENTION_WORDS },
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 

@@ -185,6 +185,7 @@ describe("what counts as prose", () => {
       "authorityMentions",
       "authorityOwnDomains",
       "bankIdentifiers",
+      "brandForeignSites",
       "brandSuffixes",
       "callbackBrands",
       "caseSensitiveAuthorities",

@@ -443,6 +443,15 @@ export const IE: RegionDefinition = {
   // the PSL surfacing that is the kind of latent error an authoritative list
   // catches and a maintained-by-hand one hides.
   brandSuffixes: ["ie", "gov.ie", "com", "net", "org"],
+  // Each served the brand's own site, or redirected to one, on 2026-12-22 (#599).
+  // Except harveynorman.com.my, which refused the check: the 2026-12-13 sweep
+  // names it as the retailer's Malaysian site. And bankofireland.co.uk, which
+  // did not answer: its DNS is run by the bank's own nameservers, the same four
+  // as bankofireland.com.
+  brandForeignSites: [
+    "ulsterbank.co.uk", "bankofireland.co.uk", "harveynorman.co.nz",
+    "harveynorman.com.au", "harveynorman.com.my",
+  ],
   brandMentions: { substring: BRAND_MENTIONS, word: BRAND_MENTION_WORDS },
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 

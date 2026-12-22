@@ -376,6 +376,11 @@ export const NZ: RegionDefinition = {
   trustedHostSuffixes: [".govt.nz", ".mil.nz"],
   governmentHostSuffixes: [".govt.nz", ".mil.nz"],
   brandSuffixes: ["co.nz", "net.nz", "org.nz", "govt.nz", "mil.nz", "ac.nz", "school.nz", "nz", "com", "net", "org"],
+  // Each served the brand's own site, or redirected to one, on 2026-12-22 (#599).
+  brandForeignSites: [
+    "heartlandbank.com.au", "rabobank.com.au", "rabobank.co.uk",
+    "meridianenergy.com.au", "easycrypto.com.au",
+  ],
   brandMentions: { substring: BRAND_MENTIONS, word: BRAND_MENTION_WORDS },
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 
