@@ -23,13 +23,14 @@
 //   npx tsx scripts/check-calendar-sources.ts --markdown  # issue-body format
 //   npx tsx scripts/check-calendar-sources.ts --json      # machine-readable
 //
-// Exit codes: 0 all reachable · 1 rot found · 2 structure invalid.
+// Exit codes: 0 all reachable · 3 rot found · 2 structure invalid.
 
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { authoredCalendarRegions, calendarForRegion } from "../lib/scamCalendar";
 import { checkOne as checkSource } from "./check-sources.mjs";
+import { FINDINGS } from "./lib/exitCodes.mjs";
 
 const CONCURRENCY = 6;
 
@@ -278,7 +279,7 @@ async function main() {
   else if (args.includes("--markdown")) console.log(markdown(results));
   else console.log(human(results));
 
-  process.exitCode = results.some((r) => FAIL.has(r.state)) ? 1 : 0;
+  process.exitCode = results.some((r) => FAIL.has(r.state)) ? FINDINGS : 0;
 }
 
 // Only run when invoked directly, so tests can import the report and checkOne

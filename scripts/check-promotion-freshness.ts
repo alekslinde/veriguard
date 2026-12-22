@@ -39,7 +39,7 @@
 //   npx tsx scripts/check-promotion-freshness.ts --markdown  # issue-body format
 //   npx tsx scripts/check-promotion-freshness.ts --issue     # refresh the digest issue
 //
-// Exit codes: 0 in sync · 1 a surface is behind the newest sweep · 2 the check
+// Exit codes: 0 in sync · 3 a surface is behind the newest sweep · 2 the check
 // itself failed (no roadmaps found, or the digest could not be published).
 
 import { readdir } from "node:fs/promises";
@@ -56,6 +56,7 @@ import {
 // Plain .mjs helper shared with check-sources.mjs / dependabot-triage.mjs;
 // `allowJs` resolves it and infers its shape from JSDoc.
 import { publishDigestIssue } from "./lib/digestIssue.mjs";
+import { FINDINGS } from "./lib/exitCodes.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROADMAP_DIR = resolve(HERE, "../docs/threat-intel");
@@ -423,7 +424,7 @@ async function main() {
       return;
     }
     // Publishing the digest IS the deliverable, so a failure here must go red
-    // (exit 2), reported separately from the staleness signal (exit 1) — a
+    // (exit 2), reported separately from the staleness signal (exit 3) — a
     // silently broken checker looks identical to a clean week forever.
     try {
       const { number, action } = await publishDigestIssue({
@@ -448,7 +449,7 @@ async function main() {
     }
   }
 
-  process.exitCode = gating(report).length > 0 ? 1 : 0;
+  process.exitCode = gating(report).length > 0 ? FINDINGS : 0;
 }
 
 // Only run when invoked directly, so newestRoadmap/assess can be imported by a

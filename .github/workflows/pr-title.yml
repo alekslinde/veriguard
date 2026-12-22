@@ -11,6 +11,8 @@ name: PR title
 # The type decides the bump — `fix:` patch, `feat:` minor, `!` or a
 # BREAKING CHANGE footer major (minor while a part is below 1.0). The scope is
 # free text here; which scopes this repo uses is in CLAUDE.md.
+#
+# The second job checks the branch name against the rule in CLAUDE.md.
 
 on:
   pull_request:
@@ -60,3 +62,27 @@ jobs:
           subjectPatternError: |
             The subject "{subject}" should start lowercase, so changelog
             entries read consistently.
+
+  branch:
+    name: Branch name
+    # Bots name their own branches. A fork's branch is the contributor's: it
+    # never lands in this repository, and renaming it would close their PR.
+    if: >-
+      github.event.pull_request.user.type != 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Branch is <type>/<short-kebab-description>
+        env:
+          # Through the environment, never interpolated into the script: a branch
+          # name is chosen by whoever opens the PR.
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          types='feat|fix|perf|refactor|docs|test|chore|ci|build|style|revert'
+          if [[ "$BRANCH" =~ ^($types)/[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
+             [[ "$BRANCH" =~ ^threat-intel/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Branch name is fine."
+            exit 0
+          fi
+          echo "::error title=Branch name::Expected <type>/<short-kebab-description>, such as fix/reporting-urls, or threat-intel/YYYY-MM-DD for a sweep. Push the work to a new branch with a name like that and open the PR from there."
+          exit 1

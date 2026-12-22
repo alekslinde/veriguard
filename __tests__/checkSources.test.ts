@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 // Plain .mjs script with no type declarations. `allowJs` lets TypeScript infer
 // its shape from the source, so the import resolves without a suppression.
-import { parseRegistry, validate, waybackFreshness, cdxFreshness, checkOne, hostResolves, markdown, closeComment, registryContentChanged } from "../scripts/check-sources.mjs";
+import { parseRegistry, validate, waybackFreshness, cdxFreshness, checkOne, hostResolves, markdown, closeComment, registryContentChanged, dateLeftBehind } from "../scripts/check-sources.mjs";
 
 const REGISTRY_PATH = resolve(__dirname, "../docs/threat-intel/sources.yml");
 const registryText = readFileSync(REGISTRY_PATH, "utf8");
@@ -791,7 +791,7 @@ describe("expect: blocked honoured on a 404/410 (Netsafe)", () => {
   });
 });
 
-describe("registryContentChanged (auto-bump content diff)", () => {
+describe("registryContentChanged", () => {
   // The judgement call that used to be a human reading a PR diff: does the
   // registry's CONTENT differ, ignoring the header fields the decision is
   // actually about (version/updated) and the parser's own error list.
@@ -1156,5 +1156,29 @@ describe("wayback CDX rung (available API answers empty)", () => {
     const r = await checkOne({ domain: "wa.gov.au", url: "https://www.wa.gov.au", tier: "1" });
     expect(r.state).toBe("LIVE_FALLBACK");
     expect(r.via).toBe("wayback");
+  });
+});
+
+describe("dateLeftBehind", () => {
+  const at = (updated: string, name = "A") =>
+    parseRegistry(`version: 1\nupdated: ${updated}\ntiers:\n  1:\n    - domain: a.test\n      name: ${name}\n      url: https://a.test`);
+  const now = new Date("2026-09-20T01:00:00Z");
+
+  it("is true when the content changed and an old date stayed or went back", () => {
+    expect(dateLeftBehind(at("2026-09-01"), at("2026-09-01", "B"), now)).toBe(true);
+    expect(dateLeftBehind(at("2026-09-20"), at("2026-09-19", "B"), now)).toBe(true);
+  });
+
+  it("is false when the date moved, however long ago that was", () => {
+    expect(dateLeftBehind(at("2026-09-01"), at("2026-09-05", "B"), now)).toBe(false);
+  });
+
+  it("is false when the content did not change", () => {
+    expect(dateLeftBehind(at("2026-09-01"), at("2026-09-01"), now)).toBe(false);
+  });
+
+  it("allows a second change on the day of the last one, in any timezone", () => {
+    expect(dateLeftBehind(at("2026-09-20"), at("2026-09-20", "B"), now)).toBe(false);
+    expect(dateLeftBehind(at("2026-09-19"), at("2026-09-19", "B"), now)).toBe(false);
   });
 });

@@ -28,11 +28,12 @@
 // here. When to ship is a judgement about what is on main, and a cron job has
 // no way to make it.
 //
-// Exit codes follow the house convention: 0 clean, 1 drift worth acting on,
+// Exit codes follow the house convention: 0 clean, 3 drift worth acting on,
 // 2 the check itself broke.
 
 import { execFileSync } from "node:child_process";
 import { publishDigestIssue } from "./lib/digestIssue.mjs";
+import { FINDINGS } from "./lib/exitCodes.mjs";
 
 /** Branch that is deployed. */
 const PROD = "production";
@@ -258,7 +259,7 @@ async function main() {
     }
   }
 
-  process.exitCode = reasons(drift).length > 0 ? 1 : 0;
+  process.exitCode = reasons(drift).length > 0 ? FINDINGS : 0;
 }
 
 void main();

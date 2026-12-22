@@ -47,9 +47,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: npx tsx scripts/check-calendar-sources.ts --validate
 
-      # Exit 1 (a source rotted) is a maintenance signal, not a broken build, so
-      # it warns rather than failing. Exit 2 means the job itself broke — invalid
-      # structure — and must go red. The markdown report goes to the run summary.
+      # Exit 3 (a source rotted) is a maintenance signal, not a broken build, so
+      # it warns rather than failing. Any other code means the job itself broke —
+      # invalid structure, or a script that never ran — and must go red. The markdown report goes to the run summary.
       - name: Check calendar source reachability
         if: github.event_name != 'pull_request'
         run: |
@@ -59,7 +59,7 @@ jobs:
           set -e
           if [ "$code" -eq 0 ]; then
             echo "All calendar sources reachable."
-          elif [ "$code" -eq 1 ]; then
+          elif [ "$code" -eq 3 ]; then
             echo "::warning::Some scam-calendar sources have rotted — see the run summary."
           else
             echo "::error::check-calendar-sources failed (exit $code)."

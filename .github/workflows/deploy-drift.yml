@@ -68,7 +68,7 @@ jobs:
           set -e
           if [ "$code" -eq 0 ]; then
             echo "Production is current, or inside both thresholds."
-          elif [ "$code" -eq 1 ]; then
+          elif [ "$code" -eq 3 ]; then
             echo "::warning::Production is behind main — see the flag issue."
           else
             echo "::error::check-deploy-drift failed (exit $code) — flag issue may not have been published."

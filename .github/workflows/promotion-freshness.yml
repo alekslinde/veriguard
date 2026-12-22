@@ -60,8 +60,8 @@ jobs:
 
       # On a PR, report to the run summary but never fail on staleness. A docs PR
       # that adds a roadmap is *meant* to leave the surfaces behind for a cycle —
-      # promotion follows in its own PR — so exit 1 here is expected, not a block.
-      # Only a broken checker (exit 2) goes red.
+      # promotion follows in its own PR — so exit 3 here is expected, not a block.
+      # Only a broken checker (any other code) goes red.
       - name: Report promotion freshness (PR — informational)
         if: github.event_name == 'pull_request'
         run: |
@@ -69,16 +69,16 @@ jobs:
           npx tsx scripts/check-promotion-freshness.ts --markdown >> "$GITHUB_STEP_SUMMARY"
           code=$?
           set -e
-          if [ "$code" -eq 2 ]; then
+          if [ "$code" -eq 3 ]; then
+            echo "::notice::Radar/calendar are behind the newest sweep — promote in a follow-up PR."
+          elif [ "$code" -ne 0 ]; then
             echo "::error::check-promotion-freshness failed (exit $code)."
             exit "$code"
           fi
-          [ "$code" -eq 1 ] && echo "::notice::Radar/calendar are behind the newest sweep — promote in a follow-up PR."
-          exit 0
 
-      # On main / schedule, refresh the single flag issue. Exit 1 (a surface is
-      # behind) is a maintenance signal, not a broken build, so it warns. Exit 2
-      # means the check or the publish itself broke and must go red, or a silently
+      # On main / schedule, refresh the single flag issue. Exit 3 (a surface is
+      # behind) is a maintenance signal, not a broken build, so it warns. Any other
+      # code means the check or the publish itself broke and must go red, or a silently
       # broken checker looks identical to a clean week forever.
       - name: Check promotion freshness and refresh flag issue
         if: github.event_name != 'pull_request'
@@ -92,7 +92,7 @@ jobs:
           set -e
           if [ "$code" -eq 0 ]; then
             echo "Radar and calendar are current with the newest sweep."
-          elif [ "$code" -eq 1 ]; then
+          elif [ "$code" -eq 3 ]; then
             echo "::warning::Radar/calendar are behind the newest sweep — see the flag issue."
           else
             echo "::error::check-promotion-freshness failed (exit $code) — flag issue may not have been published."

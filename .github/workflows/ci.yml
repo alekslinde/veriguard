@@ -80,6 +80,18 @@ jobs:
           VERIGUARD_REQUIRE_BUILT: mcpPublish
         run: npx vitest run __tests__/mcpPublish.test.ts
 
+      # The extension's one-network-call promise is made in its store listings,
+      # and extensionBundle.test.ts holds the built bundle to it. The icons are
+      # generated rather than committed, and a build without them is incomplete.
+      - name: Build the extension
+        run: |
+          npm run icons
+          npm run ext
+      - name: Extension bundle tests
+        env:
+          VERIGUARD_REQUIRE_BUILT: extensionBundle
+        run: npx vitest run __tests__/extensionBundle.test.ts
+
       # The Worker is outside the npm workspaces and vitest excludes workers/**,
       # so the root `npm test` above does not reach it — its suite would only
       # ever run if someone remembered to by hand. That is how the email()
@@ -88,6 +100,10 @@ jobs:
       - name: Install inbound worker deps
         working-directory: workers/inbound-email
         run: npm ci
+      # Its own tsconfig: the root one excludes workers/.
+      - name: Inbound worker typecheck
+        working-directory: workers/inbound-email
+        run: npm run typecheck
       - name: Inbound worker tests
         working-directory: workers/inbound-email
         run: npm test
