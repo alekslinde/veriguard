@@ -60,7 +60,9 @@ further work named:**
 
 3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
    enterprise safe-link rewrappers now reported abused via compromised
-   tenants (Proofpoint URL Defense, Mimecast, Cisco, Symantec/Broadcom), at
+   tenants (Proofpoint URL Defense, confirmed by Cloudflare; Cisco's wrapper,
+   per Proofpoint's own statement — see the **Correction** in the proposals
+   table for what Mimecast/Symantec evidence turned out not to hold up), at
    the existing low +15 tier. **Held**: the false-positive risk is HIGH, not
    low — see the proposals table — because these wrap nearly every outbound
    link for an organisation that deploys them. Needs a measured false-
@@ -189,18 +191,23 @@ That is a real result, not an absence of research.
   gap — see proposal US-1, now labelled as closing a longstanding gap rather
   than responding to a new campaign.
 - **Toll-scam channel shift, SMS → email.** CFX's scam-alert page (updated
-  Nov 2026) flags fraudulent E-ZPass balance notices now arriving as email,
-  not just SMS; IBTTA counted 437 new toll-scam domains across 19 states
-  (4 Feb 2026 bulletin). Measured: `checkEmail` already merges the message
-  body through the SMS checker, so a representative fake toll email already
-  scores `likely_scam`/49. **Not a gap** — the channel shift is real, the
-  detector already follows it. Sources: https://www.cfxway.com/scamalert/ ;
+  Nov 2026, within window) flags fraudulent E-ZPass balance notices now
+  arriving as email, not just SMS; IBTTA's 437-new-toll-scam-domain count
+  (4 Feb 2026 bulletin — background corroboration, outside the 1–2 month
+  window, cited for scale, not as a fresh finding) supports the general
+  pattern. Measured: `checkEmail` already merges the message body through
+  the SMS checker, so a representative fake toll email already scores
+  `likely_scam`/49. **Not a gap** — the channel shift is real, the detector
+  already follows it. Sources: https://www.cfxway.com/scamalert/ ;
   https://www.ibtta.org/sites/default/files/2026-02/20260204_New-SMS-Phishing-Attacks_Final.pdf
-- **Fake-recruiter/job-text scams, FTC data (Apr 2026 alert, ~$300M 2025
-  losses per Fortune's Nov 2025 reporting of FTC figures).** The two-stage
-  script (unsolicited text → "rate products for pay" task scheme → victim
-  deposits own funds) matches `TASK_PAYMENT_SIGNALS`. This is a case where
-  the *escalated* script is already caught and the *bare opener* is not — see
+- **Fake-recruiter/job-text scams.** Background only — the FTC alert (Apr
+  2026) and Fortune's reporting of FTC loss figures (Nov 2025) are both well
+  outside the 1–2 month window, cited here for the established pattern, not
+  as a fresh finding. The two-stage script (unsolicited text → "rate
+  products for pay" task scheme → victim deposits own funds) matches
+  `TASK_PAYMENT_SIGNALS`. This is a case where the *escalated* script is
+  already caught and the *bare opener* is not — a gap independently
+  verified against the live engine regardless of the sourcing's age — see
   BASE-2, since the opener itself names no US-specific brand or agency.
 - **Election-themed smishing (FBI/CISA, ~23 Oct 2026)** and the **"boss asks
   for gift cards" reminder (FTC, Jan 2026)** — the former is a time-boxed
@@ -260,11 +267,13 @@ interface notes).
 
 - **AE:** nothing dated within the last 1–2 months found. Nothing new this
   cycle.
-- **BR:** "Pix agendado" (scheduled-transfer-that-never-completes) fraud and
-  the recurring "Pix de R$0,01" wrong-transfer refund-request scam are real
-  and reported as having made "thousands of victims" in 2026, but both are
-  refinements of already-known Pix bait rather than a new shape — and `br.ts`
-  is a `minimal` pack with no keyword authoring to extend without native-
+- **BR:** "Pix agendado" (scheduled-transfer-that-never-completes) fraud —
+  background, not a fresh finding: the main source (uai.com.br, 14 Jan
+  2026) is well outside the 1–2 month window — and the recurring "Pix de
+  R$0,01" wrong-transfer refund-request scam are real and reported as
+  having made "thousands of victims" in 2026, but both are refinements of
+  already-known Pix bait rather than a new shape — and `br.ts` is a
+  `minimal` pack with no keyword authoring to extend without native-
   Portuguese research. Carried to the watchlist as a pack-seeding candidate.
 - **DE:** a genuinely new *vector*, not just a new campaign — fake bank
   letters (apoBank branding) sent by registered post with an embedded QR
@@ -279,25 +288,44 @@ interface notes).
   SMS thread-injection pattern (scam texts landing in the same thread as a
   user's real bank SMS) is single-sourced and undated; carried to the
   watchlist pending corroboration.
-- **FR:** two items, neither proposable this cycle. A "wrong number" opener
-  used to start romance/investment pig-butchering funnels (Cybermalveillance
-  .gouv.fr) is the same *opener-is-innocuous-alone* problem as the "Hi Mum"
-  script before its gated composite existed — but unlike that script, an
-  ordinary wrong-number text is extremely common and entirely harmless on its
-  own, so there is no safe keyword and no composite signal to gate on without
-  tracking escalation across multiple messages, which this engine's single-
-  message model doesn't support. A parcel-smishing variant now attaches an
-  AI-generated photo of a labelled parcel bearing the victim's own name
-  (since March 2026) — image-based, same architectural limit as the DE item
+- **FR:** two items, neither proposable this cycle. **Correction
+  (2026-12-22):** the original research attributed a "wrong number" pig-
+  butchering opener to Cybermalveillance.gouv.fr specifically; re-checked,
+  no primary French source for that specific claim turned up, so treat the
+  attribution as unconfirmed rather than repeat it as sourced. The pattern
+  itself (an opener this innocuous can't be flagged alone) is the same
+  *opener-is-innocuous-alone* problem as the "Hi Mum" script before its
+  gated composite existed — but unlike that script, an ordinary wrong-number
+  text is extremely common and entirely harmless on its own, so there is no
+  safe keyword and no composite signal to gate on without tracking
+  escalation across multiple messages, which this engine's single-message
+  model doesn't support. The second FR item is confirmed: a parcel-smishing
+  variant now attaches an AI-generated photo of a labelled parcel bearing
+  the victim's own name, since March 2026 (Futura Sciences —
+  https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/
+  ; Daily Geek Show —
+  https://dailygeekshow.com/arnaque-sms-colis-ia/
+  ) — image-based, same architectural limit as the DE item
   above. Both carried to the watchlist.
 
 ### Cross-region / country-independent
 
-- **Blind-redirector abuse of enterprise safe-link wrappers.** LevelBlue
-  SpiderLabs, Cloudflare and KnowBe4 (Oct–Nov 2026) report phishing kits
-  chaining stolen/abused Proofpoint URL Defense, Mimecast, Cisco and
-  Symantec/Broadcom link-rewrapping tenants so the visible link is the
-  trusted security vendor's own domain, with the real destination resolved
+- **Blind-redirector abuse of enterprise safe-link wrappers.** Cloudflare
+  (https://www.cloudflare.com/threat-intelligence/research/report/attackers-abusing-proofpoint-intermedia-link-wrapping-to-deliver-phishing-payloads/
+  ) documents attackers who gained access to Proofpoint-protected mailboxes
+  sending Proofpoint-wrapped links as part of a redirect chain; LevelBlue
+  SpiderLabs
+  (https://www.levelblue.com/blogs/spiderlabs-blog/weaponizing-safe-links-abuse-of-multi-layered-url-rewriting-in-phishing-attacks
+  ) separately documents chains through multiple vendors' wrappers (their
+  worked example runs sophos.com → inky.com → edgepilot.com → cudasvc.com),
+  peaking January 2026 and tied to the Tycoon2FA/Sneaky2FA kits; KnowBe4
+  (https://blog.knowbe4.com/bulletproof-blind-redirector-phishing-kit-analysis
+  , Aug 2026) separately documents a "bulletproof" blind-redirector kit
+  where the phishing domain never appears in the email at all. **Correction
+  (2026-12-22):** the original research named Mimecast and Symantec as
+  abused wrappers too; no primary source for either held up on re-check —
+  see the proposals table. In all these cases the visible link is a trusted
+  security vendor's own domain, with the real destination resolved
   server-side via a token rather than carried in a query parameter — a shape
   the existing `NESTED_URL_PARAM` regex structurally cannot see. See
   proposal BASE-1.
@@ -307,11 +335,14 @@ interface notes).
   phishing, fake corporate HR/payroll-benefits QR codes) but the underlying
   signal — a QR code in a message — is already covered; these are content
   updates to an existing detection, not a new one.
-- **AI voice-clone "scam-as-a-service" industrialisation.** Trend Micro
-  (Apr 2026) describes bundled kits (voice clone + deepfake video + fake
-  storefront) for as little as $60/month from 3 seconds of source audio,
-  expanding beyond family-emergency framing into bank-officer and crypto-
-  influencer impersonation. Reuters/TechTarget (Sep 2026) reported a deepfake
+- **AI voice-clone "scam-as-a-service" industrialisation.** Background —
+  Trend Micro's source (16 Apr 2026) is well outside the 1–2 month window,
+  cited for the established trend, not as a fresh finding. It describes
+  bundled kits (voice clone + deepfake video + fake storefront) for as
+  little as $60/month from 3 seconds of source audio, expanding beyond
+  family-emergency framing into bank-officer and crypto-influencer
+  impersonation. Reuters (25 Sep 2026, via Cybernews — within a wider but
+  still dated range) reported a deepfake
   voice-clone attempt against Intesa Sanpaolo's Fideuram private-banking
   arm. This is the same underlying signal (`URGENCY_VOICE_CLONE`) under new
   branding/targets rather than a new phrase shape — no proposal this cycle,
@@ -326,8 +357,8 @@ interface notes).
 | Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|
 | AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
-| US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH |
-| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com`, `protect.mimecast.com`, `secure-web.cisco.com`, `clicktime.symantec.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, these rewrap nearly every outbound link for an organisation that deploys them, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
+| US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — justified as a standing gap, not a fresh finding (source is a June 2024 alert; see **Correction** above): a one-word, zero-containment-risk fix for a real, still-unaddressed miss is HIGH regardless of when the tactic was first reported |
+| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | **Correction (2026-12-22):** re-sourced — only `urldefense.proofpoint.com` is directly documented as abused (Cloudflare); Proofpoint's own statement also names Sophos- and Cisco-branded wrapper URLs as abused, but no primary source was found for Mimecast or Symantec specifically (Mimecast's own 2026 report is about Google-redirect abuse, a different mechanism, and is not evidence for its own wrapper). Add `urldefense.proofpoint.com` and `secure-web.cisco.com`; LevelBlue's documented chain example also names `sophos.com`, `inky.com`, `edgepilot.com` and `cudasvc.com` as better-evidenced candidates than Mimecast/Symantec, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, these rewrap nearly every outbound link for an organisation that deploys them, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
 | BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
 
 Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
@@ -468,8 +499,9 @@ https://www.bankofireland.com/about-bank-of-ireland/press-releases/2026/bank-of-
 · Irish Times, "AIB reports huge increase in fraudulent investment site
 activity this year" (26 Jun 2026) —
 https://www.irishtimes.com/your-money/2026/06/26/aib-reports-huge-increase-in-fraudulent-investment-site-activity-this-year/
-. The Bank of Ireland and AIB items are 6+ months old by this sweep; the
-An Post and Donegal Now items are undated. None falls within this cycle's
+
+The Bank of Ireland and AIB items are 6+ months old by this sweep, and the
+An Post and Donegal Now items are undated; none falls within this cycle's
 freshness window — see the freshness note in the IE section above.
 
 **CA:** Canadian Anti-Fraud Centre, CAFC-impersonation recovery fraud (via
@@ -481,16 +513,38 @@ https://www.cp24.com/news/canada/2026/04/04/a-new-alarming-scam-trend-is-running
 2026) — https://www.netzwelt.de/news/261648-verbraucherzentrale-warnt-gefaelschte-bank-briefe-kommen-per-einschreiben-steckt-quishing-masche.html
 · uai.com.br, "Pix agendado" fraud (14 Jan 2026) —
 https://www.uai.com.br/economia/2026/01/14/banco-central-alerta-brasileiros-do-golpe-do-pix-agendado-que-ja-fez-milhares-de-vitimas-em-2026/
-· Cybermalveillance.gouv.fr, FR "wrong number" opener and AI parcel-photo
-smishing (2026 reporting, via press).
+· Futura Sciences, AI-generated parcel-photo smishing (Mar 2026) —
+https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/
+· Daily Geek Show, same pattern —
+https://dailygeekshow.com/arnaque-sms-colis-ia/
+(the "wrong number" opener's attribution to Cybermalveillance.gouv.fr did
+not hold up on re-check — see the **Correction** in the FR section).
 
-**Cross-region/global:** LevelBlue SpiderLabs / Cloudflare / KnowBe4,
-blind-redirector and safe-link-wrapper abuse (Oct–Nov 2026) · Microsoft,
-quishing-detection volume trend (2026) · ESET, QR-in-phishing-email estimate
-(H1 2026) · Trend Micro, AI voice-clone "scam-as-a-service" kits (Apr 2026)
-· Reuters/TechTarget, Fideuram deepfake voice-clone attempt (Sep 2026) ·
-Malwarebytes, "BlueKit" PhaaS kit (Oct 2026) · Group-IB, "Outsider" PhaaS kit
-surviving takedown (Sep 2026).
+**Cross-region/global:** Cloudflare, Proofpoint/Intermedia link-wrapping
+abuse —
+https://www.cloudflare.com/threat-intelligence/research/report/attackers-abusing-proofpoint-intermedia-link-wrapping-to-deliver-phishing-payloads/
+· LevelBlue SpiderLabs, multi-layered URL-rewriting abuse —
+https://www.levelblue.com/blogs/spiderlabs-blog/weaponizing-safe-links-abuse-of-multi-layered-url-rewriting-in-phishing-attacks
+· KnowBe4, "bulletproof" blind-redirector kit (Aug 2026) —
+https://blog.knowbe4.com/bulletproof-blind-redirector-phishing-kit-analysis
+· Microsoft, Q1 2026 email threat landscape (QR-phishing 7.6M→18.7M
+Jan–Mar) —
+https://microsoft.com/en-us/security/blog/2026/04/30/email-threat-landscape-q1-2026-trends-and-insights
+· ESET, H1 2026 Threat Report (QR codes in ~11% of detected phishing
+email) —
+https://www.eset.com/us/about/newsroom/research/eset-threat-report-ai-boosts-cyber-attackers-efficiency/
+· Trend Micro, AI voice-clone "scam-as-a-service" kits (16 Apr 2026) —
+https://news.trendmicro.com/2026/04/16/ai-voice-cloning/
+· Reuters, via Cybernews, Fideuram/Intesa Sanpaolo deepfake voice-clone
+fraud (~€95m, 25 Sep 2026) —
+https://cybernews.com/news/ai-voice-scam-hits-italian-bank-for-95-million/
+(the original research cited "Reuters/TechTarget" — no TechTarget article
+was found on re-check; Cybernews and multiple other outlets corroborate
+the same Reuters-sourced figures) · Malwarebytes, "BlueKit" AI-powered
+phishing kit (7 Oct 2026) —
+https://www.malwarebytes.com/blog/threat-intel/2026/10/ai-powered-phishkit-arms-criminals-with-account-hijacking-tools-in-10-minutes
+· Group-IB, "Outsider" PhaaS kit surviving takedown (3 Sep 2026) —
+https://www.group-ib.com/blog/chenlun-outsider-phaas-kit/
 
 ## Issues opened
 
