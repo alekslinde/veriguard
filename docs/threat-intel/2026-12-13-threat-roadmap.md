@@ -31,17 +31,18 @@ recorded below as explicit negative results rather than silently dropped.
 Four gaps (two HIGH, two MEDIUM) survived that check:
 
 1. **AU-1 — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
-   `typosquatBrands`/`brandMentions`): Lorna Jane, NET-A-PORTER, Harvey
+   `TYPOSQUAT_BRANDS`/`BRAND_MENTIONS`): Lorna Jane, NET-A-PORTER, Harvey
    Norman. Measured: a clean-TLD lookalike for any of the three scores
    `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed in
    the 2026-12-06 roadmap's issue #570 — are already shipped; this closes the
    rest of the Avast-reported list.) HIGH.
 2. **US-1 — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
-   CISA's own alert page confirms callers are impersonating CISA staff to
-   demand payment in cash, gift cards or crypto; measured against the live
-   engine, that script today scores only `suspicious` (37) because CISA
-   earns no authority-mention credit. Cheapest, lowest-risk fix this cycle.
-   HIGH.
+   CISA's own June 2024 alert (see **Correction** in the US section) confirms
+   callers impersonate CISA staff to demand payment in cash, gift cards or
+   crypto; measured against the live engine, that script today scores only
+   `suspicious` (37) because CISA earns no authority-mention credit. Not a
+   new campaign — a longstanding, still-live gap. Cheapest, lowest-risk fix
+   this cycle. HIGH.
 3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
    enterprise safe-link rewrappers now reported abused via compromised
    tenants (Proofpoint URL Defense, Mimecast, Cisco, Symantec/Broadcom).
@@ -152,13 +153,22 @@ That is a real result, not an absence of research.
 
 ### US (full)
 
-- **CISA-staff impersonation for cash/gift-card/crypto payment.** CISA's own
-  alert page (undated, current) warns of callers posing as CISA staff
-  demanding payment this way. Measured: a representative lure ("This is Agent
+- **CISA-staff impersonation for cash/gift-card/crypto payment.**
+  **Correction (2026-12-22):** the source for this is CISA's alert
+  "Phone Scammers Impersonating CISA Employees" (12 June 2024,
+  https://www.cisa.gov/news-events/alerts/2024/06/12/phone-scammers-impersonating-cisa-employees
+  ) — not a finding from the last 1–2 months as the original research
+  described it ("undated, current"). Re-checked 2026-12-22: coverage of this
+  warning keeps recirculating (Tripwire, BankInfoSecurity, Infosecurity
+  Magazine, Dark Reading — all undated re-posts in search results), but no
+  outlet dates a fresh 2026 recurrence. This is a longstanding tactic, not a
+  new one — included here only because it is a verified, live gap in the US
+  pack regardless of age. Measured: a representative lure ("This is Agent
   Smith from CISA… you must purchase gift cards…") scores only
   `suspicious`/37 today, because `cisa` is not in `AUTHORITY_MENTIONS` — the
   message gets reward/request credit but no authority corroboration. Real
-  gap — see proposal US-1.
+  gap — see proposal US-1, now labelled as closing a longstanding gap rather
+  than responding to a new campaign.
 - **Toll-scam channel shift, SMS → email.** CFX's scam-alert page (updated
   Nov 2026) flags fraudulent E-ZPass balance notices now arriving as email,
   not just SMS; IBTTA counted 437 new toll-scam domains across 19 states
@@ -194,13 +204,25 @@ https://resource.netsafe.org.nz/Netsafe-scams-update-August-2026.pdf
 
 ### IE (full)
 
+**Freshness note:** none of the IE sources this cycle are within the
+1–2 month window — Bank of Ireland's customs-charge warning and AIB's
+fraudulent-investment-site figures are both 29/26 June 2026, and the parcel-
+fee pattern is sourced to An Post's own (undated, evergreen) festive-scam
+page rather than a dated 2026 alert. Applying the same discipline used for
+NZ this cycle (where an out-of-window item was flagged as background, not a
+finding): these are standing, still-active campaigns — An Post's own
+Christmas blog confirms the parcel-fee lure recurs every festive season —
+but **"no new IE gap" below reflects measuring these older, representative
+scripts against the engine, not a finding that nothing happened in IE this
+month.** No fresher IE-specific source turned up this cycle.
+
 An Post's Christmas delivery-fee smishing, Bank of Ireland's customs-charge
-two-stage OTP-harvesting warning (29 Jun 2026), and AIB's fraudulent-
-investment-site surge (26 Jun 2026) are all real, current campaigns — and
-all measured as already caught: a representative An Post fee text already
-scores `likely_scam`/75 via the existing small-fee-lure, authority and brand
-rules. The Bank of Ireland escalation is a phone-call follow-up with no
-additional text-side IOC to add. No new IE-specific gap found this cycle.
+two-stage OTP-harvesting warning, and AIB's fraudulent-investment-site
+surge are all measured as already caught: a representative An Post fee
+text already scores `likely_scam`/75 via the existing small-fee-lure,
+authority and brand rules. The Bank of Ireland escalation is a phone-call
+follow-up with no additional text-side IOC to add. No new IE-specific gap
+found this cycle.
 
 ### CA (partial — light)
 
@@ -311,6 +333,9 @@ still open:
    needing display-name-masking detection (a sender name claiming to be a
    brand while the address doesn't match) hits this gap — it is an
    architectural limit of that module, not something a pack's data can fix.
+   Verified against `main` 2026-12-13, re-confirmed 2026-12-22 (`grep
+   IMPERSONATED_BRANDS packages/detect/src/emailHeaders.ts` — one flat const,
+   no `region`/`pack` parameter at its call site).
 3. **`checkCustom` (pasted free-text) runs almost none of the gated
    composites** — not family-impersonation, not task-payment, not
    settlement/wallet/endorsement, and none of the authority/brand/foreign-
@@ -318,7 +343,9 @@ still open:
    This is a real, reusable gap the moment a research finding is specifically
    about scam text *pasted* into the free-text box evading detection — flagged
    for visibility, not for action this cycle (no finding this week was
-   custom-channel-specific).
+   custom-channel-specific). Verified against `main` 2026-12-13, re-confirmed
+   2026-12-22; no detection-code changes landed on `main` between those two
+   dates (only dependency bumps and a CI workflow fix).
 4. **Regulator-named-platform lists on a `minimal` pack** (KE's 15-platform
    CMA list, NG's WayvePay/Gvest) — open as a policy question for 4+ cycles
    now: can a `minimal` pack, whose whole tier rule is "no brand/keyword
@@ -381,12 +408,22 @@ https://ppc.land/businesses-stay-liable-for-what-their-ai-agents-tell-shoppers-a
 (ato.gov.au scam-alerts page and a yourlifechoices.com.au article were not
 reached this cycle.)
 
-**GB:** Ofcom "Ho Ho Hoaxed" festive advisory (26 Nov 2026, page not reached
-this cycle — reconstructed from search snippets) · FFNews/
-londonlovesbusiness.com and GBNews, DWP post-outage scam wave (early Dec
-2026).
+**GB:** Ofcom, "Avoid being Ho-Ho-Hoaxed: five festive scams to watch out
+for" (26 Nov 2026) —
+https://www.ofcom.org.uk/phones-and-broadband/scam-calls-and-messages/avoid-being-ho-ho-hoaxed-five-festive-scams-to-watch-out-for
+(URL confirmed 2026-12-22 — not reached directly by the original sweep,
+reconstructed from search snippets then) · FF News, "DWP claimants warned
+over scam text messages following cyber attack" —
+https://ffnews.com/news/dwp-claimants-warned-over-scam-text-messages-following-cyber-attack-8093b09a
+· London Loves Business, same story —
+https://londonlovesbusiness.com/dwp-claimants-warned-over-scam-text-messages-following-cyber-attack/
+(both early Dec 2026; the underlying DWP disruption is reported as a cyber
+incident, not a plain system outage).
 
-**US:** CISA scam-impersonation alert page (cisa.gov) · CFX scam-alert page —
+**US:** CISA, "Phone Scammers Impersonating CISA Employees" (12 June 2024) —
+https://www.cisa.gov/news-events/alerts/2024/06/12/phone-scammers-impersonating-cisa-employees
+(see the **Correction** in the US section — not within this cycle's
+freshness window) · CFX scam-alert page —
 https://www.cfxway.com/scamalert/ · IBTTA bulletin (4 Feb 2026) —
 https://www.ibtta.org/sites/default/files/2026-02/20260204_New-SMS-Phishing-Attacks_Final.pdf
 · FTC job-text alert (Apr 2026) —
@@ -401,9 +438,19 @@ https://resource.netsafe.org.nz/Netsafe-scams-update-August-2026.pdf
 · VisaVerge, Immigration NZ voice-spoofing report —
 https://www.visaverge.com/news/immigration-new-zealand-warns-visa-holders-as-ai-generated-voices-spoof-government-numbers/
 
-**IE:** An Post Christmas delivery-fee advisory · Bank of Ireland
-customs-charge warning (29 Jun 2026) · AIB fraudulent-investment-site
-coverage, Irish Times (26 Jun 2026).
+**IE:** An Post, "How to Spot and Avoid Delivery Scams This Festive
+Season" (undated, An Post's own site) —
+https://www.anpost.com/Money/Managing-Finances/Blog/How-to-Spot-and-Avoid-Delivery-Scams-This-Festive-Season
+· Donegal Now, Garda warning on An Post scam texts (undated) —
+https://donegalnews.com/donegal-gardai-issue-warning-over-an-post-scam-text
+· Bank of Ireland, "Bank of Ireland warns about expected scams on new
+customs charges" (29 Jun 2026) —
+https://www.bankofireland.com/about-bank-of-ireland/press-releases/2026/bank-of-ireland-warns-about-expected-scams-on-new-customs-charges/
+· Irish Times, "AIB reports huge increase in fraudulent investment site
+activity this year" (26 Jun 2026) —
+https://www.irishtimes.com/your-money/2026/06/26/aib-reports-huge-increase-in-fraudulent-investment-site-activity-this-year/
+. All four IE sources are 6+ months old by this sweep — see the freshness
+note in the IE section above.
 
 **CA:** Canadian Anti-Fraud Centre, CAFC-impersonation recovery fraud (via
 money.ca) — https://money.ca/news/canadian-anti-fraud-centre-recovery-fraud-scam
@@ -438,7 +485,11 @@ terms):
   impersonation not in `AUTHORITY_MENTIONS`
 
 BASE-1 (safe-link-wrapper redirect abuse) and BASE-2 (seasonal job-offer
-opener) are MEDIUM priority and were not filed as issues this cycle, per
-the HIGH-only filing rule — they remain as roadmap text above for a future
-cycle to pick up, or to file once BASE-2 in particular has a worked-out
-composite design.
+opener) are MEDIUM priority and were **not filed as issues this cycle**,
+per the HIGH-only filing rule. **Neither is ready to implement as written
+above.** BASE-1 is explicitly held pending a measured false-positive rate
+(see its row in the proposals table) — a future cycle must not ship the
+plain `+15`-on-four-hostnames version without first doing that measurement
+or adding a corroborating-signal gate. BASE-2 needs a worked-out composite
+design before it is issue-ready at all. Both remain as roadmap text for a
+future cycle to pick up the remaining work, not as pre-approved additions.
