@@ -521,12 +521,13 @@ Not measured this cycle.
   and Futura-Sciences (<https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/>).
 - Verbraucherzentrale Hamburg, "Paketdienst-SMS: Vorsicht Abzocke":
   <https://www.vzhh.de/themen/telefon-internet/phishing-mails-spam/smishing-achtung-gefaehrliche-paket-sms-koennen-teuer-werden>;
-  Notebookcheck (2 Dec 2026) on the same seasonal wave.
+  Notebookcheck, "Delivery scams and fake stores: How to check a parcel"
+  (2 Dec 2026), on the same seasonal wave:
+  <https://www.notebookcheck.net/Delivery-scams-and-fake-stores-How-to-check-a-parcel.1462242.0.html>.
 - OJK Satgas PASTI, Semester II 2026 high-level meeting and Jan–Nov 2026
   totals (17 Dec 2026): <https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-Pasti-Perkuat-Pencegahan-dan-Percepat-Penanganan-Aktivitas-Keuangan-Ilegal-Serta-Penipuan-Digital.aspx>.
 - Korea FSC, Lunar New Year "10 Commandments" voice-phishing advisory
-  (10 Feb 2026): fsc.go.kr (not reached directly this cycle; via search
-  index).
+  (10 Feb 2026): <https://www.fsc.go.kr/no010101/86250>.
 - Guardio research on ClickFix "CAPTCHAgeddon" — originally published
   August 2025, not a December 2026 finding (correction noted above):
   <https://cybersecuritynews.com/captchageddon-new-clickfix-attack/>.
