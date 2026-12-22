@@ -2,9 +2,16 @@
 
 ## Methodology note for this cycle
 
-Every proposal below carries a before-score and an after-score, both
-measured against the live detector, never calculated by hand. The
-before-score is the candidate message run as-is. The after-score — for
+Each proposal's headline test message carries a before-score and an
+after-score, both measured against the live detector, never calculated
+by hand — with two named exceptions: the DE proposal's second phrase
+(`"paket nicht zustellbar"`) was never run against a message of its own;
+and AU-2 (the Yepbit lookalike domains) is evidence only and has no
+proposed rule to measure. SG's illustrative bare-brand example
+("Shopee: your parcel is held…") was measured both before and after —
+it's included specifically to show that adding the brand alone makes no
+difference (`unknown 0` both times), not because the proposal is
+expected to move it. The before-score is the candidate message run as-is. The after-score — for
 SG/FR/DE, where the proposal is a pack-data addition (`brandMentions`,
 `urgency.parcel`), not yet in `main` — was obtained by applying that exact
 addition to a local copy of the pack file, running the same message through
@@ -85,12 +92,12 @@ and the "before" scores were
 measured with `checkCustom` rather than `checkSms`/`checkEmail`, which is
 where #579's fix actually lives — measured correctly, the gap this proposal
 described no longer exists. The GitHub issue filed for it (#592) has been
-closed as a duplicate of the already-shipped #566. The exec-summary item,
-the BASE proposals-table row and the acceptance criterion the mistaken
-finding produced have been removed outright; the finding itself, at
-§"AU-W1" below, is kept, but rewritten as a short withdrawal note
-explaining what was wrong and why, in place of the original claim, rather
-than left standing incorrectly.
+closed as a duplicate of the already-shipped #566. The exec-summary item
+and the proposals-table row and acceptance criterion it produced have
+been removed outright; the finding itself, at §"AU-W1" below, is kept,
+but rewritten as a short withdrawal note explaining what was wrong and
+why, in place of the original claim, rather than left standing
+incorrectly.
 
 ## Executive summary — top picks this cycle, ranked by impact × ease
 
@@ -360,9 +367,9 @@ named):
   test message `checkSms("Ihr Paket konnte nicht zugestellt werden. Bitte
   bestätigen Sie die Zustellung hier: http://paket-service.top/x")` —
   the second phrase does not appear in it. That one phrase hit → +10,
-  measured (both before and after applying the pack change) at
-  `likely_scam 45` (the existing link/TLD signal's `suspicious 35` plus
-  the one phrase hit), up from `suspicious 35`. On text alone with no
+  measured at `suspicious 35` before applying the pack change and
+  `likely_scam 45` after (the existing link/TLD signal's `suspicious 35`
+  plus the one phrase hit). On text alone with no
   link, the same single phrase raises `unknown 0` to `unknown 10` — below
   the `suspicious` floor (20) on one hit; this proposal's measurable
   benefit is in combination with the link signal a real lure carries, not
