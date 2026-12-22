@@ -139,6 +139,10 @@ const AU = {
   moneysmart: { label: "MoneySmart", url: "https://moneysmart.gov.au/online-safety/protect-yourself-from-scams" },
   acma: { label: "ACMA", url: "https://www.acma.gov.au/scams" },
   studyassist: { label: "StudyAssist", url: "https://www.studyassist.gov.au" },
+  qldromance: { label: "Queensland Government", url: "https://statements.qld.gov.au/statements/104455" },
+  waromance: { label: "WA Government", url: "https://www.wa.gov.au/government/media-statements/Cook%20Labor%20Government/Tainted-love%3A-romance-scam-victims-climb-in-2025--20260214" },
+  uac: { label: "UAC key dates", url: "https://uac.edu.au/key-dates" },
+  sydneyuni: { label: "University of Sydney", url: "https://www.sydney.edu.au/students/safety/scams.html" },
 } satisfies Record<string, SeasonSource>;
 
 const AU_SEASONS: ScamSeason[] = [
@@ -289,18 +293,24 @@ const AU_SEASONS: ScamSeason[] = [
     title: "Valentine's & romance scams",
     window: { startMonth: 1, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
-    why: "Dating-app signups spike around Valentine's Day, and romance scams are patient — the contact made now is the one asking for money in six months.",
+    why: "February is a peak month: Queensland says about a quarter of its romance scam losses in the past year came in February alone. These scams are also patient, so a contact made now may not ask for money until winter.",
     lures: [
-      "Fast-moving affection from someone who won't video call",
+      "Fast-moving affection from someone who always has a reason not to meet",
+      "A quick push to move from the dating app to WhatsApp, WeChat or LINE",
+      "A video call that looks real but was faked with AI",
       "A crypto or share \"opportunity\" introduced by a new partner",
       "An emergency needing money before you've ever met",
+      "Being asked to keep the relationship, or the money, a secret",
     ],
-    advice: "Anyone who won't video call, and anyone who moves the conversation to investing, is running a script. Money sent is money gone — reverse-image-search their photos.",
-    sources: [AU.scamwatch, AU.moneysmart],
-    // Re-checked 2026-09-29: citations reachable. The 2026-09-27 sweep was a
-    // quiet AU cycle and recorded no new text-side signal.
-    // Content unchanged.
-    reviewed: "2026-09-29",
+    advice: "Don't send money, ID or bank details to anyone you haven't met in person. A video call no longer proves someone is real, because those can be faked. Treat any talk of investing as the scam, reverse-image-search their photos, and tell a friend about them.",
+    sources: [AU.scamwatch, AU.moneysmart, AU.qldromance, AU.waromance],
+    // Re-checked 2026-12-22 against two state warnings from February 2026.
+    // Queensland (6 Feb): February is a peak, with around a quarter of the
+    // year's losses. Western Australia (14 Feb): fake video calls are becoming
+    // more common, which made the old advice unsafe, since it treated a video
+    // call as the test. The claim that dating-app signups spike had no source
+    // and is gone. Window unchanged.
+    reviewed: "2026-12-22",
   },
   {
     id: "winter-energy",
@@ -345,25 +355,30 @@ const AU_SEASONS: ScamSeason[] = [
   {
     id: "uni-offers",
     title: "University offers & enrolment",
-    // Main-round offers land in January; enrolment, HECS-HELP and scholarship
-    // paperwork run through February. Overlaps back-to-school but the target is
+    // Opens just before the 23 December round, which UAC calls its main one and
+    // VTAC and QTAC also run; offers continue through January, and enrolment,
+    // HECS-HELP and scholarship paperwork through February. Wraps the year end. Overlaps back-to-school but the target is
     // different — school-age parents vs. new tertiary students — and so are the
     // lures, so it earns its own row rather than folding in.
-    window: { startMonth: 1, startDay: 5, endMonth: 2, endDay: 28 },
+    window: { startMonth: 12, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
     why: "Offers, enrolment fees and scholarship paperwork all move in the same few weeks, and a new student has no baseline for what the university's real emails and fees look like yet.",
     lures: [
       "\"Pay your enrolment deposit now to secure your place\"",
       "\"You've been awarded a scholarship — pay a processing fee to release it\"",
+      "An \"agent\" offering to pay your tuition for you at a 10-20% discount",
       "\"Your HECS-HELP debt is overdue\"",
       "Fake student accommodation deposits paid by bank transfer",
     ],
-    advice: "Log in to your offer through the tertiary admission centre or the university's own site, never a link in a message. No genuine scholarship charges a fee to release it.",
-    sources: [AU.scamwatch, AU.studyassist],
-    // Re-checked 2026-09-29: citations reachable. The 2026-09-27 sweep was a
-    // quiet AU cycle and recorded no new text-side signal.
-    // Content unchanged.
-    reviewed: "2026-09-29",
+    advice: "Log in to your offer through the tertiary admission centre or the university's own site, never a link in a message. Pay fees only through the university's own student portal, never through someone offering a discount. No genuine scholarship charges a fee to release it.",
+    sources: [AU.scamwatch, AU.studyassist, AU.uac, AU.sydneyuni],
+    // Re-checked 2026-12-22. UAC's 2027 dates put its main round on
+    // 23 December, so the window opens on 20 December instead of 5 January.
+    // The University of Sydney (updated 26 Nov 2026) and UTS both warn about
+    // discounted-fee "agents"; UTS gives the 10-20% figure. Sydney also covers
+    // rental scams. Neither mentions the HECS-HELP or scholarship lure, so
+    // those two stand on the earlier review.
+    reviewed: "2026-12-22",
   },
   {
     id: "disaster-recovery",
