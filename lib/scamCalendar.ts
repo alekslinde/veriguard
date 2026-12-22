@@ -224,16 +224,27 @@ const AU_SEASONS: ScamSeason[] = [
     why: "Everyone is expecting deals from brands they don't normally hear from, which is exactly the cover a fake store or discount SMS needs.",
     lures: [
       "Fake online stores advertised on social media",
+      "A copy of a retailer you know, built with AI, with its own product photos, reviews and support chat",
+      "A \"local Australian\" store that isn't on a .au address",
       "\"Your exclusive discount code expires in 1 hour\"",
       "Brand impersonation SMS with shortened links",
       "Too-good-to-be-true prices on sold-out items",
     ],
-    advice: "Type the retailer's address in yourself rather than tapping the ad or the text. If a store is new to you, check how long the domain has existed before you enter card details.",
+    advice: "Type the retailer's address in yourself rather than tapping the ad or the text. If a store is new to you, check how long the domain has existed before you enter card details, and pay by card rather than bank transfer.",
     sources: [AU.scamwatch, AU.accc],
     // Re-checked 2026-09-29: citations reachable. The 2026-09-27 sweep was a
     // quiet AU cycle and recorded no new text-side signal.
     // Content unchanged.
-    reviewed: "2026-09-29",
+    //
+    // Re-checked 2026-12-22 against the 2026-11-15 to 2026-12-13 sweeps, which
+    // all recorded this season's fake stores: the ACCC's "ghost stores"
+    // warning, the Australian Banking Association's (10 Nov 2026), and Akamai
+    // and CommBank naming JB Hi-Fi, Harris Farm, IKEA and Aldi as cloned with
+    // generative AI. Two lures added, and "pay by card" added to the advice.
+    // The names stay on the radar entry, since they change yearly. Window and
+    // confidence unchanged. Neither citation was reported dead: Scamwatch and
+    // the ACCC refuse the checker and answer a browser.
+    reviewed: "2026-12-22",
   },
   {
     id: "christmas-parcels",
@@ -246,6 +257,7 @@ const AU_SEASONS: ScamSeason[] = [
       "\"Your parcel is held — pay a redelivery fee\"",
       "Fake Australia Post and courier tracking pages",
       "\"Invalid postal code, update your address\"",
+      "A failed-delivery text or email with a QR code to scan instead of a link",
       "Fake charity appeals in the giving season",
       "A Marketplace \"buyer\" who sends a courier link or QR code for you to arrange pickup and payment",
     ],
@@ -260,7 +272,17 @@ const AU_SEASONS: ScamSeason[] = [
     // Marketplace sellers — the seller-side version of this season's parcel
     // lures, already caught by the quishing rule and the parcel wording. Added
     // to the lures and advice above; window and confidence unchanged.
-    reviewed: "2026-11-02",
+    //
+    // Re-checked 2026-12-22 against the 2026-12-13 sweep and the report it
+    // cites (The Nightly, 18 Nov 2026, read at source): Australia Post
+    // describes failed-delivery texts and emails blaming a postcode or street
+    // number, carrying a link or a QR code, and tells people to track in its
+    // app. That matches the lures above; the QR code in the delivery message
+    // itself is added. The same warning mentions gift card scams that use AI
+    // to mimic voices, in one line with no detail, so nothing is added for it.
+    // Australia Post's citation answers the checker; Scamwatch refuses it and
+    // answers a browser.
+    reviewed: "2026-12-22",
   },
   {
     id: "romance",

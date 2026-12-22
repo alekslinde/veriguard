@@ -473,6 +473,14 @@ describe("coverage claims match the shipped detector", () => {
     { id: "hi-mum", text: "Hi Mum, I've been in an accident and need bail money urgently", flag: /urgency/i },
     { id: "property-settlement-redirect", text: "Ahead of Friday's property settlement please note our trust account has moved banks. Please use the new BSB 062-000, account 12345678.", flag: /Property settlement funds redirected/i },
     { id: "centrelink-bonus-payment", text: "You are eligible for a new Centrelink bonus payment. Confirm your myGov details to receive your bonus payment now.", flag: /bonus payment/i },
+    // An invented name, so the "as seen on" branch carries it alone, with the
+    // link as the call to action. `covered` again since the 2026-12-20
+    // promotion; the no-link half is asserted separately below.
+    { id: "deepfake-investment", text: "BREAKING: As seen on 9News. Jane Smith reveals the AI trading platform making Aussies rich. Guaranteed returns, limited spots. https://news9-invest.com/article", flag: /Investment pitch borrowing a public figure's name/i },
+    { id: "stock-tips-group", text: "I'm a senior analyst at CommSec. Join our exclusive trading group on WhatsApp for daily stock tips.", flag: /well-known company/i },
+    { id: "easypark-parking-payment", text: "EasyPark: there was a problem with your parking payment. Update your card details at https://easypark-au-billing.com to avoid a fine.", flag: /well-known company/i },
+    { id: "invoice-payment-redirect", text: "Our banking details have changed. Please remit all outstanding invoices to the new account before Friday to avoid late fees.", flag: /Payment details presented as recently changed/i },
+    { id: "crypto-wallet-update", text: "MetaMask: a mandatory update is required by 1 December or you will lose access to your wallet. Update now: https://metamask-update.io", flag: /Fake crypto-wallet update/i },
   ];
 
   it("covers every sampled entry with a live signal", async () => {
@@ -493,7 +501,7 @@ describe("coverage claims match the shipped detector", () => {
     // is a failing test if it ever changes rather than a comment nobody reads.
     // If one of these starts scoring, the rule shipped and the badge should be
     // upgraded — that is a pass-worthy change, so the assertion is the prompt.
-    const { checkSms } = await import("@veriguard/detect/scamDetector");
+    const { checkSms, checkUrl } = await import("@veriguard/detect/scamDetector");
 
     // "Hi Mum" opener: base.ts covers the money stage, not the first contact.
     expect(checkSms("Hi Mum, this is my new number, my phone broke").score).toBe(0);
@@ -504,17 +512,36 @@ describe("coverage claims match the shipped detector", () => {
     const flags = checkSms("This is the Chinese Embassy. Pay a bond to clear your name.").flags;
     expect(flags.some((f) => /foreign police or government authority/i.test(f))).toBe(true);
 
-    // Deepfake investment: the fake "as seen on <AU outlet>" claim scores
-    // nothing (2026-11-08 sweep, AU-D1: credit only from "guaranteed
-    // returns"; probed 2026-11-09: safe 12). When an "as seen on" rule ships this fails, and
-    // the entry's badge should go back to `covered`.
-    const deepfake = checkSms(
+    // Cloned storefronts: a lookalike is caught only for a retailer the pack
+    // lists, and a ghost store has no brand to match at all (probed
+    // 2026-12-22). The first assertion is the half that IS covered, so the
+    // badge cannot quietly become `none` either.
+    const impersonates = (url: string) =>
+      checkUrl(url, undefined, "AU").flags.some((f) => /Impersonates/i.test(f));
+    expect(impersonates("https://ikea-australia-sale.com")).toBe(true);
+    // Harvey Norman is named in the same reporting and is not listed. When it
+    // is, this fails, and the entry's `detection` sentence should name it.
+    expect(impersonates("https://harveynorman-deals.com")).toBe(false);
+    // A store under a name of its own. If a rule ever reaches these, the
+    // badge should go to `covered`.
+    expect(checkUrl("https://aussie-outdoor-boutique.com", undefined, "AU").score).toBe(0);
+  });
+
+  it("scores the deepfake pitch only when it carries a call to action", async () => {
+    // The limit the deepfake entry's `detection` sentence states. This lure was
+    // the pinned gap that kept the entry `partial` from 2026-11-08 (safe 12).
+    // The rule that shipped needs a link, a group invite or a named platform
+    // beside the borrowed credibility, because a news story shared with its
+    // link has a name and a link too. So the same words WITH a link are
+    // sampled above as covered, and without one they stay unflagged here.
+    const { checkSms } = await import("@veriguard/detect/scamDetector");
+    const bare = checkSms(
       "BREAKING: As seen on 9News — Jane Smith reveals the AI trading platform making Aussies rich. Guaranteed returns, limited spots.",
       undefined,
       "AU",
     );
-    expect(deepfake.flags.some((f) => /as seen on/i.test(f))).toBe(false);
-    expect(deepfake.verdict).toBe("safe");
+    expect(bare.flags.some((f) => /public figure/i.test(f))).toBe(false);
+    expect(bare.verdict).toBe("safe");
   });
 
   it("keeps n/a entries genuinely undetectable in text", async () => {
