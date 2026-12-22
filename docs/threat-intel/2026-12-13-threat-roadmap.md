@@ -324,12 +324,15 @@ interface notes).
   trusted security vendor's own domain, with the real destination resolved
   server-side via a token rather than carried in a query parameter — a shape
   the existing `NESTED_URL_PARAM` regex structurally cannot see.
-- **Quishing volume and lure-content shift, not a new mechanism.** Microsoft-
-  cited detections rose 7.6M→18.7M Jan–Mar 2026; ESET estimates QR codes in
-  ≥11% of H1 2026 phishing email. Lure themes have shifted (GTA VI-hype
-  phishing, fake corporate HR/payroll-benefits QR codes) but the underlying
-  signal — a QR code in a message — is already covered; these are content
-  updates to an existing detection, not a new one.
+- **Quishing volume and lure-content shift, not a new mechanism.**
+  Background — both volume figures are well outside the 1–2 month window
+  (Microsoft-cited detections rose 7.6M→18.7M Jan–Mar 2026; ESET's H1 2026
+  report, covering Dec 2025–May 2026, estimates QR codes in ≥11% of
+  phishing email), cited only to show the trend's scale. Lure themes have
+  shifted since (GTA VI-hype phishing, fake corporate HR/payroll-benefits
+  QR codes) but the underlying signal — a QR code in a message — is already
+  covered; these are content updates to an existing detection, not a new
+  one.
 - **AI voice-clone "scam-as-a-service" industrialisation.** Background —
   Trend Micro's source (16 Apr 2026) is well outside the 1–2 month window,
   cited for the established trend, not as a fresh finding. It describes
