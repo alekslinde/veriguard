@@ -207,8 +207,9 @@ it were measured with `checkCustom` rather than `checkSms`/`checkEmail`,
 which is where #579's `invoiceRedirect` gate actually lives: measured
 correctly, "Our banking details have changed. Please remit all outstanding
 invoices to the new account below before Friday to avoid late fees." already
-scores `suspicious 30` today via that gate. See the Methodology note at the
-top of this file for the full correction; the GitHub issue filed from the
+scores `suspicious 30` today via that gate. See the Correction under
+"Step 1 — live orientation" near the top of this file for the full
+account; the GitHub issue filed from the
 original mistake (#592) has been closed as a duplicate.
 
 **AU-2. ASIC's Yepbit enforcement names four specific lookalike domains.**

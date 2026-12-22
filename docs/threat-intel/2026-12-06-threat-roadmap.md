@@ -25,7 +25,8 @@ figure, the exact time-pressure wording, the label-word vs substring
 choice — are taken from the shipping PRs' own descriptions (#577, #578,
 #579, #581), not independently re-run against the live detector for this
 Status block. Only **BASE-D2**'s `invoiceRedirect` gate was separately live-tested
-(see the Correction in `2026-12-20-threat-roadmap.md`'s Methodology note),
+(see the Correction under "Step 1 — live orientation" in
+`2026-12-20-threat-roadmap.md`),
 and that test confirmed the gate
 fires as shipped — "Our banking details have changed… before Friday to
 avoid late fees" scores `suspicious 30` via `checkSms`, matching #579's own
