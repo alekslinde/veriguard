@@ -173,6 +173,24 @@ describe("CI covers what ships", () => {
   });
 });
 
+describe("every commit on main is checked", () => {
+  /** The concurrency group a run lands in, resolving the expressions it uses. */
+  const group = (file: string, event: string, ref: string, sha: string) =>
+    value(source(file), "group").replace(/\$\{\{(.+?)\}\}/g, (_, expr: string) =>
+      new Function("github", `return ${expr.replace(/==/g, "===")}`)({
+        workflow: "w", event_name: event, ref, sha,
+      }));
+
+  it.each(["ci.yml", "licensing.yml"])("%s cancels only a PR's replaced run", (file) => {
+    const main = "refs/heads/main";
+    expect(group(file, "push", main, "a")).not.toBe(group(file, "push", main, "b"));
+    const pr = "refs/pull/1/merge";
+    expect(group(file, "pull_request", pr, "a")).toBe(group(file, "pull_request", pr, "b"));
+    expect(group(file, "pull_request", pr, "a")).not.toBe(group(file, "pull_request", "refs/pull/2/merge", "a"));
+    expect(value(source(file), "cancel-in-progress")).toBe("true");
+  });
+});
+
 describe("check-sources --stale --since", () => {
   let repo: string;
   const registry = (updated: string, name: string, comment = "") =>
