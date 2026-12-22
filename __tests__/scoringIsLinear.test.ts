@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, it, expect } from "vitest";
-import { checkSms, checkEmail, checkCustom } from "@veriguard/detect/scamDetector";
+import { checkSms, checkEmail, checkCustom, analyzeContent } from "@veriguard/detect/scamDetector";
 
 // Scoring cost grows with the length of the input, not with its square.
 //
@@ -157,6 +157,36 @@ describe("scoring cost grows linearly in the length of the input", () => {
       ).toBeLessThan(MAX_GROWTH);
     });
   }
+
+  // `analyzeContent` is the entry point behind a paste, and the only one that
+  // collects links written without a scheme. Those were trimmed with
+  // `/[.,;:!?)]+$/` after the schemed path had moved to an index scan, so the
+  // own-site case above passed while "auspost.com.au/!!!…x" was still quadratic:
+  // a run of 40,000 took 1.6s and 99,000 took 7.9s. No `check*` function reaches
+  // that trim with this input, which is why it has its own case; both kinds of
+  // link share the one index scan now. Timed in sequence rather than through
+  // `medianMs` because the call is async.
+  it("analyzeContent — schemeless link with a long run of punctuation inside it", async () => {
+    const build = (n: number) => "Track your parcel at auspost.com.au/" + "!".repeat(2 * n) + "x";
+    const medianAsyncMs = async (text: string) => {
+      const samples: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        const t0 = performance.now();
+        await analyzeContent(text, undefined, "AU");
+        samples.push(performance.now() - t0);
+      }
+      return samples.sort((a, b) => a - b)[1];
+    };
+    const small = await medianAsyncMs(build(SMALL));
+    const large = await medianAsyncMs(build(LARGE));
+    if (large < FLOOR_MS) return;
+
+    const growth = large / Math.max(small, 0.05);
+    expect(
+      growth,
+      `analyzeContent took ${small.toFixed(1)}ms at ${SMALL} chars and ${large.toFixed(1)}ms at ${LARGE} — ${growth.toFixed(1)}× for 4× the input, which is superlinear`,
+    ).toBeLessThan(MAX_GROWTH);
+  });
 
   it("scores a large adversarial input in a time a request can afford", () => {
     // The ratio test above cannot see a cost that is linear but enormous, so

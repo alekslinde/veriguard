@@ -251,3 +251,34 @@ describe("the sentence-break guard is not a bypass", () => {
     expect(cards).toHaveLength(1);
   });
 });
+
+// A schemeless link gets the trim a schemed one gets, from the same function, so
+// the two spellings of an address cannot disagree about where it ends.
+describe("a schemeless link is trimmed as a schemed one is", () => {
+  const values = async (text: string) => (await urlCards(text)).map((c) => c.value);
+
+  it.each([
+    ["sentence punctuation", "Track it at auspost.com.au/track.", "auspost.com.au/track"],
+    ["a run of punctuation", "Track it at auspost.com.au/track?!...", "auspost.com.au/track"],
+    ["the prose's closing bracket", "(see auspost.com.au/track)", "auspost.com.au/track"],
+    ["markdown emphasis", "Track it at **auspost.com.au/track**", "auspost.com.au/track"],
+  ])("drops %s from the end", async (_label, text, expected) => {
+    expect(await values(text)).toEqual([expected]);
+  });
+
+  it("keeps a bracket the address opened itself", async () => {
+    expect(await values("Read en.wikipedia.org/wiki/Scam_(fraud)")).toEqual([
+      "en.wikipedia.org/wiki/Scam_(fraud)",
+    ]);
+  });
+
+  it("leaves punctuation inside the path alone", async () => {
+    expect(await values("Go to auspost.com.au/a!b.c?d=1, thanks")).toEqual(["auspost.com.au/a!b.c?d=1"]);
+  });
+
+  it("ends the address where the schemed spelling ends it", async () => {
+    const [bare] = await values("Track it at auspost.com.au/track**.");
+    const [schemed] = await values("Track it at https://auspost.com.au/track**.");
+    expect(schemed).toBe(`https://${bare}`);
+  });
+});
