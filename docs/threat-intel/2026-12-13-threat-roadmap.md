@@ -8,7 +8,7 @@
 | GB | deep | full tier, weekly |
 | US | deep | full tier, weekly |
 | NZ | deep | full tier, weekly — thin cycle, little within the freshness window |
-| IE | deep | full tier, weekly — no source within the freshness window this cycle; every citation is either 6+ months old or undated (see the freshness note in the IE section) |
+| IE | deep | full tier, weekly — no source within the freshness window this cycle; every citation is either ~5 months old or undated (see the freshness note in the IE section) |
 | CA | light | partial tier, weekly |
 | AE | light | minimal tier, rotation (stalest-first, per `check-research-freshness.ts`) — no in-window evidence found; nothing dated within the last 1–2 months turned up |
 | BR | light | minimal tier, rotation — no in-window evidence; its one source is 14 Jan 2026, well outside the freshness window |
@@ -139,7 +139,7 @@ That is a real result, not an absence of research.
   "cyber attack"/"cyber incident" wording or the looser "system outage"
   phrasing scores identically — `suspicious`/35 via the existing authority +
   urgency rules in every case tested. Checked, not a gap. Sources: FFNews/
-  londonlovesbusiness.com (early Dec 2026); GBNews.
+  londonlovesbusiness.com (early Dec 2026).
 - **Ofcom "Avoid being Ho-Ho-Hoaxed" festive advisory (26 Nov 2026).**
   Titled as five festive scams; only three are confirmed here: fake
   missed-parcel texts, bogus seasonal job offers, and "you've won a
@@ -178,9 +178,15 @@ That is a real result, not an absence of research.
   "Phone Scammers Impersonating CISA Employees"
   (https://www.cisa.gov/news-events/alerts/2024/06/12/phone-scammers-impersonating-cisa-employees
   ), dated 12 June 2024 — well outside this cycle's 1–2 month window.
-  Coverage of it keeps recirculating (Tripwire, BankInfoSecurity,
-  Infosecurity Magazine, Dark Reading — all undated re-posts in search
-  results), but no outlet dates a fresh 2026 recurrence. It is included
+  Coverage of it keeps recirculating without a fresh 2026 date (Tripwire —
+  https://www.tripwire.com/state-of-security/watch-out-cisa-warns-it-being-impersonated-scammers
+  ; BankInfoSecurity —
+  https://www.bankinfosecurity.com/cisa-warns-government-impersonation-scammers-are-on-rise-a-25501
+  ; Infosecurity Magazine —
+  https://infosecurity-magazine.com/news/cisa-phone-scammers-impersonating
+  ; Dark Reading —
+  https://darkreading.com/cyberattacks-data-breaches/widespread-vishing-impersonates-cisa-staff
+  ). It is included
   because the detector gap itself is real and current, verified against the
   live engine independent of the source's age: a representative lure ("This
   is Agent Smith from CISA… you must purchase gift cards…") scores only
@@ -280,12 +286,17 @@ interface notes).
   what a text/URL checker can see — the same architectural limit as every
   other quishing-evasion item already on the standing watchlist. Not
   proposable as a rule.
-- **ES:** the AEAT tax-agency smishing wave (first flagged ~May 2026) is
-  still reactivating per August 2026 reporting — but `es.ts` already lists
-  `aeat`/`agencia tributaria` in `AUTHORITY_MENTIONS`. Not a gap. A reported
-  SMS thread-injection pattern (scam texts landing in the same thread as a
-  user's real bank SMS) is single-sourced and undated; carried to the
-  watchlist pending corroboration.
+- **ES:** the AEAT tax-agency smishing wave, first flagged 25 May 2026
+  (INCIBE —
+  https://www.incibe.es/ciudadania/avisos/la-agencia-tributaria-no-ha-emitido-ninguna-comunicacion-dirigida-usted
+  ) and still reactivating as of the June 2026 tax-return season (Maldita.es
+  — https://maldita.es/desinfo/20260609/timos-sms-correo-agencia-tributaria-renta/
+  ) — both well outside this cycle's window, cited as background — but
+  `es.ts` already lists `aeat`/`agencia tributaria` in `AUTHORITY_MENTIONS`.
+  Not a gap. A reported SMS thread-injection pattern (scam texts landing in
+  the same thread as a user's real bank SMS) has no source that could be
+  re-found this cycle; carried to the watchlist as unconfirmed, pending
+  corroboration.
 - **FR:** two items, neither proposable this cycle. A "wrong number" pig-
   butchering opener is a known global pattern, left unattributed to any
   outlet here since no primary French source names it specifically. The
@@ -503,9 +514,10 @@ https://www.bankofireland.com/about-bank-of-ireland/press-releases/2026/bank-of-
 activity this year" (26 Jun 2026) —
 https://www.irishtimes.com/your-money/2026/06/26/aib-reports-huge-increase-in-fraudulent-investment-site-activity-this-year/
 
-The Bank of Ireland and AIB items are 6+ months old by this sweep, and the
-An Post and Donegal Now items are undated; none falls within this cycle's
-freshness window — see the freshness note in the IE section above.
+The Bank of Ireland and AIB items are about 5 months old by this sweep
+(29/26 June 2026), and the An Post and Donegal Now items are undated;
+none falls within this cycle's freshness window — see the freshness note
+in the IE section above.
 
 **CA:** Canadian Anti-Fraud Centre, CAFC-impersonation recovery fraud (via
 money.ca) — https://money.ca/news/canadian-anti-fraud-centre-recovery-fraud-scam
@@ -520,6 +532,12 @@ https://www.uai.com.br/economia/2026/01/14/banco-central-alerta-brasileiros-do-g
 https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/
 · Daily Geek Show, same pattern —
 https://dailygeekshow.com/arnaque-sms-colis-ia/
+· INCIBE, AEAT smishing alert (25 May 2026) —
+https://www.incibe.es/ciudadania/avisos/la-agencia-tributaria-no-ha-emitido-ninguna-comunicacion-dirigida-usted
+· Maldita.es, AEAT tax-season reactivation (9 Jun 2026) —
+https://maldita.es/desinfo/20260609/timos-sms-correo-agencia-tributaria-renta/
+(the ES thread-injection claim has no source that could be re-found this
+cycle — carried to the watchlist as unconfirmed, not cited here.)
 
 **Cross-region/global:** Cloudflare, Proofpoint/Intermedia link-wrapping
 abuse —
