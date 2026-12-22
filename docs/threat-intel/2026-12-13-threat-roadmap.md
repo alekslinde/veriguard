@@ -34,26 +34,40 @@ A quiet cycle. Most leads investigated this week turned out to already be
 caught by existing rules once measured against the live detector — which is
 the point of the verification discipline this archive requires, and is
 recorded below as explicit negative results rather than silently dropped.
-Four items came out of that check, across three different categories:
+Five items came out of that check, across three different categories:
 
 **A fresh finding this cycle, filed as an issue:**
 
-1. **AU-1 — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
-   `TYPOSQUAT_BRANDS`/`BRAND_MENTIONS`): Lorna Jane, NET-A-PORTER, Harvey
-   Norman. Measured: a clean-TLD lookalike for any of the three scores
-   `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed
-   in the 2026-12-06 roadmap's issue #570 — are already shipped; this closes
-   the rest of the Avast-reported list.) **Two implementation subtleties
-   found while verifying this, both detailed in the proposals table:**
-   NET-A-PORTER needs *both* a hyphenated and unhyphenated substring entry
-   to catch real and lookalike hostnames alike, and Harvey Norman's real
-   `.com.my` site would false-positive because no Malaysia pack exists to
-   exempt it.
+1. **AU-1 — two AI-cloned retail-storefront brands** (target: `regions/au.ts`
+   `TYPOSQUAT_BRANDS`/`BRAND_MENTIONS`): Lorna Jane, NET-A-PORTER. Measured:
+   a clean-TLD lookalike for either scores `safe`/0–10 today. (`jbhifi`,
+   `harrisfarm`, `aldi` and `ikea` — proposed in the 2026-12-06 roadmap's
+   issue #570 — are already shipped.) **One implementation subtlety found
+   while verifying this, detailed in the proposals table:** NET-A-PORTER
+   needs *both* a hyphenated and unhyphenated substring entry to catch real
+   and lookalike hostnames alike.
+
+**A third brand from the same Avast-reported list, held rather than filed,
+because the clean fix would weaken an unrelated protection:**
+
+2. **AU-2 — Harvey Norman, the third brand in the same storefront campaign**
+   (target: `regions/au.ts`). Held, not filed: the obvious fix — add
+   `harveynorman` to `TYPOSQUAT_BRANDS` plus `com.my` to `brandSuffixes`, so
+   the real `harveynorman.com.my` site doesn't false-positive — works for
+   Harvey Norman specifically, but `brandSuffixes` is one global exemption
+   shared by every AU brand (pack-interface note 5), so it would also clear
+   `commbank.com.my`, `auspost.com.my` and every other AU brand's exact-label
+   domain on that suffix, not only Harvey Norman's. That's not a new class of
+   exposure — the identical pattern already exists live for every suffix
+   already in the union — but widening it one TLD further for one storefront
+   brand is a security-posture call this research cycle isn't positioned to
+   make unilaterally, so it stays unshipped pending either a per-brand
+   exemption mechanism or an explicit decision to accept the wider trade.
 
 **A standing gap, not a new campaign, that this cycle's verification pass
 happened to catch — filed as an issue on its own merits:**
 
-2. **US-1 — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
+3. **US-1 — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
    CISA's own alert describing this tactic is dated June 2024 (see the US
    section) — this is not a fresh threat, it is a longstanding gap that
    simply hadn't been checked against the live engine before. Measured: a
@@ -62,11 +76,11 @@ happened to catch — filed as an issue on its own merits:**
    for a real, still-unaddressed miss, which is why it's filed despite not
    being this cycle's "news."
 
-**Two held items — real gaps, no ready-to-ship fix, filed nowhere. A later
-cycle must do the stated further work before implementing either, not ship
-them as described below:**
+**Two more held items — real gaps, no ready-to-ship fix, filed nowhere
+(alongside AU-2 above). A later cycle must do the stated further work
+before implementing any of the three, not ship them as described below:**
 
-3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with
+4. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with
    `urldefense.proofpoint.com`, the one enterprise safe-link wrapper directly
    documented as abused — by Cloudflare, though that report turns out to be
    dated 30 Jul 2025, not 2026 — at the existing low +15 tier. Held:
@@ -74,7 +88,7 @@ them as described below:**
    wraps nearly every outbound link for an organisation that deploys it.
    Needs a measured false-positive rate, or a gate on a corroborating
    signal, before this is issue-ready.
-4. **BASE-2 — unsolicited seasonal job-offer SMS opener** (target:
+5. **BASE-2 — unsolicited seasonal job-offer SMS opener** (target:
    `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
    from home this Christmas! No experience needed… reply YES" scores `safe`/0
    today, and so does the same opener with "$300" in place of "£300" for a
@@ -116,7 +130,8 @@ That is a real result, not an absence of research.
   Lorna Jane, NET-A-PORTER, Harvey Norman, IKEA and Harris Farm. IKEA, Harris
   Farm, JB Hi-Fi and Aldi are already in `au.ts` (issue #570 shipped since the
   2026-12-06 roadmap). Lorna Jane, NET-A-PORTER and Harvey Norman are not —
-  see proposal AU-1. Source:
+  Lorna Jane and NET-A-PORTER are proposal AU-1; Harvey Norman is AU-2,
+  held rather than filed (see the proposals table). Source:
   https://cfotech.com.au/story/avast-warns-of-surge-in-fake-online-shops-in-australia
 - **Sender-ID "Unverified" labelling — already reflected.** Multiple sources
   (Linkt, Services Australia, and ACMA's own "SMS Sender ID Register goes
@@ -390,7 +405,8 @@ interface notes).
 
 | Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|
-| AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `harveynorman`, AND BOTH `netaporter` and `net-a-porter` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries. Both NET-A-PORTER forms are needed: `hostname.includes()` is a literal substring check with no hyphen-stripping, so `netaporter` alone never matches the real `net-a-porter.com` or a hyphenated lookalike, and `net-a-porter` alone never matches an unhyphenated one (`netaporter-sale.com`) — verified against the live engine both ways, neither form is a substring of the other so this doesn't double-score | `packages/detect/src/regions/au.ts` | AU | MEDIUM, not LOW as first measured — no dictionary-word collision for any of the four entries, and no containment clash with existing entries, **but** Harvey Norman's real `harveynorman.com.my` site would score a false `+45` impersonation hit: the brand-owns-the-label exemption checks a global union of every region pack's `brandSuffixes`, and there is no Malaysia pack to contribute `com.my` to it. (Harvey Norman's `.ie`, `.co.nz` and `.com.sg` sites, and both of Lorna Jane's real domains, are fine — checked individually against the live engine: `.ie` and single-label suffixes are exempt by construction, and NZ's/Singapore's own packs already contribute `co.nz`/`com.sg` to the union.) **Binding acceptance criterion, not an open question: `checkUrl` on `harveynorman.com.my` must still return `safe` after this ships** — adding `harveynorman` as a bare substring entry with no further change fails this. The proposed fix: add `com.my` to `au.ts`'s own `brandSuffixes`, plus a regression test for each of the four new entries — any alternative approach must also pass the `harveynorman.com.my` check. **This is not a Harvey-Norman-specific carve-out: `brandSuffixes` is one global union shared by every brand in every pack (`BRAND_SUFFIXES` in `scamDetector.ts`), and `onBrandSuffix` in the brand-owns-label check doesn't re-check which pack contributed a suffix or which brand it was meant for. Once `com.my` is in the union, the same exact-label exemption applies to every other AU brand on `.com.my` too — `commbank.com.my`, `auspost.com.my`, and so on — not only Harvey Norman's.** That is not a new class of exposure this proposal introduces: it is the existing, already-shipped behaviour of every suffix already in the union, verified against the live engine — `commbank.co.nz`, `auspost.co.nz` and `jbhifi.co.nz` (exact label, no change needed) all score `safe`/0 today via `.co.nz`, contributed by `nz.ts` for an unrelated reason, while a lookalike shape like `commbank-secure-login.co.nz` still scores `likely_scam`/55. `com.my` would extend the identical, already-accepted pattern, not create a new one. There is no mechanism in the current interface to scope a suffix addition to one brand — see pack-interface note 5 | HIGH |
+| AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER) | Add `lornajane` AND BOTH `netaporter` and `net-a-porter` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries. Both NET-A-PORTER forms are needed: `hostname.includes()` is a literal substring check with no hyphen-stripping, so `netaporter` alone never matches the real `net-a-porter.com` or a hyphenated lookalike, and `net-a-porter` alone never matches an unhyphenated one (`netaporter-sale.com`) — verified against the live engine both ways, neither form is a substring of the other so this doesn't double-score | `packages/detect/src/regions/au.ts` | AU | LOW — no dictionary-word collision for any of the three entries, no containment clash with existing entries, and both of Lorna Jane's real domains (`.com`/`.us`) are single-label suffixes, exempt by construction — checked individually against the live engine, no equivalent of Harvey Norman's `.com.my` complication (see AU-2) | HIGH |
+| AU-2: AI-cloned retail storefront, Harvey Norman (held) | Add `harveynorman` to `TYPOSQUAT_BRANDS`/`BRAND_MENTIONS` — same shape as AU-1, but Harvey Norman's real `harveynorman.com.my` site would score a false `+45` impersonation hit: the brand-owns-the-label exemption checks a global union of every region pack's `brandSuffixes` (`BRAND_SUFFIXES` in `scamDetector.ts`), and there is no Malaysia pack to contribute `com.my` to it. (Harvey Norman's `.ie`, `.co.nz` and `.com.sg` sites are fine — checked individually against the live engine: `.ie` is exempt by construction, and NZ's/Singapore's own packs already contribute `co.nz`/`com.sg`.) The only known fix — add `com.my` to `au.ts`'s own `brandSuffixes` — is not Harvey-Norman-specific: that field is one global union shared by every brand in every pack, and `onBrandSuffix` in the brand-owns-label check doesn't re-check which pack contributed a suffix or which brand it was meant for. Once `com.my` is in the union, the identical exact-label exemption applies to every other AU brand on `.com.my` too — `commbank.com.my`, `auspost.com.my`, and so on — not only Harvey Norman's. Verified this is not a new class of exposure: the identical pattern already exists live for every suffix already in the union — `commbank.co.nz`, `auspost.co.nz` and `jbhifi.co.nz` (exact label, no change needed) all score `safe`/0 today via `.co.nz`, contributed by `nz.ts` for an unrelated brand, while a lookalike shape like `commbank-secure-login.co.nz` still scores `likely_scam`/55. That existing precedent is why this isn't rated as introducing a brand-new engine flaw — but deliberately widening it one TLD further, for one new storefront brand, on this cycle's say-so alone, is a call this research routine isn't positioned to make: it needs either a per-brand suffix-exemption mechanism (pack-interface note 5), which the interface doesn't have, or an explicit decision elsewhere that the wider trade is acceptable | `packages/detect/src/regions/au.ts` (blocked on a `types.ts` change, or a decision — see pack-interface note 5) | AU | N/A — this is a false-negative question (would `commbank.com.my`-shaped domains stop being flagged), not a false-positive one | HELD — not filed this cycle; needs the interface question resolved first, same footing as BASE-1/BASE-2 |
 | US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — standing gap, not a fresh finding (the source is a June 2024 CISA alert; see the US section): justified on fix-cost/risk grounds — a one-word, zero-containment-risk fix for a real, still-unaddressed miss — not on freshness |
 | BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier. This is the only wrapper host with a primary source documenting abuse — Cloudflare, 30 Jul 2025, so this is dated evidence, not a 2026 finding; Sophos/Inky/Edgepilot/Cudasvc (LevelBlue) and Cisco (named in Proofpoint's own statement, via TechRepublic — https://www.techrepublic.com/article/news-proofpoint-link-wrapping-phishing/ , same period) are out of scope for this proposal — no independent confirmation found | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, this wraps nearly every outbound link for an organisation that deploys it, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
 | BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$NNN a day" or "£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Measured as `safe`/0 for both the £-GB and $-US/AU phrasings of the same opener — the gap is in the shape of the lure, not tied to one region's currency or season name, which is why this is proposed as base rather than per-region. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
@@ -435,8 +451,8 @@ this cycle (5):
    than ordinary brand-name authoring? This needs a decision, not another
    cycle of being carried.
 5. **`brandSuffixes` cannot be scoped to one brand.** Found while verifying
-   AU-1: every pack's `brandSuffixes` feed one shared, global set
-   (`BRAND_SUFFIXES` in `scamDetector.ts`), and the brand-owns-label check
+   AU-2 (Harvey Norman): every pack's `brandSuffixes` feed one shared, global
+   set (`BRAND_SUFFIXES` in `scamDetector.ts`), and the brand-owns-label check
    (`onBrandSuffix`) tests only "is this suffix in the set", never which pack
    contributed it or which brand it was meant to cover. A pack cannot add a
    suffix for its own brand's genuine foreign site without silently granting
@@ -444,11 +460,14 @@ this cycle (5):
    every pack. Confirmed already live today, not hypothetical: `commbank.co.nz`,
    `auspost.co.nz` and `jbhifi.co.nz` (exact label, `.co.nz` contributed by
    `nz.ts` for an unrelated brand) all score `safe`/0, while
-   `commbank-secure-login.co.nz` correctly still scores `likely_scam`/55. AU-1's
-   proposed `com.my` addition extends this same, already-shipped pattern — it
-   does not introduce a new one — but there is no interface-level way to add a
-   suffix for Harvey Norman alone without also granting it to every other AU
-   brand.
+   `commbank-secure-login.co.nz` correctly still scores `likely_scam`/55. This
+   is why AU-2 is held rather than shipped with the obvious `com.my` fix: that
+   fix would extend an already-live pattern, not invent a new one, but there
+   is no interface-level way to add a suffix for Harvey Norman alone without
+   also granting it to every other AU brand, and deciding whether that's an
+   acceptable trade for one storefront brand is a call outside this research
+   routine's remit. A per-brand suffix field on `BrandSet`/`RegionDefinition`
+   would resolve it.
 
 ## Region demand signal
 
@@ -608,23 +627,28 @@ https://www.group-ib.com/blog/chenlun-outsider-phaas-kit/
 
 ## Issues opened
 
-Both HIGH-priority proposals were filed via `gh api` (checked first for
-near-duplicate titles via `gh api search/issues` — none found for CISA,
-Lorna Jane, Harvey Norman, NET-A-PORTER, redirect-wrapper or job-offer
+Both HIGH-priority, ready-to-ship proposals were filed via `gh api` (checked
+first for near-duplicate titles via `gh api search/issues` — none found for
+CISA, Lorna Jane, Harvey Norman, NET-A-PORTER, redirect-wrapper or job-offer
 terms):
 
 - https://github.com/alekslinde/veriguard/issues/586 — AU, AI-cloned retail
-  storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman)
+  storefronts (Lorna Jane, NET-A-PORTER)
 - https://github.com/alekslinde/veriguard/issues/587 — US, CISA
   impersonation not in `AUTHORITY_MENTIONS` (standing gap)
 
-BASE-1 (safe-link-wrapper redirect abuse) and BASE-2 (seasonal job-offer
-opener) are HELD, not MEDIUM-and-pending — and were **not filed as issues
-this cycle**, per the HIGH-only filing rule. **Neither is ready to implement
-as written above.** BASE-1 is explicitly held pending a measured false-positive rate
+AU-2 (Harvey Norman), BASE-1 (safe-link-wrapper redirect abuse) and BASE-2
+(seasonal job-offer opener) are HELD, not MEDIUM-and-pending — and were
+**not filed as issues this cycle**, per the HIGH-only filing rule. **None
+of the three is ready to implement as written above.** AU-2's fix is
+known and one line, but shipping it means deliberately widening a shared
+exemption for every AU brand on `.com.my`, not only Harvey Norman's — see
+pack-interface note 5 — and that decision belongs to a human, not this
+routine. BASE-1 is explicitly held pending a measured false-positive rate
 (see its row in the proposals table) — a future cycle must not ship the
 plain `+15`-on-`urldefense.proofpoint.com` version without first doing
 that measurement or adding a corroborating-signal gate. BASE-2 needs a
 worked-out composite
-design before it is issue-ready at all. Both remain as roadmap text for a
-future cycle to pick up the remaining work, not as pre-approved additions.
+design before it is issue-ready at all. All three remain as roadmap text for
+a future cycle (or a human decision) to pick up, not as pre-approved
+additions.
