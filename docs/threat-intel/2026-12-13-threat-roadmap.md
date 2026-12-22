@@ -14,7 +14,7 @@
 | BR | light | minimal tier, rotation — no in-window evidence; its one source is 14 Jan 2026, well outside the freshness window |
 | DE | light | minimal tier, rotation — one in-window source (11 Nov 2026) |
 | ES | light | minimal tier, rotation — no in-window evidence; the AEAT item is already covered by existing rules, and the thread-injection item is single-sourced and undated |
-| FR | light | minimal tier, rotation — one confirmed in-window-adjacent item (Mar 2026 parcel-photo smishing, dated but outside strict 1–2 months); the second item's sourcing did not hold up on re-check, see the FR section |
+| FR | light | minimal tier, rotation — no in-window evidence; the parcel-photo item is confirmed but dated March 2026 (~9 months old), and the second item's sourcing did not hold up — see the FR section |
 | ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA | skipped | not due this cycle (last researched within their freshness window) |
 
 This cycle returns to the standard rotation after 2026-11-29's one-off
@@ -28,7 +28,7 @@ A quiet cycle. Most leads investigated this week turned out to already be
 caught by existing rules once measured against the live detector — which is
 the point of the verification discipline this archive requires, and is
 recorded below as explicit negative results rather than silently dropped.
-Three results came out of that check, in three different categories:
+Four items came out of that check, across three different categories:
 
 **A fresh finding this cycle, filed as an issue:**
 
@@ -375,10 +375,9 @@ still open:
    and does not switch on the resolved region pack. Any GB/US/etc. proposal
    needing display-name-masking detection (a sender name claiming to be a
    brand while the address doesn't match) hits this gap — it is an
-   architectural limit of that module, not something a pack's data can fix.
-   Verified against `main` 2026-12-13, re-confirmed 2026-12-22 (`grep
-   IMPERSONATED_BRANDS packages/detect/src/emailHeaders.ts` — one flat const,
-   no `region`/`pack` parameter at its call site).
+   architectural limit of that module, not something a pack's data can fix
+   (`grep IMPERSONATED_BRANDS packages/detect/src/emailHeaders.ts` shows one
+   flat const, no `region`/`pack` parameter at its call site).
 3. **`checkCustom` (pasted free-text) runs almost none of the gated
    composites** — not family-impersonation, not task-payment, not
    settlement/wallet/endorsement, and none of the authority/brand/foreign-
@@ -386,9 +385,7 @@ still open:
    This is a real, reusable gap the moment a research finding is specifically
    about scam text *pasted* into the free-text box evading detection — flagged
    for visibility, not for action this cycle (no finding this week was
-   custom-channel-specific). Verified against `main` 2026-12-13, re-confirmed
-   2026-12-22; no detection-code changes landed on `main` between those two
-   dates (only dependency bumps and a CI workflow fix).
+   custom-channel-specific).
 4. **Regulator-named-platform lists on a `minimal` pack** (KE's 15-platform
    CMA list, NG's WayvePay/Gvest) — open as a policy question for 4+ cycles
    now: can a `minimal` pack, whose whole tier rule is "no brand/keyword
@@ -457,8 +454,9 @@ reached this cycle.)
 **GB:** Ofcom, "Avoid being Ho-Ho-Hoaxed: five festive scams to watch out
 for" (26 Nov 2026) —
 https://www.ofcom.org.uk/phones-and-broadband/scam-calls-and-messages/avoid-being-ho-ho-hoaxed-five-festive-scams-to-watch-out-for
-(URL confirmed 2026-12-22 — not reached directly by the original sweep,
-reconstructed from search snippets then) · FF News, "DWP claimants warned
+(the page returns HTTP 403 to automated fetches; see the GB section for
+what could and couldn't be confirmed from search results instead) · FF
+News, "DWP claimants warned
 over scam text messages following cyber attack" —
 https://ffnews.com/news/dwp-claimants-warned-over-scam-text-messages-following-cyber-attack-8093b09a
 · London Loves Business, same story —
