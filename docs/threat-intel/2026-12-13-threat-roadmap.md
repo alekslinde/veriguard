@@ -8,7 +8,7 @@
 | GB | deep | full tier, weekly |
 | US | deep | full tier, weekly |
 | NZ | deep | full tier, weekly — thin cycle, little within the freshness window |
-| IE | deep | full tier, weekly |
+| IE | deep | full tier, weekly — no source within the freshness window this cycle; every citation is either 6+ months old or undated (see the freshness note in the IE section) |
 | CA | light | partial tier, weekly |
 | AE | light | minimal tier, rotation (stalest-first, per `check-research-freshness.ts`) |
 | BR | light | minimal tier, rotation |
@@ -449,8 +449,9 @@ https://www.bankofireland.com/about-bank-of-ireland/press-releases/2026/bank-of-
 · Irish Times, "AIB reports huge increase in fraudulent investment site
 activity this year" (26 Jun 2026) —
 https://www.irishtimes.com/your-money/2026/06/26/aib-reports-huge-increase-in-fraudulent-investment-site-activity-this-year/
-. All four IE sources are 6+ months old by this sweep — see the freshness
-note in the IE section above.
+. The Bank of Ireland and AIB items are 6+ months old by this sweep; the
+An Post and Donegal Now items are undated. None falls within this cycle's
+freshness window — see the freshness note in the IE section above.
 
 **CA:** Canadian Anti-Fraud Centre, CAFC-impersonation recovery fraud (via
 money.ca) — https://money.ca/news/canadian-anti-fraud-centre-recovery-fraud-scam
