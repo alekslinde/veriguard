@@ -18,7 +18,11 @@ proposed rule to measure. SG's illustrative bare-brand example
 ("Shopee: your parcel is held…") was measured both before and after —
 it's included specifically to show that adding the brand alone makes no
 difference (`unknown 0` both times), not because the proposal is
-expected to move it. The before-score is the candidate message run as-is. The after-score — for
+expected to move it. Where a figure below is followed by its arithmetic
+in parentheses — SG's "(exact: 30 + 20)", AU's `checkEmail` 0.7-discount
+breakdown — that arithmetic explains a number that was itself measured,
+never a substitute for measuring it; nothing below was reached by
+calculation alone. The before-score is the candidate message run as-is. The after-score — for
 SG/FR/DE, where the proposal is a pack-data addition (`brandMentions`,
 `urgency.parcel`), not yet in `main` — was obtained by applying that exact
 addition to a local copy of the pack file, running the same message through
@@ -510,10 +514,8 @@ Not measured this cycle.
 ## Issues opened
 
 Checked for duplicates first — no existing open issue matched the ASIC/CFD
-Reserve/DBS/Shopee/livreur/Paket terms. Two prior *closed* issues touch
-adjacent ground: **#521** (the property-settlement/conveyancing composite
-this cycle's AU-1 and the SG/FR/DE proposals have no connection to) and
-**#566**, which turned out — on correction — to be the exact ask this
+Reserve/DBS/Shopee/livreur/Paket terms. One prior *closed* issue,
+**#566**, turned out — on correction — to be the exact ask this
 roadmap originally tried to re-file as new (see the Correction under
 "Step 1 — live orientation").
 
