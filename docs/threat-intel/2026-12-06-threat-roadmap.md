@@ -1,5 +1,81 @@
 # Threat-intelligence roadmap — 2026-12-06
 
+## Status — as at 2026-12-22
+
+"Shipped" below means the named brand, field or file is present in the
+tree, grep-verified — not that its scoring behaviour was re-run against
+the live detector (see the paragraph below the table for which row, if
+any, was).
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| BASE-D1 — Punycode decoding before homoglyph compare | #565 | #578 | 2026-12-13 | ✅ Shipped |
+| BASE-D2 — invoice/payroll BEC redirect widening | #566 | #579 | 2026-12-13 | ✅ Shipped |
+| AU-D1 — CommSec brand/brokerage impersonation | #567 | #577 | 2026-12-13 | ✅ Shipped |
+| US-D1 — major carrier brand gap | #568 | #577 | 2026-12-13 | ✅ Shipped (narrower — see deviation) |
+| TH-D1 — populate empty `noLinkSenders` | #569 | #581 | 2026-12-13 | ✅ Shipped |
+| AU-D2 — AI-cloned retail storefront brands | #570 | #577 | 2026-12-13 | ✅ Shipped |
+
+All six HIGH-priority proposals from this roadmap have the brands, fields
+or files they named present in the current tree — confirmed directly
+against the tree itself (not against any specific commit of the shipping
+PRs), by reading and grepping the files themselves as at 2026-12-22
+(`punycode.ts` exists and is imported;
+`"commsec"`, the `at&t` ampersand spelling (Verizon and T-Mobile already
+existed — see the US-D1 deviation below), `th.ts`'s populated
+`noLinkSenders`, and `"jbhifi"`/`"harrisfarm"`/`"aldi"`/`"ikea"` are all in
+the pack files; the `invoiceRedirect` gate exists in `scamDetector.ts`).
+
+The specific score numbers and gate conditions below — the +30 vs +20
+figure, the exact time-pressure wording, the label-word vs substring
+choice — are taken from the shipping PRs' own descriptions (#577, #578,
+#579, #581), not independently re-run against the live detector for this
+Status block. Only **BASE-D2**'s `invoiceRedirect` gate was separately live-tested
+(see the Correction under "Step 1 — live orientation" in
+`2026-12-20-threat-roadmap.md`),
+and that test confirmed the gate
+fires as shipped — "Our banking details have changed… before Friday to
+avoid late fees" scores `suspicious 30` via `checkSms`, matching #579's own
+figures. The test's actual finding was about a *different* mistake: a new
+proposal in the 2026-12-20 sweep had re-filed this same already-shipped
+BASE-D2 ask as if it were still open, using a `checkCustom` measurement
+that missed the gate entirely. AU-D2 (the retail storefront brands) was
+not live-tested — only its presence in `au.ts` was grep-verified, same as
+the other five rows.
+
+**Deviations** (from the shipping PRs' own descriptions):
+
+- **BASE-D2** shipped at +30, not the +20 the issue's example used
+  informally, and gated behind a required time-pressure cue ("today",
+  "urgently", "before Friday", "avoid late fees"). The issue's own
+  false-positive notes asked for a time-pressure qualifier as a soft
+  signal that would narrow the rule's reach; #579 built it as a hard
+  gate — the row cannot fire at all without that cue, not merely fire
+  more weakly without it. See #579's PR description for the exact gate
+  and its own measured before/after scores.
+- **AU-D2** shipped `aldi` and `ikea` as label words (boundary-matched),
+  not substrings as the original filing proposed. Substring matching would
+  have flagged `geraldine`, `rinaldi`, `ronaldinho` and `mikeallen` as
+  squats; #577's PR description records the correction.
+- **US-D1** shipped narrower than the issue's own title suggests: Verizon
+  and T-Mobile were already present in `us.ts` before this issue was filed
+  (per #568's own "Current coverage" note), so #577 only added the `AT&T`
+  ampersand spelling, the one gap #568 actually identified.
+
+The MEDIUM and LOW-priority proposals below (AU-D3, BASE-D3 through D6,
+GB-D1, and the DE/FR/US/NZ/IT/JP/SG/PL/KE/NG/VN/PH rows) were not
+individually re-checked against the current tree for this block — only the
+six filed HIGH-priority issues were. A future cycle revisiting one of those
+regions should check its specific row before assuming it unshipped.
+
+This Status block, including BASE-D2's live re-test, was written on
+2026-12-22, sixteen days after the sweep below and after every proposal
+had already shipped. The Methodology note immediately below, in
+contrast, is this sweep's own, unedited account of what it did on
+2026-12-06 — it correctly says no proposal was measured then, because
+none had code to measure against yet. The two aren't in tension; they
+describe different dates.
+
 ## Methodology note for this cycle
 
 **No proposal here was measured against the live detector.** Prior
