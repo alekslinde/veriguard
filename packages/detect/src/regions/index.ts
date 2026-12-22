@@ -199,6 +199,7 @@ function buildPack(region: RegionDefinition): RegionPack {
     trustedHostSuffixes: region.trustedHostSuffixes,
     governmentHostSuffixes: region.governmentHostSuffixes,
     brandSuffixes: region.brandSuffixes,
+    brandForeignSites: region.brandForeignSites ?? [],
     authorityOwnDomains: region.authorityOwnDomains ?? [],
     gatedBenefitPhrases: region.gatedBenefitPhrases ?? [],
     brandMentions: region.brandMentions,

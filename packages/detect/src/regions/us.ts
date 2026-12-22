@@ -527,6 +527,13 @@ export const US: RegionDefinition = {
   // `ca.us`), which the PSL does carry. Listing a non-suffix here is a silent
   // no-op, which is why a test asserts every entry resolves.
   brandSuffixes: ["com", "net", "org", "gov", "mil", "us", "co", "io", "me"],
+  // Each served the brand's own site, or redirected to one, on 2026-12-22 (#599).
+  brandForeignSites: [
+    "chase.co.uk", "citibank.com.sg", "capitalone.co.uk", "americanexpress.com.au",
+    "americanexpress.co.uk", "americanexpress.co.nz", "americanexpress.com.sg",
+    "costco.com.au", "costco.co.uk", "costco.co.nz", "fedex.com.au", "fedex.co.uk",
+    "fedex.co.nz", "fedex.com.sg", "fedex.co.in", "walmart.co.za",
+  ],
   brandMentions: { substring: BRAND_MENTIONS, word: BRAND_MENTION_WORDS },
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 

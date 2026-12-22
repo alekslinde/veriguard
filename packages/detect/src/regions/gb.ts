@@ -474,6 +474,10 @@ export const GB: RegionDefinition = {
   // statement, but listing them keeps this field readable as "where UK
   // organisations are" rather than "the leftovers".
   brandSuffixes: ["co.uk", "org.uk", "ac.uk", "gov.uk", "nhs.uk", "police.uk", "me.uk", "ltd.uk", "plc.uk", "net.uk", "uk", "com", "net", "org"],
+  // Each served the brand's own site, or redirected to one, on 2026-12-22 (#599).
+  brandForeignSites: [
+    "octopusenergy.co.nz",
+  ],
   brandMentions: { substring: BRAND_MENTIONS, word: BRAND_MENTION_WORDS },
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 

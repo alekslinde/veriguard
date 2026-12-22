@@ -428,6 +428,17 @@ export interface RegionDefinition {
   brandSuffixes: string[];
 
   /**
+   * Genuine sites that this pack's `typosquatBrands` run on ANOTHER country's
+   * ending, as registrable domains ("jbhifi.co.nz").
+   *
+   * Exempts that one domain from the brand rules, where adding its suffix to
+   * `brandSuffixes` would exempt every brand on it. Add one only after checking
+   * that the site is the brand's, or redirects to a site that is. A foreign site
+   * missing from here costs a low-scoring note, not an accusation.
+   */
+  brandForeignSites?: string[];
+
+  /**
    * Non-government brands impersonated in *message bodies* — delivery apps,
    * telcos, energy retailers, exchanges. Scored lower than an authority mention
    * and with separate copy, since "verify via official channels" reads wrong for
@@ -582,6 +593,8 @@ export interface RegionPack {
   governmentHostSuffixes: string[];
   /** Suffixes this region's brands legitimately register on. */
   brandSuffixes: string[];
+  /** Brands' genuine sites on other countries' endings — see RegionDefinition. */
+  brandForeignSites: string[];
   brandMentions: BrandSet;
   officialSenderNames: string[];
 
