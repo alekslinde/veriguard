@@ -28,28 +28,32 @@ A quiet cycle. Most leads investigated this week turned out to already be
 caught by existing rules once measured against the live detector — which is
 the point of the verification discipline this archive requires, and is
 recorded below as explicit negative results rather than silently dropped.
-Two real, narrow gaps survived that check:
+Four gaps (two HIGH, two MEDIUM) survived that check:
 
-1. **US — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
-   CISA's own alert page confirms callers are impersonating CISA staff to
-   demand payment in cash, gift cards or crypto; measured against the live
-   engine, that script today scores only `suspicious` (37) because CISA
-   earns no authority-mention credit. Cheapest, lowest-risk fix this cycle.
-2. **AU — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
+1. **AU-1 — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
    `typosquatBrands`/`brandMentions`): Lorna Jane, NET-A-PORTER, Harvey
    Norman. Measured: a clean-TLD lookalike for any of the three scores
    `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed in
    the 2026-12-06 roadmap's issue #570 — are already shipped; this closes the
-   rest of the Avast-reported list.)
-3. **BASE — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
+   rest of the Avast-reported list.) HIGH.
+2. **US-1 — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
+   CISA's own alert page confirms callers are impersonating CISA staff to
+   demand payment in cash, gift cards or crypto; measured against the live
+   engine, that script today scores only `suspicious` (37) because CISA
+   earns no authority-mention credit. Cheapest, lowest-risk fix this cycle.
+   HIGH.
+3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
    enterprise safe-link rewrappers now reported abused via compromised
    tenants (Proofpoint URL Defense, Mimecast, Cisco, Symantec/Broadcom).
-   Scored at the existing low +15 tier, same as the current two entries.
-4. **BASE — unsolicited seasonal job-offer SMS opener** (target:
+   Scored at the existing low +15 tier, same as the current two entries —
+   but see the FP caveat in the proposals table: this needs a measured
+   false-positive rate before it's issue-ready, which is why it's MEDIUM and
+   unfiled.
+4. **BASE-2 — unsolicited seasonal job-offer SMS opener** (target:
    `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
    from home this Christmas! No experience needed… reply YES" scores `safe`/0
    today. Needs careful gating (FP risk from genuine seasonal retail
-   recruiting), so this is a design task, not a one-line keyword add.
+   recruiting), so this is a design task, not a one-line keyword add. MEDIUM.
 
 No HIGH-priority GB, IE, NZ or CA proposal survived verification this cycle
 — see each region's section for what was checked and found already covered.
@@ -110,8 +114,8 @@ That is a real result, not an absence of research.
 
 - **DWP post-outage scam wave (early Dec 2026).** Following a DWP system
   outage, fraudulent texts push "direct links" to (re)claim benefits or
-  report earnings — DWP says it never sends these. Measured: `au.ts`'s GB
-  counterpart already carries `dwp` in `AUTHORITY_MENTIONS`; a representative
+  report earnings — DWP says it never sends these. Measured: `gb.ts`
+  already carries `dwp` in `AUTHORITY_MENTIONS`; a representative
   lure text ("DWP: Due to a recent system outage you must reclaim your
   benefit now…") already scores `suspicious`/35 via the existing authority +
   urgency rules. Checked, not a gap. Sources: FFNews/londonlovesbusiness.com
@@ -282,7 +286,7 @@ interface notes).
 |---|---|---|---|---|---|
 | AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
 | US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH |
-| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com`, `protect.mimecast.com`, `secure-web.cisco.com`, `clicktime.symantec.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | MEDIUM — these domains carry substantial legitimate corporate-mail traffic; the existing low score for this tier is the mitigation, same as `lnkd.in` today | MEDIUM |
+| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com`, `protect.mimecast.com`, `secure-web.cisco.com`, `clicktime.symantec.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | **HIGH, not MEDIUM as first drafted** — reviewer-flagged correction: unlike `lnkd.in`, these rewrap *nearly every* outbound link for an organisation that deploys them, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present. Needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before this is issue-ready — not a plain addition to the existing tier | MEDIUM, pending the FP measurement above |
 | BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | MEDIUM |
 
 Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
