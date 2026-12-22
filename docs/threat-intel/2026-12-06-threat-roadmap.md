@@ -12,8 +12,9 @@
 | AU-D2 — AI-cloned retail storefront brands | #570 | #577 | ✅ Shipped |
 
 All six HIGH-priority proposals from this roadmap have the brands, fields
-or files they named present in the current tree — confirmed directly by the
-2026-12-20 sweep via `Read`/`Grep` (`punycode.ts` exists and is imported;
+or files they named present in the current tree — confirmed directly,
+by reading and grepping the files themselves as at 2026-12-22
+(`punycode.ts` exists and is imported;
 `"commsec"`, the `at&t` ampersand spelling (Verizon and T-Mobile already
 existed — see the US-D1 deviation below), `th.ts`'s populated
 `noLinkSenders`, and `"jbhifi"`/`"harrisfarm"`/`"aldi"`/`"ikea"` are all in
@@ -21,9 +22,9 @@ the pack files; the `invoiceRedirect` gate exists in `scamDetector.ts`).
 
 The specific score numbers and gate conditions below — the +30 vs +20
 figure, the exact time-pressure wording, the label-word vs substring
-choice — are taken from each shipping PR's own description (read via
-`git show`), not independently re-run against the live detector by this
-sweep. Only **BASE-D2**'s `invoiceRedirect` gate was separately live-tested
+choice — are taken from the shipping PRs' own descriptions (#577, #578,
+#579, #581), not independently re-run against the live detector for this
+Status block. Only **BASE-D2**'s `invoiceRedirect` gate was separately live-tested
 (see the Correction in `2026-12-20-threat-roadmap.md`'s Methodology note),
 and that test confirmed the gate
 fires as shipped — "Our banking details have changed… before Friday to

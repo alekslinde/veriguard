@@ -53,9 +53,12 @@ hit-counting logic that consumes them is in the part of `scamDetector.ts`
 that was read.) Also read in full: `phoneIntel.ts`,
 the `signals/` composite modules (`settlementRedirect.ts`, `clickfix.ts`,
 `walletUpdate.ts`, `endorsement.ts`, `familyImpersonation.ts`,
-`taskPayment.ts`, `splicedWording.ts`, `phone.ts`), `au.ts`, `gb.ts` (spot),
-`ca.ts` (spot), `sg.ts`, `fr.ts`, `de.ts`, `id.ts`, and the `README.md` archive
-conventions. The last three roadmaps (`2026-12-06`/`2026-11-29`/`2026-11-22`)
+`taskPayment.ts`, `splicedWording.ts`, `phone.ts`), `au.ts`, `sg.ts`,
+`fr.ts`, `de.ts`, `id.ts`, and the `README.md` archive conventions.
+`gb.ts` and `ca.ts` were only spot-read (grepped for specific entries, not
+read end to end), so the GB and CA "already covered" conclusions below
+rest on that narrower check, not a full read. The last three roadmaps
+(`2026-12-06`/`2026-11-29`/`2026-11-22`)
 were read for their watchlist sections and region-coverage tables — carried
 items are addressed in §6 rather than re-investigated from scratch, and the
 2026-12-06 executive summary was checked item-by-item against the live
@@ -127,17 +130,20 @@ than left standing incorrectly.
    specifically named. Measured: the textbook French parcel-smishing opener
    with no link scores `unknown 0` today — completely unseen, not even a
    generic urgency hit.
-4. **[DE]** Seed `de.ts`'s equally empty `urgency.parcel` with the German
-   equivalent, sourced from Verbraucherzentrale Hamburg and a 2 Dec 2026
-   consumer-tech report. Measured: the textbook German opener with its
-   accompanying link (the lure Verbraucherzentrale Hamburg describes always
-   carries one) scores `suspicious 35` today on the link alone; adding the
-   two phrases raises the identical message to `likely_scam 45`, crossing a
-   verdict tier. On text alone, with no link, the two phrases raise the
-   message from `unknown 0` to `unknown 10` — still below the `suspicious`
-   floor (20) on a single phrase match, so this proposal's measurable
+4. **[DE]** Seed `de.ts`'s equally empty `urgency.parcel` with two German
+   phrases, sourced from Verbraucherzentrale Hamburg and a 2 Dec 2026
+   consumer-tech report. Measured on the textbook German opener, which
+   matches only the first of the two phrases: with its accompanying link
+   (the lure Verbraucherzentrale Hamburg describes always carries one),
+   the message scores `suspicious 35` today on the link alone; adding the
+   phrase raises the identical message to `likely_scam 45`, crossing a
+   verdict tier. On text alone, with no link, the same one phrase raises
+   the message from `unknown 0` to `unknown 10` — still below the
+   `suspicious` floor (20) on a single hit, so this proposal's measurable
    benefit is in combination with the link/TLD signal a real lure carries,
-   not on the bare opener by itself.
+   not on the bare opener by itself. (The second phrase,
+   `"paket nicht zustellbar"`, exists to catch the shorter variant of the
+   same lure and wasn't separately measured against a message of its own.)
 
 ## New/evolved threats this week, by region
 
@@ -385,7 +391,7 @@ Not measured this cycle.
 
 | Region | Depth | Notes |
 |---|---|---|
-| AU | deep | 2 findings; 1 new proposal (AU-1), 1 evidence-only (AU-2, no actionable field); 1 withdrawn on correction (AU-W1, already shipped before this sweep ran — see Methodology note) |
+| AU | deep | 3 items below (AU-1, AU-2, AU-W1): 1 new proposal (AU-1), 1 evidence-only with no actionable field (AU-2), 1 withdrawn on correction (AU-W1, already shipped before this sweep ran — see Methodology note) |
 | GB | deep | 1 cluster checked ("spray and pay"), fully already covered; the novel part (SMS-blaster delivery mechanism) has no text signature to add |
 | US | deep | Checked; nothing beyond what's already shipped |
 | NZ | deep | Quiet — no new consumer-scam item in NCSC NZ's public alert feed this cycle, ANZ note too general to action |
@@ -405,9 +411,11 @@ Not measured this cycle.
   still no safe keyword-level rule identified — needs a product decision.
 - **AU — ASIC's four Yepbit lookalike domains.** See Pack-interface notes;
   not actionable without a hostname-list field or a shared blocklist feed.
-- **KR, and the 18 minimal regions not in this cycle's rotation.** Recommend
-  KR and ID get a native-language-source pass before the next rotation touches
-  them again, as recommended since 2026-11-15/12-06.
+- **The 18 minimal regions not targeted by a new proposal this cycle
+  (including KR and ID, both of which got a light check — see §2).**
+  Recommend KR and ID specifically get a native-language-source pass
+  before the next rotation touches them again, as recommended since
+  2026-11-15/12-06.
 - **GB/network-layer "SMS blaster" evasion.** Genuinely new mechanism, no
   text-content signature — same conclusion as the 2026-12-06 roadmap's
   sender-ID/thread-injection item; flagged for a human in case it ever becomes
