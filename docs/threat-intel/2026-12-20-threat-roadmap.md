@@ -36,7 +36,7 @@ claim about what the engine already catches were checked directly against
 the files in this repository, not from memory or from last cycle's
 roadmap.
 
-The region demand signal (§5) was not measured — see that section.
+The region demand signal was not measured — see that section below.
 
 ## Step 1 — live orientation
 
@@ -74,7 +74,8 @@ read end to end), so the GB and CA "already covered" conclusions below
 rest on that narrower check, not a full read. The last three roadmaps
 (`2026-12-06`/`2026-11-29`/`2026-11-22`)
 were read for their watchlist sections and region-coverage tables — carried
-items are addressed in §6 rather than re-investigated from scratch, and the
+items are addressed in the "Lower-priority / watchlist items" section
+below rather than re-investigated from scratch, and the
 2026-12-06 executive summary was checked item-by-item against the live
 code (see below) — it had no Status block when this sweep started; this
 cycle adds one, to `2026-12-06-threat-roadmap.md` itself.
@@ -87,7 +88,7 @@ in `urlSanitizer.ts`), `"commsec"` in `au.ts` (`typosquatBrands`/
 the 2026-12-06 Status block's US-D1 deviation note for the exact scope),
 `th.ts`'s `noLinkSenders` is now populated, `"jbhifi"`/
 `"harrisfarm"`/`"aldi"`/`"ikea"` are in `au.ts`, and the bank-detail
-invoice/payroll BEC widening (exec-summary #2, filed as #566) shipped via
+invoice/payroll BEC widening (the 2026-12-06 roadmap's second executive-summary item, filed as #566) shipped via
 #579 on 2026-12-13.
 
 **Correction (2026-12-22):** this roadmap originally carried the #566
@@ -176,7 +177,8 @@ remaining five domains — `neuroinvest.link`, `enterprisoftwareplatform.com`,
 `womaninfinances.com`, `voltrexgroup.com`, `swisswealthpro.com` — carry no
 alternate name in the source beyond the domain itself.
 
-The proposal below covers nine entries from these nine entities, not a
+The proposal below covers nine entries from eight of these nine entities
+(`enterprisoftwareplatform.com`'s entity is excluded — see below), not a
 one-to-one name count: the CFD Reserve AI / GuardEquity AI entity
 contributes **two** entries, since the source gives both as names for the
 one operation and either could appear in a lure; Zeongrow, Arbinio and BTC
@@ -205,8 +207,8 @@ ordinary enterprise-software discussion. None of these nine overlap with
 `au.ts`'s existing `fakeInvestmentPlatforms` (`yepbit`, `qufc exchange`/
 `qufcexchange`, `loxaris`) or with base's four generic names. Sources: ASIC
 Investor Alert List (asic.gov.au, moneysmart.gov.au), IOSCO I-SCAN, AFM
-(Dutch regulator) mirror warning. See exec-summary #1 for the measured
-before/after.
+(Dutch regulator) mirror warning. See the Executive summary's first item
+above for the measured before/after.
 
 **AU-W1 (withdrawn). Checked and already shipped, not a finding (correction, 2026-12-22):** this
 roadmap originally listed an "AU-W1" finding here, built around CommBank and the AFP's
@@ -231,7 +233,7 @@ ASIC's 8 Dec 2026 action against Yepbit (already in `fakeInvestmentPlatforms`
 since the 2026-09-13 sweep, #509) names the domains `yepbit6.com`,
 `ybtaa.com`, `yepbit.xyz` and `yepbit.net`. The platform name itself is
 already caught via text mention; these are hostnames with no corresponding
-field to populate (see Pack-interface notes, §4) — recorded here as evidence,
+field to populate (see "Pack-interface notes" below) — recorded here as evidence,
 not a proposal.
 
 **Checked and already covered, so not re-proposed:** the ATO's "cryptocurrency
@@ -297,7 +299,8 @@ cycles running).
 Rotation note: the 2026-12-06 cycle deliberately swept all 27 packs at once
 (a stated one-off deviation); this cycle returns to a rotating subset as that
 roadmap recommended. SG, FR and DE were chosen because each produced a
-concrete, sourced, measured gap (see exec-summary #2–4 and the proposals
+concrete, sourced, measured gap (see the Executive summary's SG/FR/DE
+items above and the proposals
 table). The remaining 18 minimal packs (AE, BR, ES, ID, IN, IT, JP, KE, KR,
 MX, NG, NL, PH, PL, SE, TH, VN, ZA) were not actively researched this cycle
 beyond the checks already reported for ID and KR below.
@@ -427,7 +430,8 @@ Not measured this cycle.
 - **AU — ASIC's four Yepbit lookalike domains.** See Pack-interface notes;
   not actionable without a hostname-list field or a shared blocklist feed.
 - **The 18 minimal regions not targeted by a new proposal this cycle
-  (including KR and ID, both of which got a light check — see §2).**
+  (including KR and ID, both of which got a light check — see the
+  "New/evolved threats this week, by region" section above).**
   Recommend KR and ID specifically get a native-language-source pass
   before the next rotation touches them again, as recommended since
   2026-11-15/12-06.
