@@ -469,7 +469,7 @@ export default function SubmissionsBrowser() {
             <button
               onClick={() => goTo(page - 1)}
               disabled={page === 1 || loading}
-              className="px-4 py-2.5 min-h-[44px] text-sm rounded-lg bg-[var(--ink-2)] border border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--rule)] disabled:hover:text-[var(--text-dim)] transition-colors"
+              className="px-4 py-2.5 min-h-[44px] text-sm rounded-lg bg-[var(--ink-2)] border border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--rule)] disabled:hover:text-[var(--text-dim)] transition-colors"
             >
               ← {t("subs.pagination.prev")}
             </button>
@@ -488,7 +488,7 @@ export default function SubmissionsBrowser() {
                     className={`min-w-[44px] min-h-[44px] py-2.5 text-sm rounded-lg border transition-colors ${
                       p === page
                         ? "bg-[var(--clear)] border-[var(--clear)] text-[var(--ink)] font-semibold"
-                        : "bg-[var(--ink-2)] border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)]"
+                        : "bg-[var(--ink-2)] border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)]"
                     }`}
                   >
                     {p}
@@ -505,7 +505,7 @@ export default function SubmissionsBrowser() {
             <button
               onClick={() => goTo(page + 1)}
               disabled={page === totalPages || loading}
-              className="px-4 py-2.5 min-h-[44px] text-sm rounded-lg bg-[var(--ink-2)] border border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--rule)] disabled:hover:text-[var(--text-dim)] transition-colors"
+              className="px-4 py-2.5 min-h-[44px] text-sm rounded-lg bg-[var(--ink-2)] border border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--rule)] disabled:hover:text-[var(--text-dim)] transition-colors"
             >
               {t("subs.pagination.next")} →
             </button>
@@ -514,7 +514,7 @@ export default function SubmissionsBrowser() {
 
         <p className="text-center text-sm text-[var(--text-dim)] pb-4">
           {t("subs.footer.note")}{" "}
-          <Link href="/" className="text-[var(--clear)] hover:underline underline-offset-2 font-medium">
+          <Link href="/" className="text-[var(--clear-text)] hover:underline underline-offset-2 font-medium">
             {t("subs.footer.cta")}
           </Link>
         </p>

@@ -161,7 +161,7 @@ function PackageBanner({ name, url, children }: { name: string; url: string; chi
   return (
     <div className="mt-3 max-w-[68ch] rounded-2xl border border-[var(--rule)] bg-[var(--ink-2)]/40 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <code className="font-[family-name:var(--font-mono-ui)] text-[14px] font-semibold text-[var(--clear)]">
+        <code className="font-[family-name:var(--font-mono-ui)] text-[14px] font-semibold text-[var(--clear-text)]">
           {name}
         </code>
         <ExternalLink href={url} variant="quiet" className="text-[12.5px]">
@@ -220,7 +220,7 @@ export default function PackagesDocs() {
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
-                className="text-[var(--text-dim)] hover:text-[var(--clear)] transition-colors"
+                className="text-[var(--text-dim)] hover:text-[var(--clear-text)] transition-colors"
               >
                 {t(item.key)}
               </a>
@@ -278,7 +278,7 @@ export default function PackagesDocs() {
         <dl className="mt-3 max-w-[68ch] rounded-2xl border border-[var(--rule)] divide-y divide-[var(--rule)]">
           {FIELDS.map((f) => (
             <div key={f.name} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:gap-4">
-              <dt className="shrink-0 sm:w-28 font-[family-name:var(--font-mono-ui)] text-[13px] text-[var(--clear)]">
+              <dt className="shrink-0 sm:w-28 font-[family-name:var(--font-mono-ui)] text-[13px] text-[var(--clear-text)]">
                 {f.name}
               </dt>
               <dd className="text-[13.5px] text-[var(--text-dim)] leading-relaxed">{t(f.key)}</dd>
@@ -362,7 +362,7 @@ export default function PackagesDocs() {
         <dl className="mt-3 max-w-[68ch] rounded-2xl border border-[var(--rule)] divide-y divide-[var(--rule)]">
           {TOOLS.map((tool) => (
             <div key={tool.name} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:gap-4">
-              <dt className="shrink-0 sm:w-36 font-[family-name:var(--font-mono-ui)] text-[13px] text-[var(--clear)]">
+              <dt className="shrink-0 sm:w-36 font-[family-name:var(--font-mono-ui)] text-[13px] text-[var(--clear-text)]">
                 {tool.name}
               </dt>
               <dd className="text-[13.5px] text-[var(--text-dim)] leading-relaxed">{t(tool.key)}</dd>
@@ -400,7 +400,7 @@ export default function PackagesDocs() {
               <code className="font-[family-name:var(--font-mono-ui)] text-[12.5px] text-[var(--text-dim)]">
                 {group.pkg}
               </code>
-              <ul className="mt-1.5 flex flex-col gap-1 text-[14px] font-semibold text-[var(--clear)]">
+              <ul className="mt-1.5 flex flex-col gap-1 text-[14px] font-semibold text-[var(--clear-text)]">
                 {[
                   t("npm.more.readme"),
                   t("npm.more.npm"),

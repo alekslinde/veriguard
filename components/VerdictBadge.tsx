@@ -20,7 +20,7 @@ const VERDICTS: Record<
   CheckResult["verdict"],
   { dot: string; text: string; bar: string; edge: string; glow: string }
 > = {
-  safe:        { dot: "bg-[var(--clear)]",   text: "text-[var(--clear)]",     bar: "bg-[var(--clear)]",   edge: "border-[var(--clear)]/35",   glow: "ring-[rgba(0,166,118,0.18)]" },
+  safe:        { dot: "bg-[var(--clear)]",   text: "text-[var(--clear-text)]",     bar: "bg-[var(--clear)]",   edge: "border-[var(--clear)]/35",   glow: "ring-[rgba(0,166,118,0.18)]" },
   suspicious:  { dot: "bg-[var(--caution)]", text: "text-[var(--caution)]",   bar: "bg-[var(--caution)]", edge: "border-[var(--caution)]/35", glow: "ring-[rgba(232,163,61,0.18)]" },
   likely_scam: { dot: "bg-[var(--scam)]",    text: "text-[var(--scam-text)]", bar: "bg-[var(--scam)]",    edge: "border-[var(--scam)]/35",    glow: "ring-[rgba(214,69,61,0.18)]" },
   unknown:     { dot: "bg-[var(--faint)]",   text: "text-[var(--text-dim)]",  bar: "bg-[var(--faint)]",   edge: "border-[var(--rule)]",       glow: "ring-[rgba(124,135,154,0.18)]" },
@@ -85,7 +85,7 @@ function Evidence({ signals }: { signals: Signal[] }) {
           {/* Tabular figures so the column of weights lines up as a column. */}
           <span
             className={`shrink-0 whitespace-nowrap font-[family-name:var(--font-mono-ui)] text-[13px] font-semibold tabular-nums ${
-              s.points > 0 ? "text-[var(--caution)]" : s.points < 0 ? "text-[var(--clear)]" : "text-[var(--faint)]"
+              s.points > 0 ? "text-[var(--caution)]" : s.points < 0 ? "text-[var(--clear-text)]" : "text-[var(--faint)]"
             }`}
           >
             {s.points > 0 ? `+${s.points}` : s.points < 0 ? `${s.points}` : "—"}
@@ -166,7 +166,7 @@ const LINE_TYPE_META: Record<PhoneIntel["lineType"], { labelKey: MessageKey }> =
 };
 
 const SPOOFING_RISK_STYLE: Record<PhoneIntel["spoofingRisk"], { labelKey: MessageKey; cls: string }> = {
-  low:       { labelKey: "phone.risk.low",      cls: "text-[var(--clear)]" },
+  low:       { labelKey: "phone.risk.low",      cls: "text-[var(--clear-text)]" },
   medium:    { labelKey: "phone.risk.medium",   cls: "text-[var(--caution)]" },
   high:      { labelKey: "phone.risk.high",     cls: "text-[var(--caution)]" },
   very_high: { labelKey: "phone.risk.veryHigh", cls: "text-[var(--scam-text)]" },
@@ -449,7 +449,7 @@ export function Tactics({ signals }: { signals: Signal[] }) {
       )}
       <a
         href="/learn#tactics"
-        className="mt-2.5 inline-block text-[13px] text-[var(--clear)] hover:underline underline-offset-2"
+        className="mt-2.5 inline-block text-[13px] text-[var(--clear-text)] hover:underline underline-offset-2"
       >
         {t("verdict.tactics.learnMore")}
       </a>

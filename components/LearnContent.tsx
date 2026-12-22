@@ -303,7 +303,7 @@ export default function LearnContent({
                   // that both look like controls.
                   className={`block rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[var(--clear)] bg-[var(--clear)]/12 text-[var(--clear)]"
+                      ? "border-[var(--clear)] bg-[var(--clear)]/12 text-[var(--clear-text)]"
                       : "border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--ink-3)] hover:text-[var(--foreground)] hover:bg-[var(--ink-2)]"
                   }`}
                 >
@@ -388,7 +388,7 @@ export default function LearnContent({
         <div className="grid sm:grid-cols-2 gap-2">
           {Array.from({ length: SOURCE_COUNT }, (_, i) => (
             <div key={i} className="flex items-start gap-2.5">
-              <span className="text-[var(--clear)] mt-0.5 shrink-0" aria-hidden="true">›</span>
+              <span className="text-[var(--clear-text)] mt-0.5 shrink-0" aria-hidden="true">›</span>
               <p className="text-sm leading-relaxed">
                 <span className="font-semibold text-[var(--foreground)]">{t(key(`learn.sources.${i + 1}.title`))}.</span>{" "}
                 <span className="text-[var(--text-dim)]">{t(key(`learn.sources.${i + 1}.desc`))}</span>
@@ -463,7 +463,7 @@ export default function LearnContent({
         <ul className="space-y-2.5 text-sm text-[var(--text-dim)] list-none">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <li key={i} className="flex items-start gap-2.5 leading-relaxed">
-              <span className="text-[var(--clear)] mt-0.5 shrink-0" aria-hidden="true">✓</span>
+              <span className="text-[var(--clear-text)] mt-0.5 shrink-0" aria-hidden="true">✓</span>
               <span>{bold(t(key(`learn.handle.${i}`)))}</span>
             </li>
           ))}
@@ -491,7 +491,7 @@ export default function LearnContent({
         )}
         <Link
           href="/calendar"
-          className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium inline-block"
+          className="text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium inline-block"
         >
           {t("learn.calendar.cta")}
         </Link>
@@ -562,7 +562,7 @@ export default function LearnContent({
                     component's trailing arrow is suppressed so this one can be
                     placed, not so the link goes unmarked. The component still
                     supplies the new-tab note, the rel and the focus ring. */}
-                <div className="mt-0.5 font-[family-name:var(--font-mono-ui)] text-[12.5px] text-[var(--clear)]">
+                <div className="mt-0.5 font-[family-name:var(--font-mono-ui)] text-[12.5px] text-[var(--clear-text)]">
                   {site}
                   <span aria-hidden="true"> ↗</span>
                 </div>
@@ -648,7 +648,7 @@ export default function LearnContent({
       {/* Left-aligned with the rest of the page: a lone centred line reads as a
           layout accident when everything above it starts at the same edge. */}
       <p className="pt-2 pb-4 text-sm">
-        <Link href="/" className="text-[var(--clear)] hover:underline underline-offset-2 font-medium">
+        <Link href="/" className="text-[var(--clear-text)] hover:underline underline-offset-2 font-medium">
           {t("learn.footer.cta")}
         </Link>
       </p>

@@ -222,7 +222,7 @@ function BugModal({
                 onClick={() => dialogRef.current?.close()}
                 disabled={status === "sending"}
                 aria-label={t("bug.close")}
-                className="shrink-0 text-gray-500 hover:text-gray-300 text-xl leading-none disabled:opacity-40"
+                className="shrink-0 text-[var(--faint)] hover:text-gray-300 text-xl leading-none disabled:opacity-40"
               >
                 ×
               </button>

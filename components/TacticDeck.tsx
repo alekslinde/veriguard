@@ -300,7 +300,7 @@ export default function TacticDeck() {
           onClick={() => step(-1)}
           disabled={atStart}
           aria-label={t("learn.tactics.prev")}
-          className="shrink-0 rounded-lg border border-[var(--rule)] p-1.5 text-[var(--text-dim)] enabled:hover:border-[var(--clear)] enabled:hover:text-[var(--clear)] disabled:opacity-35 transition-colors"
+          className="shrink-0 rounded-lg border border-[var(--rule)] p-1.5 text-[var(--text-dim)] enabled:hover:border-[var(--clear)] enabled:hover:text-[var(--clear-text)] disabled:opacity-35 transition-colors"
         >
           <Arrow dir="prev" />
         </button>
@@ -309,7 +309,7 @@ export default function TacticDeck() {
           onClick={() => step(1)}
           disabled={atEnd}
           aria-label={t("learn.tactics.next")}
-          className="shrink-0 rounded-lg border border-[var(--rule)] p-1.5 text-[var(--text-dim)] enabled:hover:border-[var(--clear)] enabled:hover:text-[var(--clear)] disabled:opacity-35 transition-colors"
+          className="shrink-0 rounded-lg border border-[var(--rule)] p-1.5 text-[var(--text-dim)] enabled:hover:border-[var(--clear)] enabled:hover:text-[var(--clear-text)] disabled:opacity-35 transition-colors"
         >
           <Arrow dir="next" />
         </button>

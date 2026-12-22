@@ -14,7 +14,7 @@
 import { useState } from "react";
 import { useLang } from "@/lib/lang";
 
-export default function CodeBlock({ code, label }: { code: string; label?: string }) {
+export default function CodeBlock({ code, label }: { code: string; label: string }) {
   const { t } = useLang();
   const [copied, setCopied] = useState(false);
 
@@ -40,16 +40,22 @@ export default function CodeBlock({ code, label }: { code: string; label?: strin
         <button
           type="button"
           onClick={copy}
-          className="rounded-md border border-[var(--rule)] bg-[var(--ink-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)] transition-colors"
-          aria-label={label ? `${t("npm.copy")} ${label}` : t("npm.copy")}
+          className="rounded-md border border-[var(--rule)] bg-[var(--ink-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)] transition-colors"
+          aria-label={`${t("npm.copy")} ${label}`}
         >
           {copied ? t("npm.copied") : t("npm.copy")}
         </button>
       </div>
       {/* `overflow-x-auto` rather than wrapping: a wrapped shell command or
           import line reads as two commands, and the horizontal scroll keeps
-          each statement on the line it belongs to. */}
-      <pre className="overflow-x-auto px-4 py-3.5 text-[13px] leading-relaxed">
+          each statement on the line it belongs to. Focusable so the scroll works
+          from the keyboard; the ring is inset because the card clips. */}
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={label}
+        className="overflow-x-auto px-4 py-3.5 text-[13px] leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--clear)]"
+      >
         <code className="font-[family-name:var(--font-mono-ui)] text-[var(--foreground)]">
           {code}
         </code>
