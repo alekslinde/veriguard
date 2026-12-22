@@ -117,14 +117,11 @@ incorrectly.
 
 ## Executive summary — top picks this cycle, ranked by impact × ease
 
-1. **[AU]** Add nine fraudulent AI-trading platform brand names — four
-   quoted directly by ASIC (CFD Reserve AI, Zeongrow, Arbinio, BTC +750
-   Dilc) and five read from domains with no quoted name: one, GuardEquity
-   AI, is the CFD Reserve AI entity's *own* second domain
-   (`guardequity.ai`) read as a display name, and the other four
-   (NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances) come from
-   separate entities in the same ASIC-named cluster that have no quoted
-   name of their own — to `au.ts`'s
+1. **[AU]** Add twelve names for fraudulent AI-trading platforms from
+   ASIC's "Impersonation of eToro AUS Capital Limited" entries (CFD Reserve
+   AI, GuardEquity AI, Zeongrow, Arbinio, BTC +750 Dilc, AI Arbitrix,
+   Gelogas, Voltrex Group, VoltrexGroup, NeuroInvest, SwissWealthPro,
+   WomanInFinances) to `au.ts`'s
    `fakeInvestmentPlatforms`. Measured: the named-fraudulent-platform signal
    does not fire on any of these today in any of the three real entry
    points that read this list — see the Proposed detection improvements
@@ -176,39 +173,38 @@ incorrectly.
 
 ### Australia (`full`) — deepest pass
 
-**AU-1. ASIC Investor Alert List: nine-entity, eleven-domain fake-AI-trading-
-platform ring impersonating eToro AUS Capital Limited.** ASIC's Investor
-Alert List (mirrored on IOSCO's I-SCAN network and the Dutch AFM's own
-warning page) lists at least nine fraudulent operations under the standard
-entry name "Impersonation of eToro AUS Capital Limited", across eleven
-domains. Exactly **four** carry a regulator-quoted alternate name distinct
-from their domain — the source itself says each is "also known as" this
-name: CFD Reserve AI (its domains are `guardequity.ai` and
-`cfdreserve.net`), Zeongrow (`advancedmarketingstop.com` and
-`intelligentprocessoptimization.online`), Arbinio (`ledgerfusionlab.com`),
-and BTC +750 Dilc (`rusymyra.pro`). "GuardEquity AI" is **not** one of
-these four quoted names, despite reading like one — it is this cycle's own
-reading of the `guardequity.ai` domain (one of CFD Reserve AI's own two
-domains, alongside `cfdreserve.net`) as a display name, the same treatment
-given to the five domains below, not something the source separately
-quotes. The remaining five domains — `neuroinvest.link`,
-`enterprisoftwareplatform.com`, `womaninfinances.com`, `voltrexgroup.com`,
-`swisswealthpro.com` — belong to entities with no quoted name at all, and
-carry no alternate name in the source beyond the domain itself.
+**AU-1. ASIC Investor Alert List: eleven fake-AI-trading-platform domains
+impersonating eToro AUS Capital Limited.** ASIC's Investor Alert List
+(mirrored on IOSCO's I-SCAN network and the Dutch AFM's own warning page)
+lists these domains under the standard entry name "Impersonation of eToro
+AUS Capital Limited". Every one carries an alias in ASIC's published data:
 
-The proposal below covers nine entries from eight of these nine entities
-(`enterprisoftwareplatform.com`'s entity is excluded — see below), not a
-one-to-one name count: Zeongrow, Arbinio and BTC +750 Dilc each contribute
-one entry under their regulator-quoted name (3 entries); the CFD Reserve
-AI entity contributes two entries — its regulator-quoted name
-`"cfd reserve ai"`, plus `"guardequity ai"` as a domain-derived second
-name for the same operation (2 entries); and four of the five domains with
-no quoted name are read as the brand name a visitor would actually see
-(NeuroInvest, VoltrexGroup, SwissWealthPro, WomanInFinances — 4 entries) —
-lower-confidence than the regulator-quoted names, since the source doesn't
-separately confirm these are the names used in outreach, but each is
-distinctive enough to carry the same near-zero FP risk. 3 + 2 + 4 = 9, from
-four regulator-quoted names and five domain-derived ones.
+| Alias in ASIC's entry | Domain(s) | Added to the list |
+|---|---|---|
+| CFD Reserve AI | `guardequity.ai`, `cfdreserve.net` | 2025-12-03, 2026-04-17 |
+| AI Arbitrix | `womaninfinances.com` | 2025-12-11 |
+| Zeongrow | `intelligentprocessoptimization.online`, `enterprisoftwareplatform.com`, `advancedmarketingstop.com` | 2026-01-30, 2026-02-26, 2026-04-02 |
+| BTC +750 Dilc | `rusymyra.pro` | 2026-02-19 |
+| Billera | `swisswealthpro.com` | 2026-02-20 |
+| Arbinio | `ledgerfusionlab.com` | 2026-02-27 |
+| Gelogas | `neuroinvest.link` | 2026-03-12 |
+| Voltrex Group | `voltrexgroup.com` | 2026-06-09 |
+
+The entries date from December 2025 to June 2026, so this is a coverage gap
+rather than a new campaign this week. They are also a subset: ASIC lists
+other sites impersonating the same company.
+
+**Correction (2026-12-22):** an earlier draft said five of these domains
+carried no alternate name. ASIC's data gives one for each of them.
+
+The proposal below covers twelve entries. Seven are ASIC's own aliases: CFD
+Reserve AI, Zeongrow, Arbinio, BTC +750 Dilc, AI Arbitrix, Gelogas and
+Voltrex Group. Five are read from the domain as the name a visitor may see:
+GuardEquity AI, NeuroInvest, VoltrexGroup, SwissWealthPro and
+WomanInFinances. Those five are lower-confidence, since ASIC doesn't give
+them as names. Both Voltrex spellings are needed because an entry without a
+space does not match text that has one, and the reverse. `billera` is left
+out: it is also a surname, so it needs a false-positive check first.
 
 `"btc +750 dilc"` is matched by `containsLoose`, which is whitespace-tolerant
 but not punctuation-tolerant: verified directly, it matches "BTC +750 Dilc"
@@ -216,14 +212,12 @@ and "BTC  +750  Dilc" (any run of whitespace between the three parts) but
 not "BTC+750Dilc" with no space at all. The entry is kept in the spacing the
 source itself quotes the name in, on the understanding that a victim
 typing or pasting it is more likely to reproduce that spacing than to
-collapse it — but this is a narrower match than the other eight names in
+collapse it — but this is a narrower match than the other names in
 this proposal, which have no internal punctuation to miss.
 
-`enterprisoftwareplatform.com` is
-deliberately left out: its domain reads as a generic phrase
-("enterprise software platform"), not a brand name distinctive enough for
-text matching — adding it as a `fakeInvestmentPlatforms` entry risks matching
-ordinary enterprise-software discussion. None of these nine overlap with
+`enterprisoftwareplatform.com` gets no domain-derived entry: it reads as a
+generic phrase ("enterprise software platform"), and its alias, Zeongrow, is
+already covered. None of these twelve overlap with
 `au.ts`'s existing `fakeInvestmentPlatforms` (`yepbit`, `qufc exchange`/
 `qufcexchange`, `loxaris`) or with base's four generic names. Sources: ASIC
 Investor Alert List (asic.gov.au, moneysmart.gov.au), IOSCO I-SCAN, AFM
@@ -362,7 +356,7 @@ architecture question.
 
 | Tactic | Proposed rule | Target pack/file | Region(s) | FP risk | Priority |
 |---|---|---|---|---|---|
-| ASIC eToro-impersonation AI-trading ring | Add `"cfd reserve ai"`, `"guardequity ai"`, `"zeongrow"`, `"arbinio"`, `"btc +750 dilc"`, `"neuroinvest"`, `"voltrexgroup"`, `"swisswealthpro"`, `"womaninfinances"` to `fakeInvestmentPlatforms` (`enterprisoftwareplatform.com` deliberately excluded — see AU-1) | `packages/detect/src/regions/au.ts` | AU | Very low — nine distinctive invented brand names, no dictionary/common-word collision, same bar as existing `yepbit`/`loxaris` entries | HIGH |
+| ASIC eToro-impersonation AI-trading ring | Add `"cfd reserve ai"`, `"guardequity ai"`, `"zeongrow"`, `"arbinio"`, `"btc +750 dilc"`, `"ai arbitrix"`, `"gelogas"`, `"voltrex group"`, `"neuroinvest"`, `"voltrexgroup"`, `"swisswealthpro"`, `"womaninfinances"` to `fakeInvestmentPlatforms` (`billera` left out pending a false-positive check — see AU-1) | `packages/detect/src/regions/au.ts` | AU | Very low — twelve distinctive invented names, no dictionary/common-word collision, same bar as existing `yepbit`/`loxaris` entries | HIGH |
 | DBS/Shopee impersonation smishing & iMessage phishing | Add `"shopee"` to `brandMentions.substring` and `"dbs"` to `brandMentions.word` | `packages/detect/src/regions/sg.ts` | SG | Low — `"dbs"` is only 3 characters and `brandMentions.substring` has no automatic boundary protection (unlike `mentions()`), so it must go in `word`, not `substring`, to avoid matching inside tokens like "database"; `"shopee"` is distinctive enough for `substring` | MEDIUM |
 | French parcel-redelivery smishing opener | Add `"bonjour, c'est le livreur"`, `"colis n'a pas pu être déposé"`, `"reprogrammer la livraison"` to `urgency.parcel` | `packages/detect/src/regions/fr.ts` | FR | Low — specific multi-word French phrases named by the Ministère de l'Intérieur as the recurring fraud opener; no legitimate courier uses this exact self-introduction | MEDIUM |
 | German parcel-redelivery smishing opener | Add `"paket konnte nicht zugestellt werden"`, `"paket nicht zustellbar"` to `urgency.parcel` | `packages/detect/src/regions/de.ts` | DE | Low — specific German phrasing from Verbraucherzentrale Hamburg's own alert; genuine German carriers don't phrase delivery failure this way in an unsolicited text | MEDIUM |
@@ -472,13 +466,9 @@ Not measured this cycle.
 ## Sources
 
 - ASIC, Investor Alert List — "Impersonation of eToro AUS Capital Limited"
-  entries. Regulator-quoted names: CFD Reserve AI (guardequity.ai,
-  cfdreserve.net), Zeongrow, Arbinio, BTC +750 Dilc. Domains with no
-  quoted name, read as a display name this cycle rather than separately
-  confirmed by the source: neuroinvest.link, voltrexgroup.com,
-  swisswealthpro.com, womaninfinances.com, enterprisoftwareplatform.com
-  (not proposed — see AU-1):
-  <https://moneysmart.gov.au/check-and-report-scams/investor-alert-list>,
+  entries, with the aliases and dates tabled in AU-1:
+  <https://moneysmart.gov.au/check-and-report-scams/investor-alert-list>
+  (data: <https://static.moneysmart.gov.au/_data/investor-alert-list.json>),
   mirrored at IOSCO I-SCAN (<https://www.iosco.org/i-scan/>) and the Dutch
   AFM (<https://www.afm.nl/en/consumenten/waarschuwingen>).
 - ASIC — Yepbit enforcement and named lookalike domains (8 Dec 2026),
