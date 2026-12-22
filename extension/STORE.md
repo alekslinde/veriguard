@@ -248,7 +248,7 @@ submitted bundle*, which is written for a reviewer rather than a contributor.
 Nothing needs to be written fresh at submission time.
 
 ```bash
-git archive --format=zip -o veriguard-source.zip HEAD
+git archive --format=zip -o veriguard-source.zip extension-vX.Y.Z
 ```
 
 `git archive` is the reliable way to produce this: it takes only tracked files,
@@ -258,8 +258,9 @@ stray glob, and it adds no macOS metadata.
 Two properties this submission depends on, both worth re-checking before upload
 rather than assuming:
 
-- **The build is reproducible.** A clean clone, `npm ci`, `npm run ext:firefox`
-  reproduces the uploaded bundle byte for byte. A reviewer diffs the two; if
+- **The build is reproducible.** A clean clone, `npm ci`, `npm run icons`, `npm run ext:firefox`
+  reproduces the uploaded bundle byte for byte, apart from `Icon.png`, which
+  only the Safari build uses and packing removes. A reviewer diffs the two; if
   they differ, the submission is rejected.
 - **The default env vars are the shipped ones.** `GECKO_ID` and `API_BASE` fall
   back to production values, so a reviewer who sets nothing gets exactly the
@@ -274,7 +275,7 @@ AMO reviews source, so tell them how to verify the central claim quickly.
 ```
 The extension is unminified by design so it can be read directly.
 
-Build: `npm run ext:firefox` (Node 22+, `npm ci` first) → extension/dist/firefox
+Build (Node 22+): `npm ci`, `npm run icons`, `npm run ext:firefox` → extension/dist/firefox. The icons are generated, not committed, so the second step is required. The output has one file the upload does not, Icon.png, which only the Safari build uses.
 
 The submitted archive is produced by `npm run ext:pack`, which zips that directory from inside it, so manifest.json is at the archive root and no editor or filesystem metadata is included. The extension is desktop-first: on Firefox for Android there is no menus API, so the toolbar popup is the only entry point and the context-menu code is skipped rather than failing.
 

@@ -193,12 +193,16 @@ Xcode and is not part of a Firefox submission.
 
 ```bash
 npm ci                  # exact versions from package-lock.json
+npm run icons           # PNG icons, generated and not committed
 npm run ext:firefox     # → extension/dist/firefox
 ```
 
-`dist/firefox` is then byte-for-byte what was uploaded. No environment variables
-need setting: the defaults in the table above are the shipped values, and they
-are baked in at build time rather than read at runtime.
+`dist/firefox` is then byte-for-byte what was uploaded, plus one extra file:
+`Icon.png`, used only by the Safari build, which `npm run ext:pack` leaves out of
+the zip. Without `npm run icons` the build succeeds but has no icons.
+
+No environment variables need setting: the defaults in the table above are the
+shipped values, and they are baked in at build time rather than read at runtime.
 
 **The build is reproducible, and that is worth verifying rather than trusting.**
 Two builds from a clean clone produce identical output:
