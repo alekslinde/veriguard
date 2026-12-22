@@ -4,19 +4,33 @@
 
 | Proposal | Issue | Shipped in | Status |
 |---|---|---|---|
-| BASE-D1 — Punycode decoding before homoglyph compare | #565 | — | ✅ Shipped |
+| BASE-D1 — Punycode decoding before homoglyph compare | #565 | #578 | ✅ Shipped |
 | BASE-D2 — invoice/payroll BEC redirect widening | #566 | #579 | ✅ Shipped |
-| AU-D1 — CommSec brand/brokerage impersonation | #567 | — | ✅ Shipped |
-| US-D1 — major carrier brand gap | #568 | — | ✅ Shipped |
-| TH-D1 — populate empty `noLinkSenders` | #569 | — | ✅ Shipped |
-| AU-D2 — AI-cloned retail storefront brands | #570 | — | ✅ Shipped |
+| AU-D1 — CommSec brand/brokerage impersonation | #567 | #577 | ✅ Shipped |
+| US-D1 — major carrier brand gap | #568 | #577 | ✅ Shipped |
+| TH-D1 — populate empty `noLinkSenders` | #569 | #581 | ✅ Shipped |
+| AU-D2 — AI-cloned retail storefront brands | #570 | #577 | ✅ Shipped |
 
 All six HIGH-priority proposals from this roadmap are shipped, confirmed
-directly against the current tree by the 2026-12-20 sweep. No deviations
-recorded: each shipped as proposed. BASE-D2 shipped at +30 (not the +20 the
-issue's example used informally) and with a required time-pressure cue the
-issue's own false-positive notes asked for — see #579's PR description for
-the exact gate and measured before/after scores.
+directly against the current tree by the 2026-12-20 sweep.
+
+**Deviations:**
+
+- **BASE-D2** shipped at +30, not the +20 the issue's example used
+  informally, and gated behind a required time-pressure cue ("today",
+  "urgently", "before Friday", "avoid late fees") that the original proposal
+  did not specify as a hard requirement — the issue's own false-positive
+  notes asked for a time-pressure qualifier, and #579 built it as a strict
+  gate rather than a soft signal. See #579's PR description for the exact
+  gate and measured before/after scores.
+- **AU-D2** shipped `aldi` and `ikea` as label words (boundary-matched),
+  not substrings as the original filing proposed. Substring matching would
+  have flagged `geraldine`, `rinaldi`, `ronaldinho` and `mikeallen` as
+  squats; #577's PR description records the correction.
+- **US-D1** shipped narrower than the issue's own title suggests: Verizon
+  and T-Mobile were already present in `us.ts` before this issue was filed
+  (per #568's own "Current coverage" note), so #577 only added the `AT&T`
+  ampersand spelling, the one gap #568 actually identified.
 
 The MEDIUM and LOW-priority proposals below (AU-D3, BASE-D3 through D6,
 GB-D1, and the DE/FR/US/NZ/IT/JP/SG/PL/KE/NG/VN/PH rows) were not

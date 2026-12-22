@@ -50,14 +50,14 @@ invoice/payroll BEC widening (exec-summary #2, filed as #566) shipped via
 
 **Correction (2026-12-22):** this roadmap originally carried the #566
 invoice/payroll BEC-widening proposal forward as still-open, filed it again
-as a new issue, and used it as the basis for an "AU-2" finding below with
+as a new issue, and used it as the basis for an "AU-W1" finding below with
 measured before/after scores. That was wrong on two counts: #566 was already
 closed by #579 nine days before this sweep ran, and the "before" scores were
 measured with `checkCustom` rather than `checkSms`/`checkEmail`, which is
 where #579's fix actually lives — measured correctly, the gap this proposal
 described no longer exists. The GitHub issue filed for it (#592) has been
 closed as a duplicate of the already-shipped #566, and the content below
-(§"AU-2", exec-summary item #2, the BASE proposals-table row, and the
+(§"AU-W1", exec-summary item #2, the BASE proposals-table row, and the
 corresponding acceptance criterion) has been removed rather than left
 standing incorrectly. See the detail under "Checked and already covered" in
 the Australia section.
@@ -139,8 +139,8 @@ Investor Alert List (asic.gov.au, moneysmart.gov.au), IOSCO I-SCAN, AFM
 (Dutch regulator) mirror warning. See exec-summary #1 for the measured
 before/after.
 
-**Checked and already shipped, not a finding (correction, 2026-12-22):** this
-roadmap originally listed an "AU-2" here, built around CommBank and the AFP's
+**AU-W1 (withdrawn). Checked and already shipped, not a finding (correction, 2026-12-22):** this
+roadmap originally listed an "AU-W1" finding here, built around CommBank and the AFP's
 3 December 2026 payment-redirection advisory (Scamwatch reports nearly
 doubled, 1,388 → 2,691, Apr–Sep 2025 vs. 2026), and used it to re-propose
 widening bank-detail redirect detection to supplier-invoice and payroll BEC
@@ -324,7 +324,7 @@ Not measured this cycle.
 
 | Region | Depth | Notes |
 |---|---|---|
-| AU | deep | 2 findings; 1 new proposal (AU-1), 1 evidence-only (AU-2, no actionable field); 1 initially-reported finding withdrawn on correction (already shipped before this sweep ran — see Methodology note) |
+| AU | deep | 2 findings; 1 new proposal (AU-1), 1 evidence-only (AU-2, no actionable field); 1 withdrawn on correction (AU-W1, already shipped before this sweep ran — see Methodology note) |
 | GB | deep | 1 cluster checked ("spray and pay"), fully already covered; the novel part (SMS-blaster delivery mechanism) has no text signature to add |
 | US | deep | Checked; nothing beyond what's already shipped |
 | NZ | deep | Quiet — no new consumer-scam item in NCSC NZ's public alert feed this cycle, ANZ note too general to action |
