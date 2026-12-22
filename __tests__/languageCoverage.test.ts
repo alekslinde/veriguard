@@ -198,6 +198,7 @@ describe("what counts as prose", () => {
       "noLinkSenders",
       "officialSenderNames",
       "shortenerDomains",
+      "speakerOnlyAuthorities",
       "suspiciousHosting",
       "suspiciousTlds",
       "trustedHostSuffixes",

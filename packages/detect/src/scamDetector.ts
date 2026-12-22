@@ -618,6 +618,46 @@ export function mentionsAsAcronym(text: string, entry: string): boolean {
 }
 
 /**
+ * Whether `text` presents `entry` as the body speaking or calling, rather than
+ * just containing its name.
+ *
+ * For a name shared with something ordinary in the same capitals, where neither
+ * boundaries nor case can tell the two apart: CISA the agency and CISA the
+ * auditor certification. "Certified with CISA." and "Agent Smith from CISA."
+ * differ only in who the sentence says is talking, so that is what is matched:
+ *
+ * - a caller's title, up to three words of name, then "from", "with" or "at"
+ * - "I'm from", "we are from", "calling from", "a call from", "on behalf of"
+ * - "someone from X called", "X called me"
+ * - "this is X", or "this is John Smith from X" but not "this is a certificate
+ *   from X", unless a certification word follows
+ * - "X agent", "X investigator", and "X alert:" as a heading
+ *
+ * A bare "X:" sender prefix is not matched: a study-group message opens the
+ * same way. Every repeat is bounded, so a near-miss costs linear time.
+ */
+export function mentionsAsSpeaker(text: string, entry: string): boolean {
+  const name = foldAccents(entry.toLowerCase()).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Not the start of the agency's own hostname: "tips from cisa.gov".
+  const x = `(?:the\\s{1,5})?${name}\\b(?!\\.[a-z0-9])`;
+  const course = "(?:exam|cert|review|training|study|prep|course|class|week|chapter|member)";
+  const reached = "(?:called|phoned|rang|contacted|texted|emailed|messaged)";
+  return new RegExp(
+    [
+      `\\b(?:agent|officer|investigator|inspector|detective|director)\\s{1,5}(?:[a-z.'-]{1,20}\\s{1,5}){0,3}(?:from|with|at)\\s{1,5}${x}(?!\\s{1,5}${course})`,
+      `\\b(?:i['’]?m|i am|we['’]?re|we are|calling|a call|on behalf)\\s{1,5}(?:from|with|of)\\s{1,5}${x}(?!\\s{1,5}${course})`,
+      `\\bsomeone\\s{1,5}from\\s{1,5}${x}\\s{1,5}(?:${reached}|says|said|told|is)\\b`,
+      `\\b${name}\\s{1,5}${reached}\\s{1,5}(?:me|you|us)\\b`,
+      `\\b(?:this|my\\s{1,5}name)\\s{1,5}is\\s{1,5}(?!(?:an?|the|your|our|my)\\b)(?:[a-z.'-]{1,20}\\s{1,5}){1,3}(?:from|with|at)\\s{1,5}${x}(?!\\s{1,5}${course})`,
+      `\\bthis\\s{1,5}is\\s{1,5}${x}(?!\\s{1,5}${course})`,
+      `\\b${name}\\s{1,5}(?:agent|investigator)\\b`,
+      `\\b${name}\\s{1,5}alert\\s{0,5}[:!]`,
+    ].join("|"),
+    "i",
+  ).test(foldMessage(text));
+}
+
+/**
  * Score the ClickFix pair from the registry, on whichever channel is asking.
  *
  * One helper rather than a copy of the branch per entry point, which is the
@@ -1497,7 +1537,13 @@ function pointsOnlyAtNamedBrand(
     // alias inside it — "nbn" for nbnco.com.au. Under three characters only the
     // exact label counts, the floor authorityMatchesHost keeps: "ee" is EE's
     // own label, not something to go looking for inside another brand's.
-    return named.every((n) => n === owner || (n.length >= 3 && owner.includes(n)));
+    // Hyphens are ignored for this comparison only: "Netaporter" in prose is
+    // net-a-porter.com. The owner check above stays literal, or amaz-on.com
+    // would pass as Amazon's own site.
+    const bare = (label: string) => label.replace(/-/g, "");
+    return named.every(
+      (n) => n === owner || (n.length >= 3 && bare(owner).includes(bare(n))),
+    );
   });
 }
 
@@ -2526,10 +2572,11 @@ export function checkSms(
   const CASE_SENSITIVE = new Set(
     PACK.caseSensitiveAuthorities.map((a) => a.toLowerCase()),
   );
-  const authorityIn = (prose: string, cased: string, entry: string) =>
-    CASE_SENSITIVE.has(entry.toLowerCase())
-      ? mentionsAsAcronym(cased, entry)
-      : mentions(prose, entry);
+  const authorityIn = (prose: string, cased: string, entry: string) => {
+    if (CASE_SENSITIVE.has(entry.toLowerCase())) return mentionsAsAcronym(cased, entry);
+    if (PACK.speakerOnlyAuthorities.includes(entry)) return mentionsAsSpeaker(prose, entry);
+    return mentions(prose, entry);
+  };
   const namedAuthorities = PACK.authorityMentions.filter((a) =>
     authorityIn(proseOnly, proseOnlyCased, a),
   );

@@ -179,6 +179,9 @@ function hostnames(haystack: string): string[] {
 const AMBIGUOUS_BRAND_WORDS = new Set([
   "nationwide", "chase", "spark", "countdown", "discover", "truist",
   "fidelity", "regions", "target", "revenue", "interac",
+  // Not a word, but not national either: one pack lists this retailer, which
+  // sells worldwide.
+  "net-a-porter",
 ]);
 
 /**
@@ -290,7 +293,12 @@ function compileNamePatterns(names: Map<string, string>): [string, RegExp][] {
 }
 
 const NATIONAL_AUTHORITY_PATTERNS: readonly [string, RegExp][] = compileNamePatterns(
-  uniquelyClaimed((p) => p.authorityMentions, GENERIC_INSTITUTION_TERMS),
+  uniquelyClaimed(
+    // A speaker-only name also means something ordinary, and this probe reads
+    // the bare word: an ISACA "CISA exam" email is not aimed at the US.
+    (p) => p.authorityMentions.filter((a) => !p.speakerOnlyAuthorities.includes(a)),
+    GENERIC_INSTITUTION_TERMS,
+  ),
 );
 
 /**
