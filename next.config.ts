@@ -18,9 +18,14 @@ import type { NextConfig } from "next";
 // form-action 'self'  → form POSTs can only go to our own origin
 // worker-src blob:    → tesseract.js spawns Web Workers from blob: URLs
 //                        (client-side OCR, lib/clientOcr.ts)
+// script-src 'wasm-unsafe-eval' → compiles the OCR WASM core, and allows nothing
+//                        else to be evaluated. Full 'unsafe-eval' is for the dev
+//                        server only, where React uses eval to rebuild server
+//                        stack traces.
+const SCRIPT_EVAL = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : "'wasm-unsafe-eval'";
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-eval' 'unsafe-inline'", // Next.js requires these
+  `script-src 'self' ${SCRIPT_EVAL} 'unsafe-inline'`, // Next.js inlines its bootstrap
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

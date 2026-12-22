@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { FINDINGS } from "../scripts/lib/exitCodes.mjs";
@@ -270,5 +270,20 @@ describe("check-sources --stale --since", () => {
 
   it("reports a base it cannot read as a failure, not a pass", () => {
     expect(check("no-such-ref").status).toBe(2);
+  });
+});
+
+describe("third-party actions", () => {
+  // A tag can be moved to different code after review; a commit cannot. The
+  // trailing comment is what Dependabot reads to raise the version.
+  it("are pinned to a commit, with the version beside it", () => {
+    const uses = readdirSync(join(ROOT, ".github/workflows")).flatMap((file) =>
+      source(file)
+        .split("\n")
+        .filter((line) => /^\s*(- )?uses:/.test(line) && !/uses:\s*(actions\/|\.\/)/.test(line))
+        .map((line) => `${file}: ${line.trim()}`),
+    );
+    expect(uses.length).toBeGreaterThan(0);
+    for (const line of uses) expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
   });
 });
