@@ -1,5 +1,11 @@
 # 2026-12-13 Threat Intelligence Roadmap
 
+*Research conducted 2026-12-13. Reviewed before merge on 2026-12-22;
+every correction below is marked inline with that date, per the
+**Corrections** convention in `docs/threat-intel/README.md`. The filename
+date is the research date, not the review date — `threatRadar` and
+`sweepCoverage` should resolve this sweep as 2026-12-13.*
+
 ## Region coverage
 
 | Region | Depth | Notes |
@@ -28,28 +34,38 @@ A quiet cycle. Most leads investigated this week turned out to already be
 caught by existing rules once measured against the live detector — which is
 the point of the verification discipline this archive requires, and is
 recorded below as explicit negative results rather than silently dropped.
-Four gaps (two HIGH, two MEDIUM) survived that check:
+Four gaps survived that check: two HIGH-priority, filed as issues; two HELD
+— real gaps with no ready-to-ship fix, filed nowhere, not for a later cycle
+to implement as described below without the stated further work.
+
+**HIGH, filed:**
 
 1. **AU-1 — three AI-cloned retail-storefront brands** (target: `regions/au.ts`
    `TYPOSQUAT_BRANDS`/`BRAND_MENTIONS`): Lorna Jane, NET-A-PORTER, Harvey
-   Norman. Measured: a clean-TLD lookalike for any of the three scores
-   `safe`/0–10 today. (`jbhifi`, `harrisfarm`, `aldi` and `ikea` — proposed in
-   the 2026-12-06 roadmap's issue #570 — are already shipped; this closes the
-   rest of the Avast-reported list.) HIGH.
+   Norman. A fresh finding this cycle. Measured: a clean-TLD lookalike for
+   any of the three scores `safe`/0–10 today. (`jbhifi`, `harrisfarm`,
+   `aldi` and `ikea` — proposed in the 2026-12-06 roadmap's issue #570 — are
+   already shipped; this closes the rest of the Avast-reported list.)
 2. **US-1 — add `cisa` to `AUTHORITY_MENTIONS`** (target: `regions/us.ts`).
-   CISA's own June 2024 alert (see **Correction** in the US section) confirms
-   callers impersonate CISA staff to demand payment in cash, gift cards or
-   crypto; measured against the live engine, that script today scores only
-   `suspicious` (37) because CISA earns no authority-mention credit. Not a
-   new campaign — a longstanding, still-live gap. Cheapest, lowest-risk fix
-   this cycle. HIGH.
+   **Not a fresh finding** — CISA's own alert is from June 2024 (see
+   **Correction** in the US section) and describes a standing, still-live
+   tactic rather than a new campaign. Included because the code gap is real
+   and verified regardless of the source's age: measured against the live
+   engine, a representative lure today scores only `suspicious` (37) because
+   CISA earns no authority-mention credit. Cheapest, lowest-risk fix this
+   cycle.
+
+**HELD — not issue-ready, do not implement as described without the
+further work named:**
+
 3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with the
    enterprise safe-link rewrappers now reported abused via compromised
-   tenants (Proofpoint URL Defense, Mimecast, Cisco, Symantec/Broadcom).
-   Scored at the existing low +15 tier, same as the current two entries —
-   but see the FP caveat in the proposals table: this needs a measured
-   false-positive rate before it's issue-ready, which is why it's MEDIUM and
-   unfiled.
+   tenants (Proofpoint URL Defense, Mimecast, Cisco, Symantec/Broadcom), at
+   the existing low +15 tier. **Held**: the false-positive risk is HIGH, not
+   low — see the proposals table — because these wrap nearly every outbound
+   link for an organisation that deploys them. Needs a measured false-
+   positive rate, or a gate on a corroborating signal, before this is
+   issue-ready.
 4. **BASE-2 — unsolicited seasonal job-offer SMS opener** (target:
    `scamDetector.ts`, new composite): measured gap — "Earn £300/day working
    from home this Christmas! No experience needed… reply YES" scores `safe`/0
@@ -121,15 +137,18 @@ That is a real result, not an absence of research.
   benefit now…") already scores `suspicious`/35 via the existing authority +
   urgency rules. Checked, not a gap. Sources: FFNews/londonlovesbusiness.com
   (early Dec 2026); GBNews.
-- **Ofcom "Ho Ho Hoaxed" festive advisory (26 Nov 2026).** Names fake missed-
-  parcel texts, bogus seasonal job offers, and "you've won a competition you
-  don't remember entering" as the season's top three lures. Measured against
-  the live engine: the missed-parcel and competition-win variants already
-  reach `likely_scam` (85 and 55 respectively) via existing parcel/fee and
-  reward rules. **The bare seasonal job-offer opener does not** — see
-  cross-region proposal BASE-2, since job-text bait is not GB-specific.
-  Source: ofcom.org.uk, 26 Nov 2026 (page could not be fetched directly this
-  cycle — reconstructed from search snippets, so treat the "top three" framing
+- **Ofcom "Avoid being Ho-Ho-Hoaxed" festive advisory (26 Nov 2026).** Names
+  fake missed-parcel texts, bogus seasonal job offers, and "you've won a
+  competition you don't remember entering" among its five festive scams —
+  the original research reconstructed only these three from search snippets,
+  without fetching the page; the real URL is now in the source list below
+  (confirmed 2026-12-22), so the other two named scams are unverified rather
+  than absent. Measured against the live engine: the missed-parcel and
+  competition-win variants already reach `likely_scam` (85 and 55
+  respectively) via existing parcel/fee and reward rules. **The bare
+  seasonal job-offer opener does not** — see cross-region proposal BASE-2,
+  since job-text bait is not GB-specific. Source: ofcom.org.uk, 26 Nov 2026
+  (not fetched by the original sweep, so treat the "three of five" framing
   as approximate).
 - **Royal Mail "£1.99/£2.99 unpaid shipping fee" smishing, recurring every
   December** — already covered (see missed-parcel measurement above). One
@@ -308,8 +327,8 @@ interface notes).
 |---|---|---|---|---|---|
 | AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `netaporter`, `harveynorman` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries | `packages/detect/src/regions/au.ts` | AU | LOW — all three distinctive, no dictionary-word collision; verified no containment clash with existing entries | HIGH |
 | US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH |
-| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com`, `protect.mimecast.com`, `secure-web.cisco.com`, `clicktime.symantec.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, these rewrap nearly every outbound link for an organisation that deploys them, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | MEDIUM — held pending a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal; not issue-ready as a plain addition to the existing tier |
-| BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | MEDIUM |
+| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com`, `protect.mimecast.com`, `secure-web.cisco.com`, `clicktime.symantec.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, these rewrap nearly every outbound link for an organisation that deploys them, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
+| BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$/£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
 
 Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
 competition-win lures, EE reward-points smishing, US toll-via-email, the
@@ -486,9 +505,9 @@ terms):
   impersonation not in `AUTHORITY_MENTIONS`
 
 BASE-1 (safe-link-wrapper redirect abuse) and BASE-2 (seasonal job-offer
-opener) are MEDIUM priority and were **not filed as issues this cycle**,
-per the HIGH-only filing rule. **Neither is ready to implement as written
-above.** BASE-1 is explicitly held pending a measured false-positive rate
+opener) are HELD, not MEDIUM-and-pending — and were **not filed as issues
+this cycle**, per the HIGH-only filing rule. **Neither is ready to implement
+as written above.** BASE-1 is explicitly held pending a measured false-positive rate
 (see its row in the proposals table) — a future cycle must not ship the
 plain `+15`-on-four-hostnames version without first doing that measurement
 or adding a corroborating-signal gate. BASE-2 needs a worked-out composite
