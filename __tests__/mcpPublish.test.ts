@@ -143,7 +143,7 @@ whenBuilt("MCP package — published artifact", () => {
     // too, because that is what someone running the server actually reads.
     const cli = readFileSync(CLI, "utf8");
     expect(cli).toMatch(/never sent anywhere/i);
-    expect(cli).toMatch(/urlhaus\.abuse\.ch/);
+    expect(cli).toMatch(/veriguard\.app/);
     expect(cli).toMatch(/never visited|read as text/i);
   });
 

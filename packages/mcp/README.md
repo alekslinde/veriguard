@@ -15,7 +15,7 @@ allow/denylists, regex and weighted scoring. Your assistant decides what to
 ship this as a tool rather than a prompt: a model that is wrong about a link
 cannot make the verdict wrong, only the summary of it.
 
-*Last reviewed: 2026-10-01.*
+*Last reviewed: 2026-12-22.*
 
 ## Install
 
@@ -53,16 +53,18 @@ names them, so what someone learns from one result applies to the next message.
 
 ## What this process contacts
 
-Two hosts, both fixed, neither of them a host that arrived in what you are
-checking:
+Two kinds of host, all fixed. The only host from what you are checking that can
+be contacted is a URL shortener on the allowlist:
 
 | Host | Why | Turn it off |
 | --- | --- | --- |
-| `urlhaus.abuse.ch` | Malware/phishing blocklist, refreshed every 6 hours | `--no-blocklist` |
+| `veriguard.app` | Malware/phishing blocklist ([URLhaus](https://urlhaus.abuse.ch) data, from abuse.ch), kept for 6 hours | `--no-blocklist` |
 | A fixed allowlist of URL shorteners | Resolve `bit.ly`-style links to their real destination | `--no-expand` |
 
 **The content you check is never sent anywhere.** Scoring happens in this
-process.
+process. The blocklist request is the same for everyone — a fixed URL with no
+query and no body — so it says that a copy of this server wants the list, and
+nothing about what you are checking.
 
 **A URL you check is never visited.** It is read as text. Link expansion issues
 a `HEAD` to the *shortener* and stops before the destination — so a scam link is
@@ -77,8 +79,8 @@ npx @veriguard/mcp --no-blocklist --no-expand
 ```
 
 These are properties, not promises. `__tests__/mcpServer.test.ts` runs every
-tool with the network intercepted and fails if any host from the input is
-contacted, or if either flag stops working; `__tests__/privacyInvariant.test.ts`
+tool with the network intercepted and fails if any host from the input, other
+than an allowlisted shortener, is contacted, or if either flag stops working; `__tests__/privacyInvariant.test.ts`
 enforces the same invariant on the engine. A lint rule bans Node's network
 modules from the detector entirely.
 
@@ -97,7 +99,7 @@ and the result says which case you are in.
 
 ```
 --region <CODE>   Region pack for local scam rules (default: AU)
---no-blocklist    Do not consult the abuse.ch blocklist
+--no-blocklist    Do not consult the malware blocklist
 --no-expand       Do not resolve shortened links
 -h, --help        Show usage and the network summary above
 ```
