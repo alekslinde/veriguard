@@ -1,5 +1,10 @@
 # 2026-12-13 Threat Intelligence Roadmap
 
+Every live-engine score below is reproducible against `packages/detect/src/`
+as it stands at commit `b24f6e5` (2026-12-13) — the detection engine has had
+no further commits since, only dependency bumps and a CI workflow fix
+elsewhere in the repo.
+
 ## Region coverage
 
 | Region | Depth | Notes |
@@ -7,7 +12,7 @@
 | AU | deep | full tier, weekly |
 | GB | deep | full tier, weekly |
 | US | deep | full tier, weekly |
-| NZ | deep | full tier, weekly — thin cycle, little within the freshness window |
+| NZ | deep | full tier, weekly — no in-window evidence; the closest source is 4 months old (see the NZ section) |
 | IE | deep | full tier, weekly — no source within the freshness window this cycle; every citation is either ~5 months old or undated (see the freshness note in the IE section) |
 | CA | light | partial tier, weekly |
 | AE | light | minimal tier, rotation (stalest-first, per `check-research-freshness.ts`) — no in-window evidence found; nothing dated within the last 1–2 months turned up |
@@ -62,7 +67,8 @@ them as described below:**
 
 3. **BASE-1 — extend `REDIRECT_HOSTS`** (target: `scamDetector.ts`) with
    `urldefense.proofpoint.com`, the one enterprise safe-link wrapper directly
-   documented as abused (Cloudflare), at the existing low +15 tier. Held:
+   documented as abused — by Cloudflare, though that report turns out to be
+   dated 30 Jul 2025, not 2026 — at the existing low +15 tier. Held:
    the false-positive risk is HIGH — see the proposals table — because this
    wraps nearly every outbound link for an organisation that deploys it.
    Needs a measured false-positive rate, or a gate on a corroborating
@@ -326,12 +332,18 @@ interface notes).
 
 ### Cross-region / country-independent
 
-- **Blind-redirector abuse of enterprise safe-link wrappers.** Cloudflare
+- **Blind-redirector abuse of enterprise safe-link wrappers — the evidence
+  behind this is older than it first appeared, found while sourcing it
+  properly.** Cloudflare's own report
   (https://www.cloudflare.com/threat-intelligence/research/report/attackers-abusing-proofpoint-intermedia-link-wrapping-to-deliver-phishing-payloads/
-  ) documents attackers who gained access to Proofpoint-protected mailboxes
-  sending Proofpoint-wrapped links as part of a redirect chain — the one
-  wrapper abuse case with a primary source, and the basis for proposal
-  BASE-1. LevelBlue SpiderLabs
+  ) is dated **30 July 2025** — about 17 months before this sweep, not a
+  2026 finding at all. TechRepublic's coverage, which carries Proofpoint's
+  statement naming Sophos and Cisco as also abused
+  (https://www.techrepublic.com/article/news-proofpoint-link-wrapping-phishing/
+  ), is from the same period. This is background on a known, dated tactic,
+  not a fresh finding — kept here only because it is the primary source
+  behind proposal BASE-1, which is HELD regardless of this. LevelBlue
+  SpiderLabs
   (https://www.levelblue.com/blogs/spiderlabs-blog/weaponizing-safe-links-abuse-of-multi-layered-url-rewriting-in-phishing-attacks
   ) separately documents chains through other vendors' wrappers (their
   worked example runs sophos.com → inky.com → edgepilot.com → cudasvc.com,
@@ -360,7 +372,7 @@ interface notes).
   little as $60/month from 3 seconds of source audio, expanding beyond
   family-emergency framing into bank-officer and crypto-influencer
   impersonation. Background also for Reuters' report (25 Sep 2026, via
-  Cybernews), ~12 weeks before this sweep and outside the window, of a
+  Cybernews), ~11 weeks before this sweep and outside the window, of a
   deepfake voice-clone attempt against Intesa Sanpaolo's Fideuram
   private-banking arm. This is the same underlying signal
   (`URGENCY_VOICE_CLONE`) under new branding/targets rather than a new
@@ -377,7 +389,7 @@ interface notes).
 |---|---|---|---|---|---|
 | AU-1: AI-cloned retail storefronts (Lorna Jane, NET-A-PORTER, Harvey Norman) | Add `lornajane`, `harveynorman`, AND BOTH `netaporter` and `net-a-porter` to `TYPOSQUAT_BRANDS` (substring) and the equivalent `BRAND_MENTIONS` entries. Both NET-A-PORTER forms are needed: `hostname.includes()` is a literal substring check with no hyphen-stripping, so `netaporter` alone never matches the real `net-a-porter.com` or a hyphenated lookalike, and `net-a-porter` alone never matches an unhyphenated one (`netaporter-sale.com`) — verified against the live engine both ways, neither form is a substring of the other so this doesn't double-score | `packages/detect/src/regions/au.ts` | AU | MEDIUM, not LOW as first measured — no dictionary-word collision for any of the four entries, and no containment clash with existing entries, **but** Harvey Norman's real `harveynorman.com.my` site would score a false `+45` impersonation hit: the brand-owns-the-label exemption checks a global union of every region pack's `brandSuffixes`, and there is no Malaysia pack to contribute `com.my` to it. (Harvey Norman's `.ie`, `.co.nz` and `.com.sg` sites, and both of Lorna Jane's real domains, are fine — checked individually against the live engine: `.ie` and single-label suffixes are exempt by construction, and NZ's/Singapore's own packs already contribute `co.nz`/`com.sg` to the union.) Needs either an accepted `.com.my` false positive or a narrower fix before this ships | HIGH |
 | US-1: CISA impersonation (cash/gift-card/crypto demands) | Add `cisa` to `AUTHORITY_MENTIONS` | `packages/detect/src/regions/us.ts` | US | LOW — not an English dictionary word; verified no containment clash with existing 3–4 letter entries (`irs`, `ssa`, `ice`, `dhs`) | HIGH — standing gap, not a fresh finding (the source is a June 2024 CISA alert; see the US section): justified on fix-cost/risk grounds — a one-word, zero-containment-risk fix for a real, still-unaddressed miss — not on freshness |
-| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier. This is the only wrapper host with a primary source documenting abuse (Cloudflare); Sophos/Inky/Edgepilot/Cudasvc (LevelBlue) and Cisco (named only in Proofpoint's own secondary statement) are out of scope for this proposal — no independent confirmation found | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, this wraps nearly every outbound link for an organisation that deploys it, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
+| BASE-1: blind-redirector abuse of enterprise safe-link wrappers | Add `urldefense.proofpoint.com` to `REDIRECT_HOSTS`, scored at the existing +15 tier. This is the only wrapper host with a primary source documenting abuse — Cloudflare, 30 Jul 2025, so this is dated evidence, not a 2026 finding; Sophos/Inky/Edgepilot/Cudasvc (LevelBlue) and Cisco (named in Proofpoint's own statement, via TechRepublic — https://www.techrepublic.com/article/news-proofpoint-link-wrapping-phishing/ , same period) are out of scope for this proposal — no independent confirmation found | `packages/detect/src/scamDetector.ts` (`REDIRECT_HOSTS`, region-agnostic) | all | HIGH — unlike `lnkd.in`, this wraps nearly every outbound link for an organisation that deploys it, so a legitimate rewrapped link a user pastes in is the common case, not the exception, and the real destination isn't visible to check it against. +15 alone is below `suspicious`, but it still nudges a legitimate link toward a false positive when any other weak signal is present | HELD — needs a measured false-positive rate on real rewrapped links, or a gate on a corroborating signal, before it is issue-ready; not a plain addition to the existing tier |
 | BASE-2: unsolicited seasonal job-offer SMS opener | New gated composite: vague high-pay claim (e.g. "$NNN a day" or "£NNN a day") + "no experience needed"-type phrasing + an explicit reply-to-apply instruction, with no genuine employer brand named. Measured as `safe`/0 for both the £-GB and $-US/AU phrasings of the same opener — the gap is in the shape of the lure, not tied to one region's currency or season name, which is why this is proposed as base rather than per-region. Needs design, not a flat keyword list — modelled on the family-impersonation composite's opener-plus-pretext gating | `packages/detect/src/scamDetector.ts` (new composite, region-agnostic) | all | MEDIUM — genuine seasonal retail recruiting texts exist; the three-part gate is intended to exclude them, but needs probing before it ships | HELD — needs a worked-out composite design before it is issue-ready |
 
 Everything else this cycle — DWP outage texts, Ofcom's missed-parcel and
@@ -551,8 +563,10 @@ https://maldita.es/desinfo/20260609/timos-sms-correo-agencia-tributaria-renta/
 cycle — carried to the watchlist as unconfirmed, not cited here.)
 
 **Cross-region/global:** Cloudflare, Proofpoint/Intermedia link-wrapping
-abuse —
+abuse (30 Jul 2025, background — see the findings above) —
 https://www.cloudflare.com/threat-intelligence/research/report/attackers-abusing-proofpoint-intermedia-link-wrapping-to-deliver-phishing-payloads/
+· TechRepublic, same campaign, Proofpoint's statement on Sophos/Cisco —
+https://www.techrepublic.com/article/news-proofpoint-link-wrapping-phishing/
 · LevelBlue SpiderLabs, multi-layered URL-rewriting abuse —
 https://www.levelblue.com/blogs/spiderlabs-blog/weaponizing-safe-links-abuse-of-multi-layered-url-rewriting-in-phishing-attacks
 · KnowBe4, "bulletproof" blind-redirector kit (Aug 2026) —

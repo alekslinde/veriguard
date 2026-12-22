@@ -378,6 +378,15 @@ roadmap text, and in the issue too — the issue's title or its opening line
 must say "standing gap," so a reader who opens the issue alone, without the
 roadmap, doesn't mistake it for a fresh campaign.
 
+**This relaxes recency only, nothing else.** A standing gap still needs
+everything any other proposal needs — a credible source establishing the
+tactic is real, a live-engine measurement showing the miss, and an honest
+false-positive assessment — and a sweep should still search for a fresher
+source before reaching for an old one; "standing gap" labels a source that
+turned out to be old after a normal search, not a reason to stop looking.
+It is not a tag that can be stuck on any old finding to bypass this
+section's other requirements.
+
 ### Why this is a gate and not a review note
 
 This check already exists in this archive as a *correction*. The 2026-07-26
