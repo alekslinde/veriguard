@@ -169,11 +169,47 @@ export function roadmapUrl(entry: ThreatEntry): string {
 
 // ── Australia ───────────────────────────────────────────────────────────────
 //
-// Promoted from docs/threat-intel/2026-06-21 through 2026-11-08. Ordered
+// Promoted from docs/threat-intel/2026-06-21 through 2026-12-20. Ordered
 // roughly by how likely someone is to meet it, not by sweep date — the reader
 // wants "what should I know", not our publication history.
 
 const AU_THREATS: ThreatEntry[] = [
+  {
+    id: "cloned-retail-storefronts",
+    title: "AI-built fake online stores",
+    channel: "web",
+    // Built up over four sweeps. 2026-11-15: the ACCC's "ghost stores" warning
+    // (350+ reports about some 60 stores since January 2025) and the
+    // Australian Banking Association's 10 Nov 2026 warning. 2026-11-29: Akamai
+    // (17 Nov) and CommBank (16 Nov) name JB Hi-Fi, Harris Farm, IKEA and Aldi
+    // as cloned. 2026-11-22: Scamwatch (3 Nov) on fake car-dealer sites showing
+    // stolen addresses and ABNs. 2026-12-13: Avast, reported by CFOtech in late
+    // November, adds Lorna Jane, NET-A-PORTER and Harvey Norman.
+    //
+    // `partial`: six of those names are matched in an address (#577, #600).
+    // A store under a name of its own has no brand to match, and that is the
+    // ghost-store half. Probed 2026-12-22: "jbhifi-clearance.shop" likely scam
+    // 75, "harveynorman-deals.com" safe 0, a ghost-store text with its link
+    // unknown 15.
+    status: "active",
+    coverage: "partial",
+    firstSeen: "2026-11-15",
+    lastSeen: "2026-12-13",
+    summary:
+      "Online stores built with AI to pass as Australian retailers, with copied storefronts, generated product photos and reviews, and even a working support chat, pushed through social media ads. Some clone a brand you know: JB Hi-Fi, Harris Farm, IKEA, Aldi, Lorna Jane, NET-A-PORTER and Harvey Norman have all been named. Others, which the ACCC calls ghost stores, pose as a local Australian business.",
+    lures: [
+      "A social media ad for a retailer you know, linking to an address that isn't the retailer's own",
+      "A store that says it's Australian but isn't on a .au address",
+      "Product photos and glowing reviews that were all generated",
+      "A \"support chat\" that answers on the fake site",
+      "A car dealer's site showing a real Australian address and ABN that belong to another business",
+    ],
+    advice:
+      "Type the retailer's address in yourself rather than following the ad. For a store that's new to you, search its name with the word \"scam\" and check how long the site has existed before you enter card details. Pay by card, never by bank transfer.",
+    detection:
+      "Addresses that borrow the name of JB Hi-Fi, Harris Farm, IKEA, Aldi, Lorna Jane or NET-A-PORTER are flagged as lookalikes. A fake store trading under a name of its own isn't, and not every cloned retailer is on the list.",
+    roadmap: "2026-12-13",
+  },
   {
     id: "state-gov-impersonation",
     title: "State government agency impersonation",
@@ -302,7 +338,10 @@ const AU_THREATS: ThreatEntry[] = [
     // 29 Oct 2026 about a recurring fake "bonus payment" lure, the amount
     // varying by campaign. It scored safe 0 until "bonus payment" and "cost of
     // living bonus" shipped in #513.
-    status: "active",
+    //
+    // Watchlist since the 2026-12-20 promotion. The 2026-11-29 sweep found only
+    // a restatement of the October warning, which is not a new sighting.
+    status: "watchlist",
     coverage: "covered",
     firstSeen: "2026-11-02",
     lastSeen: "2026-11-02",
@@ -444,22 +483,29 @@ const AU_THREATS: ThreatEntry[] = [
     // Re-confirmed as covered by the 2026-09-27 sweep (crypto "stock tips group"
     // recruitment, checked again that cycle). Stays `watchlist`: the re-check
     // verified coverage rather than recording a new wave.
+    //
+    // 2026-12-06 sweep: CommBank's 29 Sep 2026 warning describes the same
+    // groups run under CommSec's branding and the names of its staff, with AI
+    // deepfakes and platforms showing made-up returns, often timed to genuine
+    // CommSec announcements. "commsec" scored since #577. Still `watchlist`:
+    // 2026-12-06 is older than the two most recent sweeps.
     status: "watchlist",
     coverage: "covered",
     firstSeen: "2026-08-16",
-    lastSeen: "2026-09-27",
+    lastSeen: "2026-12-06",
     summary:
-      "An invite to a WhatsApp or Telegram \"stock tips\" group, \"investment club\" or \"exclusive trading group\" promising coordinated buys and expert picks. ASIC tied one run of these to $2.7M lost in a fortnight — the group talks a stock up, then dumps it on the members who bought in.",
+      "An invite to a WhatsApp or Telegram \"stock tips\" group, \"investment club\" or \"exclusive trading group\" promising coordinated buys and expert picks. ASIC tied one run of these to $2.7M lost in a fortnight — the group talks a stock up, then dumps it on the members who bought in. A newer version borrows CommSec's branding and the names of its real staff, sometimes with deepfake video of them.",
     lures: [
       "\"Join our exclusive stock tips group — members only\"",
       "\"VIP investment club with guaranteed picks\"",
       "A group chat pushing an ASX-lookalike trading platform",
       "\"Our closed trading group is up 300% this month\"",
+      "An unprompted message from a \"CommSec analyst\" inviting you to a private group",
     ],
     advice:
-      "A real broker doesn't recruit through a group chat, and a coordinated \"buy now\" signal is the scam, not a tip-off. Check any platform against ASIC's list at moneysmart.gov.au before putting in a cent.",
-    detection: "We flag \"stock tips group\", \"investment club\" and \"exclusive/closed trading group\" as investment-recruitment signals.",
-    roadmap: "2026-09-27",
+      "A real broker doesn't recruit through a group chat, and a coordinated \"buy now\" signal is the scam, not a tip-off. CommSec staff don't message you out of the blue with tips. Check any platform against ASIC's list at moneysmart.gov.au before putting in a cent.",
+    detection: "We flag \"stock tips group\", \"investment club\" and \"exclusive/closed trading group\" as investment-recruitment signals, and a message using CommSec's name alongside them as brand impersonation.",
+    roadmap: "2026-12-06",
   },
   {
     id: "courier-collection",
@@ -507,6 +553,32 @@ const AU_THREATS: ThreatEntry[] = [
       "Type the exchange address in yourself and check the domain character by character. A crypto transfer cannot be reversed — there is no chargeback, so the check has to happen first. Real support never needs you to share your screen, and never asks to be rung on a number from a text.",
     detection: "Exchange names are matched, and lookalike domain patterns score separately.",
     roadmap: "2026-09-13",
+  },
+  {
+    id: "crypto-wallet-update",
+    title: "Crypto wallet \"mandatory update\" notices",
+    channel: "mixed",
+    // 2026-11-22 sweep: four separate 2026 campaigns (MetaMask, Trust Wallet,
+    // Ledger, Trezor) share one script, and Switzerland's NCSC reported a
+    // posted-letter version with a QR code. The sources are international: no
+    // Australian body is cited, but the wallets are the ones Australians hold.
+    // Scored since #580.
+    status: "watchlist",
+    coverage: "covered",
+    firstSeen: "2026-11-22",
+    lastSeen: "2026-11-22",
+    summary:
+      "Emails, and in one reported case a posted letter with a QR code, saying your MetaMask, Trust Wallet, Ledger or Trezor wallet needs a mandatory update by a deadline or you'll lose access for good. The \"Update now\" link or code goes to a lookalike site.",
+    lures: [
+      "\"Your Device Needs An Urgent Update\"",
+      "\"Mandatory wallet update: complete it before the deadline or lose access\"",
+      "An \"Update Now\" button or QR code leading to a lookalike wallet site",
+      "A posted letter with a QR code to scan",
+    ],
+    advice:
+      "Wallet makers don't send update notices with a deadline, and MetaMask says it never emails about mandatory updates. Update only from inside the wallet app, or from the maker's site typed in yourself, and never enter your recovery phrase on a page you reached from a message.",
+    detection: "A wallet named alongside a deadline to update or lose access is flagged as a fake wallet update.",
+    roadmap: "2026-11-22",
   },
   {
     id: "energy-utility",
@@ -574,6 +646,32 @@ const AU_THREATS: ThreatEntry[] = [
     roadmap: "2026-06-21",
   },
   {
+    id: "easypark-parking-payment",
+    title: "EasyPark parking payment texts",
+    channel: "sms",
+    // 2026-11-29 sweep: CommBank's scam-alerts page (November 2026 entries).
+    // "easypark" scored as a brand mention since #556. Probed 2026-12-22: the
+    // text with its link is suspicious 35 by SMS; the fake site's address
+    // pasted alone is safe 0, because only the message names the brand.
+    status: "watchlist",
+    coverage: "covered",
+    firstSeen: "2026-11-29",
+    lastSeen: "2026-11-29",
+    summary:
+      "Texts saying there was a problem with your EasyPark parking payment, some sent from overseas numbers or over iMessage. The link goes to a fake EasyPark site that takes your personal, vehicle and card details, and can lead on to a copy of the NetBank logon page.",
+    lures: [
+      "\"EasyPark: there was a problem with your parking payment\"",
+      "A fake EasyPark page asking for your vehicle and card details",
+      "A NetBank logon page that appears after the parking page",
+      "The text arriving from an overseas number or over iMessage",
+    ],
+    advice:
+      "Genuine messages sign off as \"EasyPark ANZ\" and never ask for a security code or a transfer. Check a parking payment in the EasyPark app, opened yourself, not through the text.",
+    detection:
+      "A message that uses EasyPark's name with a link is flagged as brand impersonation. The fake site's address pasted without the message isn't.",
+    roadmap: "2026-11-29",
+  },
+  {
     id: "deepfake-investment",
     title: "Deepfake celebrity investment platforms",
     channel: "web",
@@ -583,27 +681,41 @@ const AU_THREATS: ThreatEntry[] = [
     // Prime Minister and celebrity endorsements. Yepbit added from the
     // 2026-11-02 sweep, after repeated ASIC warnings (scored since #513).
     //
-    // `partial`, down from `covered`: that sweep found the "As seen on 9News"
-    // claim earning nothing, with credit only from "guaranteed returns"
-    // (probed 2026-11-09: safe 12).
-    // The named platforms still score highly; the fake-masthead half does not.
+    // It was `partial` from 2026-11-08, when the "As seen on 9News" claim
+    // earned nothing (probed 2026-11-09: safe 12).
+    //
+    // Re-confirmed by later sweeps. 2026-11-22: ASIC lists QUFC Exchange,
+    // which poses as Macquarie Group with AI-generated video of its
+    // executives, and Loxaris. 2026-11-29: ASIC media releases 26-157MR and
+    // 26-195MR name eleven Australians faked in these endorsements and
+    // describe ads feeding WhatsApp and Telegram "investor" groups. 2026-12-20:
+    // ASIC's 8 Dec 2026 action against Yepbit, and its Investor Alert List
+    // entries for sites posing as eToro's Australian arm.
+    //
+    // `covered` again: a pitch borrowing a listed figure or an "as seen on"
+    // claim is scored since #580, and the newly listed platform names since
+    // #555, #601 and #603. Probed 2026-12-22: the 9News lure with a link
+    // is likely scam 57 by SMS. The same words with no link, group invite or
+    // named platform stay safe 12, deliberately: a news story shared with its
+    // link has a name and a link too.
     status: "active",
-    coverage: "partial",
+    coverage: "covered",
     firstSeen: "2026-07-01",
-    lastSeen: "2026-11-08",
+    lastSeen: "2026-12-20",
     summary:
-      "Ads and fake news articles using AI-generated video of Australian public figures — reportedly the Prime Minister most of all — endorsing trading platforms, dressed in the logos of real outlets like ABC News, 9News and 7News. ASIC has warned about several platforms by name, including Quantum AI, Immediate Edge and Yepbit.",
+      "Ads and fake news articles using AI-generated video of well-known Australians endorsing trading platforms, dressed in the logos of real outlets like ABC News, 9News and 7News. ASIC has named eleven people faked this way, the Prime Minister among them, and says the ads lead into WhatsApp and Telegram \"investor\" groups. It has warned about platforms by name, including Quantum AI, Immediate Edge, Yepbit, QUFC Exchange and Loxaris.",
     lures: [
       "\"[Celebrity] reveals the platform banks don't want you to know about\"",
       "A fake news article under an \"As seen on 9News\" banner, with the outlet's real logo",
-      "Named platforms: Quantum AI, Immediate Edge, Bitcoin Revolution, Yepbit",
+      "Named platforms: Quantum AI, Immediate Edge, Bitcoin Revolution, Yepbit, QUFC Exchange, Loxaris",
+      "A site posing as Macquarie Group, with AI-generated video of its executives, or as eToro",
       "\"Start with $250 and earn daily returns\"",
     ],
     advice:
       "No public figure endorses a trading platform in a video ad, and no news outlet runs an article selling one. Check ASIC's investor alert list before any investment, and treat guaranteed daily returns as proof of fraud.",
     detection:
-      "ASIC-named platform names, Yepbit included, score highly on their own, and guaranteed-returns wording is flagged. The fake \"as seen on\" news-outlet claim itself isn't matched yet.",
-    roadmap: "2026-07-26",
+      "An investment pitch that borrows a public figure ASIC has named, or an \"as seen on\" news claim, is flagged when it comes with a link or a group invite. ASIC-named platform names score highly on their own.",
+    roadmap: "2026-11-29",
   },
   {
     id: "quishing",
@@ -662,7 +774,11 @@ const AU_THREATS: ThreatEntry[] = [
     // 2026-11-08 sweep (ENGINE-D1): Scamwatch's published case study records
     // an AU couple losing $883,093.90 this way; the UK SRA issued a matching
     // alert on 30 Sep 2026. Scored since #527.
-    status: "active",
+    //
+    // Watchlist since the 2026-12-20 promotion: no sweep after 2026-11-08
+    // recorded a new settlement case. The wider "bank details have changed"
+    // pattern is its own entry, `invoice-payment-redirect`.
+    status: "watchlist",
     coverage: "covered",
     firstSeen: "2026-11-08",
     lastSeen: "2026-11-08",
@@ -679,6 +795,32 @@ const AU_THREATS: ThreatEntry[] = [
     detection:
       "Settlement wording, a claim that the account has changed and the new bank details, together, are flagged at full weight on email. A taken-over real mailbox has no spoofing to catch, so the phone call is still the check that works.",
     roadmap: "2026-11-08",
+  },
+  {
+    id: "invoice-payment-redirect",
+    title: "\"Our bank details have changed\" invoices",
+    channel: "email",
+    // 2026-12-06 sweep: CommBank and the AFP, 3 Dec 2026. Scamwatch reports of
+    // payment redirection nearly doubled, 1,388 to 2,691, between April to
+    // September 2025 and the same months of 2026. Scored since #579, which
+    // requires a time-pressure cue. The 2026-12-20 sweep re-measured the rule
+    // and recorded no newer report, so `lastSeen` stays at 2026-12-06.
+    status: "watchlist",
+    coverage: "covered",
+    firstSeen: "2026-12-06",
+    lastSeen: "2026-12-06",
+    summary:
+      "An email that looks like it's from a supplier, saying their bank details have changed and asking you to pay outstanding invoices into a new account. The payroll version looks like it's from a staff member, asking for their pay to go to a new account. CommBank and the AFP say reports of these payment-redirection scams nearly doubled in a year.",
+    lures: [
+      "\"Our banking details have changed. Please remit all outstanding invoices to the new account before Friday\"",
+      "\"Kindly pay this invoice to our new account today\"",
+      "\"I've changed banks. Can you update my payroll details before this week's pay run?\"",
+    ],
+    advice:
+      "Before paying into a changed account, phone the supplier or staff member on a number you already had, never one from the email, and confirm the BSB and account number out loud.",
+    detection:
+      "A claim that payment details have changed, with a deadline or other time pressure, is flagged as payment redirection.",
+    roadmap: "2026-12-06",
   },
   {
     id: "foreign-authority-diaspora",
@@ -853,7 +995,10 @@ const AU_THREATS: ThreatEntry[] = [
     // Re-confirmed by the 2026-11-02 sweep: CommBank's October 2026
     // advisories describe the rewards-points-expiry lure again, and the
     // shipped signals still catch it.
-    status: "active",
+    //
+    // Watchlist since the 2026-12-20 promotion: the 2026-11-29 sweep looked
+    // again and found no dated reporting newer than that.
+    status: "watchlist",
     coverage: "covered",
     firstSeen: "2026-06-21",
     lastSeen: "2026-11-02",
@@ -931,6 +1076,29 @@ const AU_THREATS: ThreatEntry[] = [
       "The ACSC does not ring individuals about their computers. Nobody legitimate asks for remote access, and there is no such thing as a safe account someone else sets up for you.",
     detection: "Agency impersonation paired with remote-access tooling names is flagged.",
     roadmap: "2026-06-21",
+  },
+  {
+    id: "fake-microsoft-support-outage",
+    title: "Fake Microsoft support calls after an outage",
+    channel: "phone",
+    // 2026-11-29 sweep: The New Daily, 16 Nov 2026, reporting warnings from
+    // CommBank and ING in the week of the 13 Nov 2026 Microsoft 365 outage.
+    // `n/a`: it is a phone call. The banks said the calls would outlast the
+    // outage, which is why this is kept rather than treated as a one-off.
+    status: "watchlist",
+    coverage: "n/a",
+    firstSeen: "2026-11-29",
+    lastSeen: "2026-11-29",
+    summary:
+      "After the Microsoft 365 outage on 13 November, CommBank and ING warned that scammers would ring posing as Microsoft or IT support, pushing you to install remote-access software or pay for a fix, and that the calls would keep coming after the outage was over.",
+    lures: [
+      "\"This is Microsoft support. Your computer was affected by the outage\"",
+      "\"Install this so our technician can connect and fix it\"",
+      "A fee to \"restore\" or \"secure\" your account",
+    ],
+    advice:
+      "Microsoft doesn't ring you about an outage or about your computer. Hang up, and don't install anything a caller asks you to.",
+    roadmap: "2026-11-29",
   },
   {
     id: "sim-swap",
