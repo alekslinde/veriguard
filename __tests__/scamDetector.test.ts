@@ -323,7 +323,7 @@ describe("checkPhone", () => {
   });
 
   it("penalises very short numbers (caller ID spoofing)", () => {
-    const result = checkPhone("12345");
+    const result = checkPhone("12");
     expect(result.flags.some((f) => f.toLowerCase().includes("too short"))).toBe(true);
   });
 

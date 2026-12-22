@@ -3541,6 +3541,12 @@ export function checkPhone(number: string, region?: RegionInput): CheckResult {
 
   const score = Math.min(sig.total(), 100);
   const result = scoreToResult(score, sig, "Phone Number", PACK.coverage, PACK.reportingBody);
+  // Nothing was recognised about a short code, so a low score is an absence of
+  // evidence. "Safe" would vouch for a number that was never identified.
+  if (intel.shortCode && result.verdict === "safe") {
+    result.verdict = "unknown";
+    result.details = "This is a short number we can't identify. That isn't a sign of a scam, but it isn't a clean bill of health either.";
+  }
   result.phoneIntel = intel;
   return result;
 }
