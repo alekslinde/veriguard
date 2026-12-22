@@ -1,5 +1,29 @@
 # Threat-intelligence roadmap — 2026-12-06
 
+## Status — as at 2026-12-22
+
+| Proposal | Issue | Shipped in | Status |
+|---|---|---|---|
+| BASE-D1 — Punycode decoding before homoglyph compare | #565 | — | ✅ Shipped |
+| BASE-D2 — invoice/payroll BEC redirect widening | #566 | #579 | ✅ Shipped |
+| AU-D1 — CommSec brand/brokerage impersonation | #567 | — | ✅ Shipped |
+| US-D1 — major carrier brand gap | #568 | — | ✅ Shipped |
+| TH-D1 — populate empty `noLinkSenders` | #569 | — | ✅ Shipped |
+| AU-D2 — AI-cloned retail storefront brands | #570 | — | ✅ Shipped |
+
+All six HIGH-priority proposals from this roadmap are shipped, confirmed
+directly against the current tree by the 2026-12-20 sweep. No deviations
+recorded: each shipped as proposed. BASE-D2 shipped at +30 (not the +20 the
+issue's example used informally) and with a required time-pressure cue the
+issue's own false-positive notes asked for — see #579's PR description for
+the exact gate and measured before/after scores.
+
+The MEDIUM and LOW-priority proposals below (AU-D3, BASE-D3 through D6,
+GB-D1, and the DE/FR/US/NZ/IT/JP/SG/PL/KE/NG/VN/PH rows) were not
+individually re-checked against the current tree for this block — only the
+six filed HIGH-priority issues were. A future cycle revisiting one of those
+regions should check its specific row before assuming it unshipped.
+
 ## Methodology note for this cycle
 
 **No proposal here was measured against the live detector.** Prior
