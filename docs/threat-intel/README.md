@@ -378,6 +378,66 @@ None of that was visible from the word lists alone.
 
 ---
 
+## Standing gaps: an old source, a live miss
+
+A sweep researches roughly the last one to two months. Sometimes it turns up a
+tactic whose newest credible source is older than that, and the engine still
+misses it. That is a **standing gap**. An undated page counts as old: record it
+as undated, with the date you read it.
+
+**Rate a standing gap as if its source were published this week.** Age alone
+neither lowers the priority nor raises it. The window decides what counts as
+news, not what is worth fixing. So a standing gap can rate HIGH, and then gets
+an issue like any other HIGH proposal.
+
+Only the age of the source is waived. To rate HIGH, a standing gap needs all of
+these, recorded in the roadmap:
+
+- **A credible source, with its date if it has one**, on the same terms as any other proposal
+  (see [The source registry](#the-source-registry)).
+- **A search for a newer source**, saying where you looked and what you found.
+  If a credible, dated source inside the window reports this tactic, cite it:
+  the finding is then an ordinary one. General scam figures, or an unsourced
+  "ongoing", do not count.
+- **A tactic that does not expire.** An impersonated agency or a payment script
+  can be reused for years. A domain, a phone number, a named fake platform or a
+  one-off event cannot be assumed to be, so an old source is not enough for
+  those. They need evidence of recent use: a dated report inside the window, or,
+  for a named platform, a place on a regulator's current warning list.
+- **A measured miss** on the current engine, as
+  [above](#verify-against-the-live-engine-before-filing): a representative lure
+  that does not reach the verdict the proposal targets. Name that verdict.
+- **A measured false-positive check.** Score ordinary messages that contain the
+  proposed term, including its other meanings, before and after the change.
+  "Not a dictionary word" is not a check.
+- **A fix that is ready to implement.** If the gating or the design is still
+  open, hold the proposal, as for any other finding.
+
+**Label it.** Put "(standing gap)" in the issue title, and give the source's
+date in the issue body and the roadmap. Someone who opens only the issue should
+not take it for a new campaign. In the roadmap, keep it out of the week's new
+findings.
+
+**It is not evidence that a campaign is running now.** If a standing gap is
+promoted to the radar, enter it as `watchlist`. Its `lastSeen` is the sweep that
+measured the miss, and that date does not count as confirmation for `active`.
+
+Two examples:
+
+- **CISA impersonation (#587)** cites a June 2024 alert, and the miss was
+  measured in December 2026. The issue rated the false-positive risk LOW because
+  "cisa" is not an English word. It is also the name of an auditor
+  certification. Implementation found that the bare word moved genuine exam
+  notices from safe (15) to suspicious (40), and the rule had to be narrowed.
+- **FSCL impersonation (NZ-D1, 2026-11-02)** was rated MEDIUM, with no issue
+  filed, because its advisory was about a year old. Under this rule that is not
+  a reason to lower it.
+
+Earlier roadmaps keep the ratings they were given. A later sweep can propose
+such a finding again, after measuring it again.
+
+---
+
 ## Fetch discipline during research
 
 **Search before you fetch a full page, and never fetch the same URL twice in
@@ -419,6 +479,8 @@ duplicated fetch leaves no trace in the finished file, only in the token bill.
    [Verify against the live engine](#verify-against-the-live-engine-before-filing).
 2. Open one issue per HIGH-priority proposal, tagged `[threat-intel]`, each
    linking back to the roadmap file and its D-number.
+   A finding with an old source is rated and labelled as in
+   [Standing gaps](#standing-gaps-an-old-source-a-live-miss).
 3. Implement in a **separate** PR, with tests in `__tests__/` — detection
    changes must ship with coverage.
 4. Add or update the Status block on the roadmap, then **merge the docs PR**.
