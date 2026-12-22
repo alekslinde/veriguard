@@ -278,11 +278,17 @@ Acceptance criteria (exact signal, target score and verdict; measured
 before-state in parentheses — all measured directly against the functions
 named):
 
-- AU: `checkCustom("I just invested in CFD Reserve AI, it promises
-  guaranteed returns, you should join too")` fires the named-fraudulent-
-  platform signal (`scamDetector.ts:2865`, flat +50) → `likely_scam 58`
-  (before: `safe 8`), identical to the existing `"yepbit"` entry's measured
-  effect on the same sentence shape.
+- AU: "I just invested in CFD Reserve AI, it promises guaranteed returns,
+  you should join too" fires the named-fraudulent-platform signal
+  (flat +50 where it scores at full weight) in all three real entry points
+  that read `fakeInvestmentPlatforms`, raising every one from `safe`:
+  `checkSms` `safe 12` → `likely_scam 62`; `checkCustom` `safe 8` →
+  `likely_scam 58` (identical to the existing `"yepbit"` entry's measured
+  effect on the same sentence shape); `checkEmail` `safe 8` →
+  `suspicious 43` — lower because `checkEmail` applies its existing
+  channel-wide 0.7 discount to a merged SMS sub-result (50 × 0.7 = 35),
+  which is already true of every other `fakeInvestmentPlatforms` entry and
+  not something this proposal changes.
 - SG: `checkSms("DBS: Your account has been suspended due to unusual
   activity. Call 1800-111-1111 to verify.")` settles the existing deferred
   brand-mention row (+20) against the urgency hit already present → raises
