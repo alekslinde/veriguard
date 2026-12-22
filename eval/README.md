@@ -1,10 +1,11 @@
 # Corpus eval
 
+*Last reviewed: 2026-12-22.*
+
 Aggregate quality measurement for the detection engine. Run it with:
 
 ```bash
 npm run eval                          # gate against thresholds + baseline
-npm run eval -- --suspicious-as=clean # sensitivity: treat "suspicious" as a pass
 npm run eval -- --update-baseline     # re-record after an intended change
 npm run eval -- --json                # machine-readable
 ```
@@ -88,8 +89,8 @@ the detector or add cases to that slice.
 
 ### Abstention
 
-`toPrediction` returns three values, not two. Under `coverage: "partial"` or
-`"none"` the engine correctly declines to assert anything, and counting that as
+`toPrediction` returns three values, not two. Under any coverage short of
+`full` the engine correctly declines to assert anything, and counting that as
 a miss would make an honest pack look broken. CA ships `partial` while it has no
 French reviewer, so CA cases abstain in bulk — that belongs in the coverage
 metric, never in recall.
@@ -97,10 +98,10 @@ metric, never in recall.
 ### `suspicious`
 
 Counted as `flagged` by default, since the user sees a warning either way. It is
-a flag rather than a decision because the headline numbers depend on it heavily:
-on the seed corpus, `--suspicious-as=clean` moves FPR from ~27% to 0% and recall
-from ~96% to ~77%. Effectively the entire precision/recall trade lives in that
-one tier.
+a flag (`--suspicious-as=flagged|clean|abstain`) rather than a decision because
+the headline numbers depend on it. The ratchet only compares runs that use the
+same setting as `baseline.json`, which is recorded with `flagged`, so `clean` and
+`abstain` exit 2 against the committed baseline.
 
 ## Privacy
 
@@ -136,16 +137,16 @@ address inside, victim's included. `__tests__/evalHarness.test.ts` and the
 
 No extra consent field is needed, and an earlier draft of this file was wrong to
 call one a prerequisite. Submitters are already told at submission time that
-their report helps protect others (`report.valuable`), and the submissions feed
-publishes reports openly as "unverified, anonymised" (`subs.subtitle`). Internal
+reports build a public feed, scrubbed of personal details (`report.lede`), and
+the feed labels them community-submitted and unverified (`subs.footer.note`). Internal
 regression testing is a narrower use than the publication they have already been
 told about, so it is covered.
 
 What does differ from the public feed is **retention shape**, and that is what
 the rules above are for. A feed row can be deleted; a corpus case is in git
 history, effectively permanently. And unlike the feed — where
-`app/api/report/route.ts` runs `scrubPii` over everything with no exceptions —
-the corpus deliberately preserves declared identifiers, because
+`app/api/report/route.ts` runs `scrubPii` over every report's content and
+description — the corpus deliberately preserves declared identifiers, because
 `emailHeaders.ts` scores on the sender pair. That is defensible for a scammer's
 address and never for a victim's, which is precisely what the per-token
 declaration gate enforces.
@@ -251,16 +252,9 @@ re-derive gates from the new corpus, not to un-`null` these.
 - **Hand-labelled corpora inherit the labeller's blind spots.** This is good for
   catching regressions and close to useless for discovering novel lure types. A
   recall figure means "against scams we already thought to collect".
-- **Labels can be wrong.** One seed case was mislabelled benign by the author and
-  caught on the first run: an AusPost SMS containing a link, which the AU pack
-  correctly scores as a scam under the post-2024 no-link policy. It is kept as
-  `au-sms-0013` because it is a good hard case.
-- **AU false-positive rate is ~27%, and the gate reflects that rather than
-  hiding it.** Four of the five incorrect commitments on the seed corpus are
-  bare agency mentions with no scam signal ("Your myGov Inbox has a new
-  message", a Medicare appointment confirmation), all scoring 25-40 in the
-  `suspicious` tier. Whether that caution is right is a product decision the
-  eval surfaces rather than settles.
+- **Labels can be wrong.** `au-sms-0013`, an AusPost delivery notice linking to
+  `auspost.com.au`, was first labelled scam. It was relabelled benign because the
+  link is Australia Post's own domain; its `notes` field records why.
 
 ---
 
@@ -286,7 +280,7 @@ without knowing the right answer for either side. `0412 345 678` and
 that score is. When they don't, that difference is a bug, and nobody had to
 label anything to find it.
 
-This matters most exactly where the corpus is weakest. Nine benign cases cannot
+This matters most exactly where the corpus is weakest. A corpus this small cannot
 measure a false-positive rate, but every case can be *transformed*, so each
 relation multiplies the existing corpus into hundreds of checks. It also probes
 the surface an evader actually attacks: a scammer does not write new scams to
@@ -427,7 +421,7 @@ because the families have different determinism:
 | | Seed | Sample | On a violation |
 |---|---|---|---|
 | **PR / push to main** | Fixed (1) | 120 stacks, depth 2–3 | Fails the build |
-| **Weekly (Mon 21:00 UTC)** | ISO year+week (`202637`) | 400 stacks, depth 2–4 | Refreshes the 🧬 *Composite metamorphic drift* issue |
+| **Weekly (Mon 21:15 UTC)** | ISO year+week (`202637`) | 400 stacks, depth 2–4 | Refreshes the 🧬 *Composite metamorphic drift* issue |
 
 The single-transform and region relations are deterministic — same corpus, same
 engine, same result — so on a PR red means "this diff broke it" and nothing else.
@@ -490,19 +484,17 @@ self-inconsistency, which is a bug rather than a trade someone chose — so the
 exit code is simply non-zero when any relation breaks.
 
 A transform marked `(never applied)` is **not** passing: it means no case in the
-corpus exercised it, and that is a corpus gap worth filling. `phone-e164` and
-`fullwidth-digits` currently read this way because the corpus holds no
-`type: "phone"` case and no AU-format number at all, while `phoneIntel.ts` is
-the second-largest module in the engine.
+corpus exercised it, and that is a corpus gap worth filling.
 
 ## Corpus composition
 
 | File | Cases | What it is |
 |---|---|---|
-| `au-sms.jsonl`, `au-url.jsonl`, `au-email.jsonl` | 47 | AU scams and a small benign set |
+| `au-sms.jsonl`, `au-url.jsonl`, `au-email.jsonl` | 42 | AU scams and a small benign set |
 | `au-benign-senders.jsonl` | 10 | Genuine sender templates — see below |
-| `au-phone.jsonl` | 5 | The phone path, previously unmeasured |
-| `multi-region.jsonl` | 12 | GB / US / NZ / CA / fallback |
+| `au-phone.jsonl` | 5 | The phone path |
+| `intl-benign-senders.jsonl` | 17 | Genuine sender templates for GB / US / NZ / IE / CA |
+| `multi-region.jsonl` | 8 | GB / US / NZ / CA / fallback |
 
 ### Benign sender templates (AU)
 
@@ -518,18 +510,20 @@ the absence of a link and of an ask separates them. They are also the cases a
 false positive costs most: telling someone a real ATO message is a scam teaches
 them to distrust the verdict *and* the sender.
 
-Seven of the ten currently flag. The signals responsible are visible in a run:
+Seven of the ten flagged when first written; all ten score clean now (see *The
+false-positive work* below). The signals responsible were:
 
-- **"Claims to be from a government agency" (+25)** fires on any mention of the
+- **"Claims to be from a government agency" (+25)** fired on any mention of the
   agency, including genuine mail from it. Every real ATO message says "ATO".
-- **"Asks for sensitive info" (+15/+30)** fires on merely *naming* myGov or
+- **"Asks for sensitive info" (+15/+30)** fired on merely *naming* myGov or
   Medicare, with no request present.
-- **"Prize/reward language: claim" (+12)** fires on "your claim has been
+- **"Prize/reward language: claim" (+12)** fired on "your claim has been
   processed" — a Medicare claim, not a prize.
 
 ### Benign sender templates (GB / US / NZ / IE / CA)
 
-`intl-benign-senders.jsonl` extends the same sourcing to every other pack, and
+`intl-benign-senders.jsonl` extends the same sourcing to the GB, US, NZ, IE and
+CA packs, and
 it was needed: the AU set measured one region while every other had exactly
 **one** benign case, reporting an FPR of "0.0% [0-79]" from a single
 observation. NZ had none at all, so its rate was unmeasurable.
@@ -557,15 +551,15 @@ DVLA reminder says, and the threat phrasing is `untaxed`.
 
 ### The phone slice
 
-`phoneIntel.ts` is 839 lines and had no corpus coverage at all; two metamorphic
+Before this slice `phoneIntel.ts` had no corpus coverage at all; two metamorphic
 transforms reported "never applied" for want of an AU number to run against.
-Every number in that file is from the ACMA drama range (0491 570 156-216),
+Every AU number in that file is from the ACMA drama range (0491 570 156-216),
 reserved for fiction, or a documentation-style 02 9000 / 1900 number — none is a
 number anyone answers.
 
-`au-phone-1003` (an ordinary Sydney landline) scores suspicious (30): every AU
-fixed line raises "easy to spoof". The note is educational and true, but it
-lands as a *verdict* on any real number a user checks.
+`au-phone-1003` (an ordinary Sydney landline) first scored suspicious (30): every
+AU fixed line raised "easy to spoof" as a score, so an educational note landed as
+a *verdict*. It scores safe now.
 
 ## The false-positive work, and what it did
 
@@ -611,7 +605,7 @@ everything that did use it. They are now routed through the one matcher.
 
 ## Known open violations
 
-None. All 14 relations hold across 354 checks.
+None. All 14 content transforms and both region relations hold.
 
 The last two — `benign-padding` on `au-sms-0010` and `au-sms-0014` — were closed
 by giving the family gate a second way to recognise address. It anchored on

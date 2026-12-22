@@ -87,7 +87,7 @@ Useful commands:
 
 ```bash
 npm test           # Vitest suite — run before committing
-npm run lint       # ESLint (Next 16.3 + strict react-hooks rules)
+npm run lint       # ESLint (Next 16.5 + strict react-hooks rules)
 npm run build      # production build
 npm run seed       # seed the database with sample reports
 ```

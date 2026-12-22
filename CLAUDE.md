@@ -13,7 +13,7 @@ locally, it is opt-in, and no user content leaves the device. Absent that, the
 answer is no. See *Detection is rule-based* below for what this means in
 practice.
 
-**Stack:** Next.js 16.3 (App Router) + React 19, Tailwind CSS v4
+**Stack:** Next.js 16.5 (App Router) + React 19, Tailwind CSS v4
 **Package manager:** npm (npm workspaces — `packages/*`)
 **Primary language:** TypeScript (strict)
 **Tests:** Vitest
@@ -214,7 +214,7 @@ That tells a future reader what they need and points nowhere.
 ```bash
 npm run dev           ← Start dev server (http://localhost:3000)
 npm test              ← Run Vitest tests (run before committing)
-npm run lint          ← ESLint (Next 16.3 + strict react-hooks rules)
+npm run lint          ← ESLint (Next 16.5 + strict react-hooks rules)
 npm run seed          ← Seed the database
 npm run build         ← Production build
 npm run check-readme  ← Which READMEs are behind the code they document
@@ -248,7 +248,7 @@ marker — on checking, not on editing nearby. A new README needs a row in
 - Detection logic is intentionally open source: transparency lets the
   community improve it, and obscuring keyword lists wouldn't stop
   sophisticated scammers.
-- Next.js 16.3 / React 19 / Tailwind v4 are newer than most training data —
+- Next.js 16.5 / React 19 / Tailwind v4 are newer than most training data —
   check the official docs rather than assuming older behaviour.
 
 ---

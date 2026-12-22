@@ -333,9 +333,10 @@ For each candidate phrase, record the current verdict and score, then:
   proposal what the addition buys beyond the existing signal. It may still be
   worth adding to sharpen a generic hit into a specific one; that is an argument
   to make explicitly, not to leave implied.
-- **Substring of an existing entry** — drop it. Lists are substring-matched and
-  `checkCustom` sums every hit, so an overlapping entry scores one phrase twice
-  and can move a verdict on its own. The engine records three prior instances of
+- **Contained in an existing entry** — drop it. Lists match a single word on word
+  boundaries and a phrase anywhere in the text, and `checkCustom` sums every hit,
+  so an overlapping entry scores one phrase twice and can move a verdict on its
+  own. The engine records three prior instances of
   exactly this bug: `mygovid` and `new bsb` (`regions/au.ts`), and `updated bank
   details` (`regions/base.ts`, with the fix in `scamDetector.ts`) — all under
   `packages/detect/src/`.
@@ -514,7 +515,7 @@ Steps 4 and 5 are the ones that get skipped. See below.
 
 ## Reviewing this file
 
-*Last reviewed: 2026-10-18.*
+*Last reviewed: 2026-12-22.*
 
 **This file describes a moving target, so it rots differently from the sweeps
 it sits beside.** A sweep is a dated snapshot and is correct forever — the
@@ -548,9 +549,8 @@ something nearby.
 **The 2026-07-05 and 2026-07-12 roadmaps are missing.** Their detection code
 shipped to main (issues #73–#85, implemented in #87), but both docs PRs (#79,
 #86) were closed unmerged, so the research files never landed. Thirteen shipped
-detection rules currently have no evidence trail on main. The files still exist
-on `origin/threat-intel/2026-07-05` and `origin/threat-intel/2026-07-12` and
-could be recovered.
+detection rules currently have no evidence trail on main. The files can still be
+read in those two closed PRs and could be recovered.
 
 This is exactly the failure the Status-block convention is meant to prevent:
 the code shipped, the research was treated as disposable once it had served its
@@ -558,8 +558,8 @@ purpose, and the provenance was lost. **Merge the docs PR — it is not
 optional.**
 
 The 2026-06-21 and 2026-07-01 roadmaps predate this convention and have no
-Status block. Their header notes record implementation status in prose
-("all D1–D17 from that run are now implemented"), which is weaker but adequate;
+Status block. The roadmaps that followed them record implementation status in
+prose ("all D1–D17 from that run are now implemented"), which is weaker but adequate;
 they have not been backfilled.
 
 **"No new threats identified" has meant "no sources registered."** Until
@@ -578,9 +578,9 @@ that name.
 
 Tier-1 sources for the then-supported regions were registered on 2026-09-09,
 and [`check-source-coverage.ts`](../../scripts/check-source-coverage.ts) now
-reports any supported region with none (`npm run check-source-coverage`). It is
-wired into the build, so a new region pack cannot ship without at least one
-tier-1 source — the coupling is deliberate, and it is what keeps this section
+reports any supported region with none (`npm run check-source-coverage`). A test
+(`__tests__/sourceCoverage.test.ts`) enforces it, so a new region pack cannot
+pass CI without at least one tier-1 source — the coupling is deliberate, and it is what keeps this section
 from going stale again as coverage grows.
 
 What that does **not** do is backfill the cycles already written: the NZ, CA and
@@ -591,7 +591,7 @@ dates rather than being bumped forward — a visibly stale date is the honest
 signal when the review did not happen.
 
 **Registered is not the same as read.** Every supported region now has a tier-1
-source, but the registry is mostly a citation list rather than a feed: 12 of 71
+source, but the registry is mostly a citation list rather than a feed: 11 of 73
 tier-1 sources publish one the brief can poll, and the rest are checked by hand
 with reachability the only thing automated. A region showing tier-1 coverage
 here has an authority worth citing — unless that authority carries a `feed:`,

@@ -50,10 +50,10 @@ data leak:
 2. **Authenticate the webhook.** `/api/inbound` is gated by a shared
    `INBOUND_SECRET` (constant-time compared). Only the Worker knows it. Without
    this, anyone can drive your analysis endpoint.
-3. **Rate-limit per sender.** Both the API and the Worker throttle per forwarder,
-   so a flood from one address can't generate a reply storm.
+3. **Rate-limit per sender.** The API throttles per forwarder, so a flood from
+   one address can't generate a reply storm.
 4. **Analyse and discard.** The raw email is processed in memory and never
-   stored; only an anonymous counter is incremented. Don't add logging that
+   stored; only anonymous aggregate counters are incremented. Don't add logging that
    persists message content or reporter addresses.
 
 See [`workers/inbound-email/README.md`](workers/inbound-email/README.md) for the
