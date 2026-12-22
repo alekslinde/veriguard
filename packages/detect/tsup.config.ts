@@ -4,10 +4,10 @@
 // Build for publication.
 //
 // The workspace consumes this package as raw TypeScript — the app, the
-// extension and the test suite resolve `./src/*.ts` through the `development`
-// condition in the exports map, with no build step between an edit and a test
-// run. That stays true; this config exists solely for what strangers install,
-// which the `default` condition points at.
+// extension and the test suite resolve `./src/*.ts` through the exports map,
+// with no build step between an edit and a test run. That stays true; this
+// config exists solely for what strangers install, and the exports are pointed
+// at dist/ while packing (scripts/prepare-publish.mjs).
 //
 // Consequence worth knowing: `npm test` green does NOT mean the published
 // artifact works, because the tests load source, never dist/.
