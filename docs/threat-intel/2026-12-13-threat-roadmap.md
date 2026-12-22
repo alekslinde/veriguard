@@ -14,7 +14,7 @@
 | BR | light | minimal tier, rotation — no in-window evidence; its one source is 14 Jan 2026, well outside the freshness window |
 | DE | light | minimal tier, rotation — one in-window source (11 Nov 2026) |
 | ES | light | minimal tier, rotation — no in-window evidence; the AEAT item is already covered by existing rules, and the thread-injection item is single-sourced and undated |
-| FR | light | minimal tier, rotation — no in-window evidence; the parcel-photo item is confirmed but dated March 2026 (~9 months old), and the second item's sourcing did not hold up — see the FR section |
+| FR | light | minimal tier, rotation — no in-window evidence; the parcel-photo item is confirmed but dated March 2026 (~9 months old), and the wrong-number-opener item has no source that held up — see the FR section |
 | ID, IN, IT, JP, KE, KR, MX, NG, NL, PH, PL, SE, SG, TH, VN, ZA | skipped | not due this cycle (last researched within their freshness window) |
 
 This cycle returns to the standard rotation after 2026-11-29's one-off
@@ -287,11 +287,10 @@ interface notes).
   user's real bank SMS) is single-sourced and undated; carried to the
   watchlist pending corroboration.
 - **FR:** two items, neither proposable this cycle. A "wrong number" pig-
-  butchering opener is a known global pattern, but no primary French source
-  was found for it specifically — not attributed to any outlet here, since
-  none held up on checking. The pattern itself (an opener this innocuous
-  can't be flagged alone) is the same
-  *opener-is-innocuous-alone* problem as the "Hi Mum" script before its
+  butchering opener is a known global pattern, left unattributed to any
+  outlet here since no primary French source names it specifically. The
+  pattern itself (an opener this innocuous can't be flagged alone) is the
+  same *opener-is-innocuous-alone* problem as the "Hi Mum" script before its
   gated composite existed — but unlike that script, an ordinary wrong-number
   text is extremely common and entirely harmless on its own, so there is no
   safe keyword and no composite signal to gate on without tracking
@@ -337,14 +336,15 @@ interface notes).
   bundled kits (voice clone + deepfake video + fake storefront) for as
   little as $60/month from 3 seconds of source audio, expanding beyond
   family-emergency framing into bank-officer and crypto-influencer
-  impersonation. Reuters (25 Sep 2026, via Cybernews — within a wider but
-  still dated range) reported a deepfake
-  voice-clone attempt against Intesa Sanpaolo's Fideuram private-banking
-  arm. This is the same underlying signal (`URGENCY_VOICE_CLONE`) under new
-  branding/targets rather than a new phrase shape — no proposal this cycle,
-  recorded as trend context.
-- **PhaaS kit churn** (Malwarebytes' "BlueKit," Group-IB's "Outsider"
-  surviving takedown with 700+ new pages in a month) — infrastructure
+  impersonation. Background also for Reuters' report (25 Sep 2026, via
+  Cybernews), ~12 weeks before this sweep and outside the window, of a
+  deepfake voice-clone attempt against Intesa Sanpaolo's Fideuram
+  private-banking arm. This is the same underlying signal
+  (`URGENCY_VOICE_CLONE`) under new branding/targets rather than a new
+  phrase shape — no proposal this cycle, recorded as trend context.
+- **PhaaS kit churn** — background. Malwarebytes' "BlueKit" (7 Oct 2026) and
+  Group-IB's "Outsider" surviving takedown with 700+ new pages in a month
+  (3 Sep 2026) are both outside the 1–2 month window too. Infrastructure
   observations with no new text/URL pattern distinct from what's already
   tracked.
 
@@ -517,8 +517,6 @@ https://www.uai.com.br/economia/2026/01/14/banco-central-alerta-brasileiros-do-g
 https://www.futura-sciences.com/tech/actualites/cybersecurite-arnaques-faux-colis-vos-vieux-reflexes-ne-suffisent-plus-132990/
 · Daily Geek Show, same pattern —
 https://dailygeekshow.com/arnaque-sms-colis-ia/
-(the FR section's "wrong number" opener item has no source cited — see
-that section for why).
 
 **Cross-region/global:** Cloudflare, Proofpoint/Intermedia link-wrapping
 abuse —
@@ -538,9 +536,7 @@ https://news.trendmicro.com/2026/04/16/ai-voice-cloning/
 · Reuters, via Cybernews, Fideuram/Intesa Sanpaolo deepfake voice-clone
 fraud (~€95m, 25 Sep 2026) —
 https://cybernews.com/news/ai-voice-scam-hits-italian-bank-for-95-million/
-(no TechTarget article on this was found; Cybernews and multiple other
-outlets corroborate the same Reuters-sourced figures) · Malwarebytes,
-"BlueKit" AI-powered
+· Malwarebytes, "BlueKit" AI-powered
 phishing kit (7 Oct 2026) —
 https://www.malwarebytes.com/blog/threat-intel/2026/10/ai-powered-phishkit-arms-criminals-with-account-hijacking-tools-in-10-minutes
 · Group-IB, "Outsider" PhaaS kit surviving takedown (3 Sep 2026) —
