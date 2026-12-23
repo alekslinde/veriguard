@@ -120,17 +120,30 @@ describe("GET /api/blocklist", () => {
     expect(checkAndRecordRateLimit).not.toHaveBeenCalled();
   });
 
-  it("carries Vary: Origin whether or not the caller is allowlisted", async () => {
-    // The route's output depends on Origin, so every response must say so —
-    // otherwise a shared cache may hand one origin's response to another.
-    const res = await GET(req({ origin: "https://not-allowed.example" }));
-    expect(res.headers.get("Vary")).toBe("Origin");
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  it("is readable from any origin, on every exit path", async () => {
+    // Firefox gives the extension a new origin on every install, so there is
+    // none to name.
+    const from = req({ origin: "moz-extension://11111111-2222-3333-4444-555555555555" });
+    const ok = await GET(from);
+    vi.mocked(checkAndRecordRateLimit).mockReturnValue(false);
+    const { clientKeyFromHeaders } = await import("@/lib/geo");
+    vi.mocked(clientKeyFromHeaders).mockReturnValue("203.0.113.9");
+    const throttled = await GET(from);
+    const preflight = await OPTIONS();
+
+    expect([ok.status, throttled.status, preflight.status]).toEqual([200, 429, 204]);
+    for (const res of [ok, throttled, preflight]) {
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(res.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+    }
   });
 
-  it("answers a preflight", async () => {
-    const res = await OPTIONS(req({ origin: "https://veriguard.app" }));
-    expect(res.status).toBe(204);
+  it("gives every origin the same response, so one cached copy serves all", async () => {
+    const a = await GET(req({ origin: "https://a.example" }));
+    const b = await GET(req());
+    expect(a.headers.get("Vary")).toBeNull();
+    expect(await a.text()).toBe(await b.text());
+    expect([...a.headers]).toEqual([...b.headers]);
   });
 });
 

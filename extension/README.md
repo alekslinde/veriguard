@@ -294,9 +294,9 @@ the CSP bounds to one origin and the no-host-permissions stance rules out
 entirely. Paste or drop into the popup is the shape that fits, and it needs a
 bundle-size and CSP decision first — the OCR core is tens of megabytes and wants `wasm-unsafe-eval`.
 
-Before publishing, the packaged extension's origin has to go in
-`CORS_ALLOWED_ORIGINS` (empty by default, no wildcards) — the id is not knowable
-until the extension is signed.
+The extension's own origin needs no server configuration. `/api/blocklist`, the
+only route it calls, answers any origin, because Firefox gives the extension a
+different one on every install.
 
 ## Licence
 
