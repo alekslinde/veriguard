@@ -59,11 +59,17 @@ export type { PhoneIntel };
 // did it, because the ceiling is part of each checker's policy, not of
 // collection: see finalise(), which records the clamp as its own visible row.
 
+/** What a deferred row becomes if something else scores. */
+interface DeferredTerms {
+  corroborated: string;
+  points: number;
+  /** The row still takes a channel discount once settled — see addDeferred. */
+  discountable?: boolean;
+}
+
 /** A signal row plus, while scanning, its unresolved corroborated alternative. */
 type PendingSignal = Signal & {
-  deferred?: {
-    corroborated: string;
-    points: number;
+  deferred?: DeferredTerms & {
     /** A row that may not settle this one — see addDeferred. */
     notCorroboratedBy?: Readonly<Signal>;
   };
@@ -98,12 +104,12 @@ type PendingSignal = Signal & {
  * Carried beside CheckResult rather than inside Signal because it is scanning
  * state, not a reader-facing row: it is meaningless by the time anything renders.
  */
-const PENDING = new WeakMap<object, Map<string, { corroborated: string; points: number }>>();
+const PENDING = new WeakMap<object, Map<string, DeferredTerms>>();
 
 class Signals {
   private readonly list: PendingSignal[] = [];
   /** Filled by resolveDeferred; see unsettled(). */
-  private readonly leftUnsettled = new Map<string, { corroborated: string; points: number }>();
+  private readonly leftUnsettled = new Map<string, DeferredTerms>();
 
   /** Record one reason and the points it contributes. Returns the row, so a
    *  deferred row recorded later can name it as one that may not settle it
@@ -194,9 +200,12 @@ class Signals {
     sub.flags.forEach((text, i) => {
       const pending = carried?.get(text);
       // A carried row keeps its deferred shape, so evidence found later in the
-      // outer pass can still settle it. Its weight rides at the sub-result's
-      // own scale; the channel discount is applied by the caller that knows it.
-      if (pending) this.list.push({ text, points: 0, source, deferred: pending });
+      // outer pass can still settle it. A discountable row takes its discount
+      // here, the last point that knows it; the others ride at full weight.
+      if (pending) {
+        const points = pending.discountable ? Math.floor(pending.points * discount) : pending.points;
+        this.list.push({ text, points: 0, source, deferred: { ...pending, points } });
+      }
       else this.list.push({ text, points: i === 0 ? weighted : 0, source });
     });
     if (weighted !== 0 && sub.flags.length === 0) {
@@ -247,15 +256,19 @@ class Signals {
    * evidence about it, so it may not settle this one; every other row still
    * can. The brand mention passes the link row when that link is the brand's
    * own site — see pointsOnlyAtNamedBrand.
+   *
+   * `discountable` keeps the email discount on the settled row. A settled row
+   * is exempt by default, because its weight is a verdict about the rest of the
+   * evidence. A plain keyword row that is only waiting for company is not.
    */
   addDeferred(
     source: SignalSource,
     alone: string,
     corroborated: string,
     points: number,
-    notCorroboratedBy?: Readonly<Signal>,
+    { notCorroboratedBy, discountable }: { notCorroboratedBy?: Readonly<Signal>; discountable?: boolean } = {},
   ): void {
-    this.list.push({ text: alone, points: 0, source, deferred: { corroborated, points, notCorroboratedBy } });
+    this.list.push({ text: alone, points: 0, source, deferred: { corroborated, points, notCorroboratedBy, discountable } });
   }
 
   /**
@@ -271,7 +284,7 @@ class Signals {
     const independent = this.list.filter((s) => s.points > 0 && !s.deferred);
     for (const row of this.list) {
       if (!row.deferred) continue;
-      const { corroborated, points, notCorroboratedBy } = row.deferred;
+      const { corroborated, points, notCorroboratedBy, discountable } = row.deferred;
       if (independent.some((s) => s !== notCorroboratedBy)) {
         row.text = corroborated;
         row.points = points;
@@ -279,7 +292,7 @@ class Signals {
         // more than once — this row's weight is already a statement about the
         // rest of the evidence, which is what a channel-wide discount is
         // calibrated to be blind to. See `undiscountable` and merge().
-        row.undiscountable = true;
+        row.undiscountable = !discountable;
       } else {
         // Settled uncorroborated. Remember it against the text it settled
         // under, so a caller still gathering evidence can re-defer it into a
@@ -289,7 +302,7 @@ class Signals {
         //
         // Only the terms travel. The row they disregard belongs to this list;
         // the caller's list settles against rows of its own.
-        this.leftUnsettled.set(row.text, { corroborated, points });
+        this.leftUnsettled.set(row.text, { corroborated, points, discountable });
       }
       delete row.deferred;
     }
@@ -303,7 +316,7 @@ class Signals {
    * answer knowable. Empty whenever something else here scored, unless the
    * only row that did is one a deferred row disregards (see addDeferred).
    */
-  unsettled(): Map<string, { corroborated: string; points: number }> {
+  unsettled(): Map<string, DeferredTerms> {
     return this.leftUnsettled;
   }
 
@@ -1510,6 +1523,68 @@ function hasDialableNumber(text: string): boolean {
     /\b0\d(?:[\s-]?\d){7,10}\b/.test(text) ||
     /\b1[\s-]?(?:800|300|3\d{2}|8\d{2})(?:[\s-]?\d){5,8}\b/.test(text) ||
     /\b13[\s-]?\d{2}[\s-]?\d{2}\b/.test(text)
+  );
+}
+
+/** The generic "ring us" prompt. */
+const CALL_PROMPT = /call\s+(back|now|us|this number)/i;
+
+/**
+ * "Any questions? Call us on …": a number offered in case it is wanted.
+ *
+ * Questions and queries only. "Need help?" is left out, because it follows an
+ * invented problem as readily as a real one. The lookahead turns an offer back
+ * into a demand: a purpose ("to cancel", "to verify"), or a hurry. Opening
+ * hours ("8am to 6pm", "Mon to Fri") are not a purpose.
+ */
+const QUESTIONS_CALL_US =
+  /\b(?:questions?|quer(?:y|ies)|enquiries)\b(?: about [^.?!\n]{1,40})?[?,:;.]? {0,2}(?:please )?call us\b(?![^.!?\n]{0,80}\b(?:now|immediately|urgently|asap|today|within|to (?!\d|(?:mon|tue|wed|thu|fri|sat|sun))[a-z]))/gi;
+
+/**
+ * Something routine of the reader's own has been arranged: "your redelivery is
+ * booked", "your new card has been posted".
+ *
+ * Both halves are needed. On the verb alone, "disconnection is scheduled for
+ * Friday" and "a login from Leeds is confirmed" were routine.
+ *
+ * A list of what qualifies rather than of what does not. Naming the alarming
+ * claims instead let every unlisted one through: "HMRC: there is a warrant in
+ * your name. Any questions call us on …" fell from 45 to 0. A notice missing
+ * from this list keeps the score it always had.
+ */
+const ROUTINE_NOTICE =
+  /\byour\b[^.!?\n]{0,40}\b(?:direct debit|appointment|booking|(?:re)?delivery|engineer|card|tariff|plan|policy|mail|redirection|statement|letter)\b[^.!?\n]{0,30}\b(?:(?:is|are|been|now)\s+(?:set up|booked|scheduled|rescheduled|arranged|confirmed|posted)|in the (?:mail|post)|(?:starts?|begins?)\s+(?:on\b|today|tomorrow|mon|tue|wed|thu|fri|sat|sun))/i;
+
+/**
+ * A reason to ring at once, which makes the number beside it the hook even in a
+ * message that also reads as routine: "your order of $899 is confirmed" is the
+ * callback lure without its disown clause. "Your direct debit" is not here, and
+ * "a new direct debit" is: the first is what a genuine confirmation confirms,
+ * the second is news to the reader.
+ */
+const REASON_TO_RING =
+  /\b(?:charged|debited|placed|processed|authori[sz]ed|approved|purchased?|orders?|transactions?|subscriptions?|refund(?:ed)?|rebate|compensation|owed?|owing|overdue|unpaid|debt|arrears|penalty|fine|new (?:direct debit|standing order|payee|device|login)|payee|fraud|suspicious|unusual|warrant|arrest|court|police|legal|investigat(?:ed|ion)|hearing|cut off|cancel(?:led|lation)?)\b/i;
+
+/** An amount is a reason to ring too, except the one a direct debit is for. */
+const AMOUNT = /[£$€]\s?\d/;
+const OWN_DIRECT_DEBIT = /\byour direct debit\b/i;
+
+/**
+ * Is every call prompt here only an offer to answer questions about something
+ * routine?
+ *
+ * Such a number is ordinary on a bill or a booking, but the generic row scored
+ * it 20, and that row then settled the sender's own name: "Royal Mail: your
+ * redelivery is booked for Friday. For any queries call us on …" read as
+ * likely_scam (65). Decides only whether the row waits for other evidence,
+ * never whether it is recorded.
+ */
+function onlyOffersToAnswerQuestions(text: string): boolean {
+  return (
+    ROUTINE_NOTICE.test(text) &&
+    !REASON_TO_RING.test(text) &&
+    (!AMOUNT.test(text) || OWN_DIRECT_DEBIT.test(text)) &&
+    !CALL_PROMPT.test(text.replace(QUESTIONS_CALL_US, " "))
   );
 }
 
@@ -2876,7 +2951,7 @@ export function checkSms(
         "Names a well-known company, with nothing else unusual in the message — on its own that is ordinary for mail from that company. If it asks you to do something, go to the official app or website yourself rather than through this message.",
         "Claims to be from a well-known company — verify by logging in directly through the official app or website, not via any link in this message",
         20,
-        ownSiteLink,
+        { notCorroboratedBy: ownSiteLink },
       );
     }
   }
@@ -2971,8 +3046,19 @@ export function checkSms(
   // already defers (IE's AIB, for instance), that row is untouched by this
   // guard and can still corroborate — see __tests__/callbackSmsBenignCorpus
   // for the measured number and why it differs from the issue's estimate.
-  if (!callbackComposite && /call\s+(back|now|us|this number)/i.test(text)) {
-    sig.add("message", "Asks you to call a number — scammers use this to run up your phone bill or gather info", 20);
+  if (!callbackComposite && CALL_PROMPT.test(text)) {
+    const asksYouToCall = "Asks you to call a number — scammers use this to run up your phone bill or gather info";
+    if (onlyOffersToAnswerQuestions(text)) {
+      sig.addDeferred(
+        "message",
+        "Gives a number to call if you have questions, with nothing else unusual in the message — that is ordinary on a bill or a booking. If you do want to ring, use the number on the company's own website or a past bill rather than the one in this message.",
+        asksYouToCall,
+        20,
+        { discountable: true },
+      );
+    } else {
+      sig.add("message", asksYouToCall, 20);
+    }
   }
 
   // Crypto-exchange TOAD composite (D6 / #123). An exchange name plus a phone

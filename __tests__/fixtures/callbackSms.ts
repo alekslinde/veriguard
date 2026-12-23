@@ -79,10 +79,8 @@ export const BENIGN_CALLBACK_SMS: CallbackSmsFixture[] = [
     id: "gb-direct-debit-confirmation-octopus-energy",
     shape:
       "GB genuine recurring direct-debit confirmation from Octopus Energy, a " +
-      "named GB_BRAND_MENTIONS entry. Known false-positive lead from the " +
-      "2026-10-16 roadmap watchlist: this already scores under the existing " +
-      "rules via brand mention plus the generic call-a-number rule, before " +
-      "any composite is added.",
+      "named GB_BRAND_MENTIONS entry. It once scored 40, from the brand mention " +
+      "plus the generic call-a-number rule.",
     text: "Your direct debit has been set up with Octopus Energy for £64.00 a month. Any questions call us on 0808 164 1088.",
     region: "GB",
   },
