@@ -63,6 +63,11 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "call us your card questions about ".repeat(Math.ceil(n / 34)),
   },
   {
+    // The inline-SVG check and the payment-brand pattern, in the same way.
+    label: "repeated data: images and a payment brand with no subject",
+    build: (n) => "src=data:image/svg+xml, from your paypal ".repeat(Math.ceil(n / 41)),
+  },
+  {
     label: "bracketed chat-export prefix, unclosed",
     build: (n) => "[12:34" + " ".repeat(n) + "-" + " ".repeat(n) + "x",
   },

@@ -342,6 +342,9 @@ const TYPOSQUAT_BRANDS = [
   "argos", "currys", "tesco",
   "sainsburys", "asda", "screwfix",
   "evridelivery", "yodel", "hermesparcel",
+  // Parking — fake unpaid-charge texts (Which?, 30 Jul 2026). RingGo is in the
+  // word list below.
+  "parkingeye", "myringgo",
   // Energy retailers — Ofgem-era billing and rebate phishing.
   "britishgas", "octopusenergy", "ovoenergy", "scottishpower",
   // Crypto exchanges: all three global names are in base. No UK-only exchange
@@ -352,7 +355,9 @@ const TYPOSQUAT_BRANDS = [
 // "sky", "eon" and "ee" would fire on "bt-…" inside unrelated words, "skyline",
 // "peon"/"neon" and "seed"/"three" respectively — matched on separator
 // boundaries instead, so "bt-billing.com" hits and "subtle-shop.com" doesn't.
-const TYPOSQUAT_WORD_BRANDS = ["bt", "ee", "o2", "sky", "eon", "tsb", "rbs", "nsandi"];
+// "ringgo" is here because it sits inside "ringgold", a place and a company. The
+// boundary also leaves RingGo's own myringgo.co.uk alone.
+const TYPOSQUAT_WORD_BRANDS = ["bt", "ee", "o2", "sky", "eon", "tsb", "rbs", "nsandi", "ringgo"];
 
 // Consumer (non-government) brands impersonated in SMS bodies.
 const BRAND_MENTIONS = [
@@ -365,6 +370,9 @@ const BRAND_MENTIONS = [
   // Energy retailers — billing and rebate SMS scams.
   "british gas", "britishgas", "octopus energy", "octopusenergy",
   "ovo energy", "ovoenergy", "scottish power", "scottishpower",
+  // Parking — fake unpaid-charge texts. "myringgo" is RingGo's own account
+  // site, listed so a genuine link to it is recognised as the brand's.
+  "parkingeye", "parking eye", "myringgo",
   // Retail and streaming.
   "amazon", "argos", "currys", "tesco", "sainsburys", "netflix",
   // Crypto.
@@ -378,7 +386,7 @@ const BRAND_MENTIONS = [
 // the brand *is* a common word, so it flagged "three items in your basket" as
 // brand impersonation. A false positive on ordinary English is worse than
 // missing one telco, which the urgency and link signals still catch.
-const BRAND_MENTION_WORDS = ["bt", "ee", "o2", "sky", "eon"];
+const BRAND_MENTION_WORDS = ["bt", "ee", "o2", "sky", "eon", "ringgo"];
 
 // Names whose genuine mail always comes from a .gov.uk / .co.uk / .uk domain,
 // so a mismatched sender domain is textbook impersonation. Narrower than

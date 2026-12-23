@@ -979,6 +979,10 @@ export function checkUrl(
   const carriesNestedUrl = NESTED_URL_PARAM.test(urlObj.search);
   if (REDIRECT_HOSTS.some((h) => hostname === h || hostname.endsWith("." + h)) ||
       (hostname === "linkedin.com" || hostname.endsWith(".linkedin.com")) && urlObj.pathname.includes("/slink") ||
+      // google.com/share.google?q=…, an unpublished form phishing kits route
+      // through (Barracuda, 25 Nov 2026). Not the share.google host, which is
+      // what the Google app produces whenever someone shares a page.
+      (registrableLabel(hostname) === "google" && /^\/share\.google\/?$/i.test(urlObj.pathname)) ||
       carriesNestedUrl) {
     sig.add("link", "Trusted service used as a redirect — the real destination is hidden in the link and may be malicious", 15);
   }
@@ -1326,6 +1330,13 @@ const DISREGARD_NOTICE =
 const CREDENTIAL_WARNING_TERMS = ["seed phrase", "recovery phrase", "verification code"];
 
 /**
+ * "New Zealand" as organisations write it in a domain: New Zealand Post is at
+ * nzpost.co.nz and New Zealand Couriers at nzcouriers.co.nz. Takes a name with
+ * its spaces and hyphens already removed.
+ */
+const withShortCountry = (name: string) => name.replace("newzealand", "nz");
+
+/**
  * Does an agency name plausibly identify this host?
  *
  * Organisations shorten their own names in domains, so a literal substring test
@@ -1349,7 +1360,7 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
   if (words.length === 0) return false;
   const full = words.join("");
   if (full.length < 3) return false;
-  if (haystack.includes(full)) return true;
+  if (haystack.includes(full) || haystack.includes(withShortCountry(full))) return true;
 
   // Abbreviated compounds: keep the first word's leading syllable. "australia
   // post" → "auspost", "an post" → "anpost". Only tried for multi-word names,
@@ -1673,7 +1684,7 @@ function pointsOnlyAtNamedBrand(
     // Hyphens are ignored for this comparison only: "Netaporter" in prose is
     // net-a-porter.com. The owner check above stays literal, or amaz-on.com
     // would pass as Amazon's own site.
-    const bare = (label: string) => label.replace(/-/g, "");
+    const bare = (label: string) => withShortCountry(label.replace(/-/g, ""));
     return named.every(
       (n) => n === owner || (n.length >= 3 && bare(owner).includes(bare(n))),
     );
@@ -3325,6 +3336,33 @@ function hasAttachedSvg(text: string): string | null {
   return null;
 }
 
+const SVG_DATA_URI = /data:image\/svg\+xml[;,]/gi;
+
+/**
+ * Does the message link to an SVG carried whole inside a `data:` URI?
+ *
+ * The same trick as an attached `.svg` with no filename for hasAttachedSvg to
+ * find. An embedded logo or background is the ordinary use, so one that is an
+ * image source or a CSS `url()` does not count; what is left is a link to open.
+ */
+function linksToInlineSvg(text: string): boolean {
+  return [...text.matchAll(SVG_DATA_URI)].some(({ index }) => {
+    const before = text.slice(Math.max(0, index - 20), index);
+    return !/(?:\bsrc(?:set)?|xlink:href)\s*=\s*(?:3D)?["']?$|url\(\s*(?:["']|&quot;)?$/i.test(before);
+  });
+}
+
+/**
+ * PayPal or QuickBooks as what the caller claims to be selling or guarding.
+ *
+ * Kept out of the packs' `callbackBrands`, where a bare mention is enough.
+ * These two are named on other companies' genuine mail — "paid with PayPal",
+ * "powered by QuickBooks" — and a booking confirmation with a number to cancel
+ * would have scored 45. "Intuit" is absent because it is inside "intuitive".
+ */
+const PAYMENT_BRAND_AS_SUBJECT =
+  /(?<!\b(?:from|with|via|using|through|by|to)\s(?:your\s)?)\b(?:paypal|quickbooks)\b[^.!?\n]{0,30}\b(?:account|subscription|renew(?:al|ed|s)?|plan|support|membership)\b/i;
+
 // ────────────────────────────────────────────────────────────────────────────
 // Email checker
 // ────────────────────────────────────────────────────────────────────────────
@@ -3504,6 +3542,8 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
       opensAttachment &&
       new RegExp(String.raw`open.{0,20}(?:attachment|file|document|invoice)[^\n]{0,20}?\.svg\b`, "i").test(text);
     if (!opensSameFile) sig.add("attachment", "Attachment is presented as a document to open", 20);
+  } else if (linksToInlineSvg(text)) {
+    sig.add("link", "Links to an SVG file built into the message — a known phishing trick: it opens like an image but can carry a whole fake login page. Don't open it.", 20);
   }
 
   // Device code / OAuth token phishing (D4 / #75 / FBI PSA260521). Attackers
@@ -3538,7 +3578,10 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   const hasLargeAmount = /\$\s*[2-9]\d{2}|\$\s*[1-9]\d{3}/.test(text);
   const hasNoUrl = !/https?:\/\//i.test(text);
 
-  if (callbackBrandHits >= 1 && hasCallToDispute && hasLargeAmount && hasNoUrl) {
+  const namesCoverBrand =
+    callbackBrandHits >= 1 || (PAYMENT_BRAND_AS_SUBJECT.test(text) && hasDialableNumber(text));
+
+  if (namesCoverBrand && hasCallToDispute && hasLargeAmount && hasNoUrl) {
     sig.add("sender", "Fake subscription callback scam — this looks like a fraudulent invoice designed to make you call a scammer. No legitimate company sends a billing dispute this way. Do not call the number.", 45);
   } else if (callbackBrandHits >= 2 && hasCallToDispute) {
     sig.add("sender", "Possible fake invoice callback scam — multiple fake-subscription brand names combined with a call-to-dispute pattern.", 25);
