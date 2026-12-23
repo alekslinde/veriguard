@@ -8,7 +8,7 @@ import { stripTrackingParams } from "@veriguard/detect/urlSanitizer";
 import { summariseAuth } from "@veriguard/detect/emailHeaders";
 import { scrubPii, scrubUrlPii } from "@/lib/piiScrubber";
 import { distillEmailContent } from "@/lib/emailDistiller";
-import { clientIpFromHeaders, locationFromHeaders } from "@/lib/geo";
+import { clientKeyFromHeaders, locationFromHeaders } from "@/lib/geo";
 import { resolveRegion } from "@/lib/regionResolver";
 import { issueFormToken, verifyFormToken } from "@/lib/formToken";
 import { REPORT_SOURCES } from "@/lib/reportPrefill";
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     hp: String(body.hp ?? ""),
     loadedAt: verifiedIssuedAt ?? Number(body.loadedAt ?? 0),
     loadedAtVerified: verifiedIssuedAt !== null,
-    ip: clientIpFromHeaders(req.headers),
+    ip: clientKeyFromHeaders(req.headers),
     userAgent: req.headers.get("user-agent") ?? "",
     contentLength: rawContent.length,
     accused,

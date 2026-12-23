@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkAndRecordRateLimit } from "@/lib/reportStore";
 import { sanitizeBugReport, storeBugReport } from "@/lib/bugStore";
-import { clientIpFromHeaders } from "@/lib/geo";
+import { clientKeyFromHeaders } from "@/lib/geo";
 import { readJsonObject } from "@/lib/jsonBody";
 
 export async function POST(req: NextRequest) {
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   // Share the report rate limiter, namespaced so bug reports and scam reports
   // don't starve each other.
-  if (!checkAndRecordRateLimit(`bug:${clientIpFromHeaders(req.headers)}`)) {
+  if (!checkAndRecordRateLimit(`bug:${clientKeyFromHeaders(req.headers)}`)) {
     return NextResponse.json({ success: false, error: "rate_limited" }, { status: 429 });
   }
 

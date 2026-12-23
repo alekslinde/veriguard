@@ -20,7 +20,7 @@
 import { NextResponse } from "next/server";
 import { isAllowedOrigin } from "./cors";
 import { checkAndRecordRateLimit } from "./reportStore";
-import { clientIpFromHeaders } from "./geo";
+import { clientKeyFromHeaders } from "./geo";
 
 /**
  * Whether a request may read a same-origin-only route.
@@ -122,7 +122,7 @@ export function rateLimitRead(
   limit: number,
   extraHeaders: Record<string, string> = {},
 ): NextResponse | null {
-  const ip = clientIpFromHeaders(headers);
+  const ip = clientKeyFromHeaders(headers);
   if (ip === "unknown") return null;
   if (checkAndRecordRateLimit(`${namespace}:${ip}`, limit)) return null;
   return rateLimitedResponse(RATE_LIMITED_MESSAGE, extraHeaders);

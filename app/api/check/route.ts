@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { analyzeContent } from "@veriguard/detect/scamDetector";
 import { CHECK_RATE_LIMIT, checkAndRecordRateLimit, incrementCheckCount, recordTargetRegion } from "@/lib/reportStore";
 import { inferTargetRegion } from "@/lib/targetRegion";
-import { clientIpFromHeaders } from "@/lib/geo";
+import { clientKeyFromHeaders } from "@/lib/geo";
 import { readJsonObject } from "@/lib/jsonBody";
 import { getUrlhausBlocklist } from "@/lib/urlhausBlocklist";
 import { resolveRegion } from "@/lib/regionResolver";
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     // directly rather than going through rateLimitRead, which skips an
     // "unknown" IP because a cache stands behind the feed routes. Nothing
     // absorbs the cost here.
-    if (!checkAndRecordRateLimit(`check:${clientIpFromHeaders(req.headers)}`, CHECK_RATE_LIMIT)) {
+    if (!checkAndRecordRateLimit(`check:${clientKeyFromHeaders(req.headers)}`, CHECK_RATE_LIMIT)) {
       return rateLimitedResponse("Too many checks — give it a minute and try again.", cors);
     }
 

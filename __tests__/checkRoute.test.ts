@@ -156,3 +156,13 @@ describe("POST /api/check rate limiting", () => {
     }
   });
 });
+
+describe("POST /api/check — IPv6 callers", () => {
+  it("does not hand out a fresh budget for each address in one block", async () => {
+    const { CHECK_RATE_LIMIT } = await import("@/lib/reportStore");
+    const from = async (ip: string) => (await POST(checkRequest({ content: "hello" }, { ip }))).status;
+    for (let i = 1; i <= CHECK_RATE_LIMIT; i++) expect(await from(`2001:db8:5:5::${i}`)).toBe(200);
+    expect(await from("2001:db8:5:5::ffff")).toBe(429);
+    expect(await from("2001:db8:5:6::1")).toBe(200);
+  });
+});
