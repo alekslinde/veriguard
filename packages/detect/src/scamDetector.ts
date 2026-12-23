@@ -1584,7 +1584,7 @@ const MAX_LINKS_CHECKED = 20;
 function linksToCheck(urls: string[]): string[] {
   const byHost = new Map<string, string>([["", urls[0]]]);
   for (const raw of urls.slice(1)) {
-    const link = raw.replace(/["'<>].*$/, "");
+    const link = raw.split(/["'<>]/, 1)[0];
     try {
       // A wrapper's host says nothing about which link this is.
       const host = new URL(unwrapSecurityLink(link) ?? link).hostname;
