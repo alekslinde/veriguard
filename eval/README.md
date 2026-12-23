@@ -1,6 +1,6 @@
 # Corpus eval
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-23.*
 
 Aggregate quality measurement for the detection engine. Run it with:
 
@@ -99,9 +99,10 @@ metric, never in recall.
 
 Counted as `flagged` by default, since the user sees a warning either way. It is
 a flag (`--suspicious-as=flagged|clean|abstain`) rather than a decision because
-the headline numbers depend on it. The ratchet only compares runs that use the
-same setting as `baseline.json`, which is recorded with `flagged`, so `clean` and
-`abstain` exit 2 against the committed baseline.
+the headline numbers depend on it. `clean` and `abstain` print the full report
+and say it was not compared with `baseline.json`, which is recorded with
+`flagged`: a prediction means something different under each setting. For the
+same reason `--update-baseline` only accepts `flagged`.
 
 ## Privacy
 
