@@ -9,9 +9,11 @@ import { stem } from "./stemGuess";
 import { registrableLabel, registrableDomain, publicSuffix, isNationalCommercialSuffix } from "./publicSuffix";
 import { findKeyboardTypo } from "./keyboardAdjacency";
 import { BASE_SIGNALS } from "./regions/base";
-import { BRAND_OWN_SITES } from "./regions/brandOwnSites";
+import { BRAND_OWN_SITES, SQUAT_SPELLINGS } from "./regions/brandOwnSites";
 import { detectType } from "./detectType";
 import { claimsToBe } from "./senderClaim";
+import { isOfficialHost, isOrganisationHost } from "./organisationHosts";
+import { unwrapSecurityLink } from "./linkWrappers";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
@@ -22,6 +24,8 @@ import { PHONE_SIGNALS, SPOOFING_POINTS, NOTHING_FOUND_POINTS } from "./signals/
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
+import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
+import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -898,7 +902,10 @@ export function checkUrl(
   const sig = new Signals();
   let urlObj: URL | null = null;
 
-  const input = parseableLink(raw);
+  // Everything below judges the real address, not the security service's.
+  const unwrapped = unwrapSecurityLink(raw);
+  const input = parseableLink(unwrapped ?? raw);
+  const asWritten = unwrapped ?? original ?? raw;
 
   try {
     urlObj = new URL(input);
@@ -949,6 +956,11 @@ export function checkUrl(
   if (blocklist?.has(hostname)) {
     sig.add("link", "This domain is on the URLhaus live malware/phishing blocklist — reported by security researchers as actively malicious", 70);
   }
+
+  if (unwrapped) {
+    sig.add("link", `Wrapped by an email security service — the real address is ${hostname}`);
+  }
+  addEnrolmentHostSignals(sig, hostname, PACK, "url");
 
   // Known URL shorteners
   if (SCAM_DOMAINS.some((d) => hostname === d || hostname.endsWith("." + d))) {
@@ -1071,6 +1083,7 @@ export function checkUrl(
     const knownForeignSite = PACK.brandForeignSites.includes(registrableDomain(hostname));
     const brandOwnsLabel = (brand: string) =>
       registrable === brand
+      && !SQUAT_SPELLINGS.has(brand)
       && (onBrandSuffix || knownForeignSite
         || (GLOBAL_BRANDS.has(brand) && isNationalCommercialSuffix(suffix)));
 
@@ -1091,7 +1104,8 @@ export function checkUrl(
       }
     }
     for (const brand of TYPOSQUAT_BRANDS.word) {
-      if (labelWords.includes(brand) && !brandOwnsLabel(brand)) {
+      const alreadyScored = TYPOSQUAT_BRANDS.substring.some((b) => b.includes(brand) && hostname.includes(b));
+      if (labelWords.includes(brand) && !brandOwnsLabel(brand) && !alreadyScored) {
         sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
       }
     }
@@ -1205,7 +1219,7 @@ export function checkUrl(
     // the benign-IDN branch on the analyzeContent path the app actually uses,
     // which is how it reached the metamorphic harness as a "homoglyph makes the
     // verdict WEAKER" violation rather than as a failing unit test.
-    if (hasMixedScriptHost(original ?? raw)) {
+    if (hasMixedScriptHost(asWritten)) {
       sig.add(
         "link",
         "Mixed-script web address — this domain combines ordinary letters with Cyrillic or Greek characters that look identical to them. This is how a fake address is made to read exactly like a real one",
@@ -1234,7 +1248,7 @@ export function checkUrl(
   // its plain-ASCII twin still scored. Counting on the original keeps the
   // artefact out without handing evaders a way to switch the rule off.
   const hyphens = isPunycode
-    ? displayedHyphenCount(original ?? raw)
+    ? displayedHyphenCount(asWritten)
     : (hostname.match(/-/g) || []).length;
   if (hyphens >= 3) {
     sig.add("link", `Heaps of hyphens in the domain (${hyphens}) — scammers love this trick`, 20);
@@ -1546,6 +1560,63 @@ function hasDialableNumber(text: string): boolean {
   );
 }
 
+/**
+ * "Call us on the number on the back of your card" is what a bank should say and
+ * no use to a scammer, so it is not a prompt to ring them. Not trusted when the
+ * message gives a number as well.
+ */
+function withoutCardNumberAdvice(text: string): string {
+  if (hasDialableNumber(text)) return text;
+  return text.replace(
+    /\bcall (?:us|now|back)\b[^.!?\n]{0,30}\bnumber (?:shown |printed )?on (?:the back of )?your (?:[a-z]{1,12} )?card\b/gi,
+    " ",
+  );
+}
+
+/** Most links a message is checked for. Newsletters repeat hosts, so those go first. */
+const MAX_LINKS_CHECKED = 20;
+
+/**
+ * One link per host, cut where markup would end it. The first is kept exactly as
+ * matched, malformed or not. Past the limit the last ones are kept too, so
+ * padding the middle does not hide the end.
+ */
+function linksToCheck(urls: string[]): string[] {
+  const byHost = new Map<string, string>([["", urls[0]]]);
+  for (const raw of urls.slice(1)) {
+    const link = raw.replace(/["'<>].*$/, "");
+    try {
+      // A wrapper's host says nothing about which link this is.
+      const host = new URL(unwrapSecurityLink(link) ?? link).hostname;
+      if (!byHost.has(host)) byHost.set(host, link);
+    } catch {
+      // Markup debris, not a link.
+    }
+  }
+  const links = [...byHost.values()];
+  if (links.length <= MAX_LINKS_CHECKED) return links;
+  return [...links.slice(0, MAX_LINKS_CHECKED / 2), ...links.slice(-MAX_LINKS_CHECKED / 2)];
+}
+
+/**
+ * A job offer with pay no unskilled job has, no experience needed, and a reply
+ * rather than an application.
+ *
+ * Agencies really do text "£110 a day, no experience needed, reply YES", so the
+ * pay decides: 200 a day in pounds or euros, 400 in dollars, where casual work
+ * can pay 250, or a range whose top is at least double its bottom.
+ */
+function offersUnrealisticPay(text: string): boolean {
+  if (!/\bno (?:prior |previous )?(?:experience|skills?|qualifications?) (?:is |are )?(?:needed|required|necessary)\b/i.test(text)) return false;
+  if (!/\b(?:reply|text(?: back)?|message|respond)\b(?! stop\b)|\bwhats ?app\b/i.test(text)) return false;
+  const pay = /([£€$])\s?(\d{2,4})(?:\s?(?:-|–|to)\s?[£€$]?\s?(\d{2,4}))?\s?(?:(?:a|per|each|every)\s|\/\s?)?(?:day|daily)\b/gi;
+  for (const [, currency, low, high] of text.matchAll(pay)) {
+    const top = Number(high ?? low);
+    if (top >= (currency === "$" ? 400 : 200) || (high && top >= 2 * Number(low))) return true;
+  }
+  return false;
+}
+
 /** The generic "ring us" prompt. */
 const CALL_PROMPT = /call\s+(back|now|us|this number)/i;
 
@@ -1729,48 +1800,7 @@ function isOwnDomainSender(
   pack: Pick<RegionPack, "authorityOwnDomains" | "legitDomains" | "trustedHostSuffixes">,
 ): boolean {
   if (channel !== "email" || !senderDomain) return false;
-  const host = senderDomain.toLowerCase();
-
-  // legitDomains too, as the link exemption reads: royalmail.com and usps.com
-  // are listed only there, and their genuine mail scored 85.
-  const onAllowlist = [...pack.authorityOwnDomains, ...pack.legitDomains].some((d) => {
-    const domain = d.toLowerCase();
-    return host === domain || host.endsWith("." + domain);
-  });
-  const onNationalSuffix = pack.trustedHostSuffixes.some((suffix) =>
-    host.endsWith(suffix.toLowerCase()),
-  );
-
-  return onAllowlist || onNationalSuffix;
-}
-
-/**
- * Whether an email's sender domain belongs to an organisation this region lists:
- * an agency, a brand on its own name (natwest.com), or one of BRAND_OWN_SITES.
- *
- * A brand must own the registrable label on a suffix the region's brands use. An
- * agency's name does not count that way: irs.com is a private site.
- *
- * Like isOwnDomainSender, this trusts a From that could be forged, so it only
- * withholds a claim about the domain and never lowers another row.
- */
-function isOrganisationSender(senderDomain: string, pack: RegionPack): boolean {
-  if (isOwnDomainSender("email", senderDomain, pack)) return true;
-  const host = senderDomain.toLowerCase();
-  if (BRAND_OWN_SITES.has(registrableDomain(host))) return true;
-  const label = registrableLabel(host);
-  const asLabel = (name: string) => name.toLowerCase().replace(/\s+/g, "");
-  const { typosquatBrands, brandMentions, officialSenderNames, authorityMentions, brandSuffixes } = pack;
-  const names = [
-    ...typosquatBrands.substring, ...typosquatBrands.word,
-    ...brandMentions.substring, ...brandMentions.word,
-    ...officialSenderNames,
-  ];
-  return (
-    brandSuffixes.includes(publicSuffix(host)) &&
-    names.some((name) => asLabel(name) === label) &&
-    !authorityMentions.some((name) => asLabel(name) === label)
-  );
+  return isOfficialHost(senderDomain, pack);
 }
 
 /** The sender named in the first From line inside a forwarded body, if any. */
@@ -1953,6 +1983,31 @@ function addEndorsementSignals(
   channel: Channel,
 ): void {
   addMatcherCompositeSignals(sig, text, pack, channel, ENDORSEMENT_SIGNALS);
+}
+
+/** A genuine alert's wording with a stranger's link: payee, device, parking fine. */
+function addFalseAlertSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, FALSE_ALERT_SIGNALS);
+}
+
+/** Signals about the hostname alone. */
+function addEnrolmentHostSignals(
+  sig: Signals,
+  hostname: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  for (const row of registryScore(
+    { channel, pack, original: hostname, body: hostname, hostname },
+    ENROLMENT_HOST_SIGNALS,
+  )) {
+    sig.add(row.source, row.text, row.points);
+  }
 }
 
 /**
@@ -2472,6 +2527,7 @@ export function checkSms(
     addSettlementRedirectSignals(sig, text, PACK, channel);
     addWalletUpdateSignals(sig, text, PACK, channel);
     addEndorsementSignals(sig, text, PACK, channel);
+    addFalseAlertSignals(sig, text, PACK, channel);
   }
 
   // Contains a URL.
@@ -2496,9 +2552,8 @@ export function checkSms(
   let linkRow: Readonly<Signal> | undefined;
   if (urlMatch) {
     linkRow = sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}${urlMatch[0].length > 50 ? "…" : ""}`, 15);
-    // Check the embedded URL too
-    const urlCheck = checkUrl(urlMatch[0], blocklist, region);
-    if (urlCheck.score > 40) {
+    // Every link, not just the first: a harmless one in front hid the bad one.
+    if (linksToCheck(urlMatch).some((link) => checkUrl(link, blocklist, region).score > 40)) {
       sig.add("message", "...and that link looks dodgy too", 20);
     }
   }
@@ -2616,7 +2671,7 @@ export function checkSms(
     // counted once — the qualifier must not let the same phrase score twice.
     /\bwork\s+from\s+home\b/i,
   ].filter((re) => re.test(text)).length;
-  if (jobSignals >= 2) {
+  if (jobSignals >= 2 || offersUnrealisticPay(text)) {
     sig.add("message", "Task/job recruitment pattern — a common funnel into 'pig-butchering' investment scams; real employers don't recruit this way", 25);
   }
 
@@ -3110,7 +3165,7 @@ export function checkSms(
   // already defers (IE's AIB, for instance), that row is untouched by this
   // guard and can still corroborate — see __tests__/callbackSmsBenignCorpus
   // for the measured number and why it differs from the issue's estimate.
-  if (!callbackComposite && CALL_PROMPT.test(text)) {
+  if (!callbackComposite && CALL_PROMPT.test(withoutCardNumberAdvice(text))) {
     const asksYouToCall = "Asks you to call a number — scammers use this to run up your phone bill or gather info";
     if (onlyOffersToAnswerQuestions(text)) {
       sig.addDeferred(
@@ -3479,6 +3534,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addSettlementRedirectSignals(sig, text, PACK, "email");
   addWalletUpdateSignals(sig, text, PACK, "email");
   addEndorsementSignals(sig, text, PACK, "email");
+  addFalseAlertSignals(sig, text, PACK, "email");
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
 
@@ -3527,7 +3583,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     // judged as well, on its own address.
     const inner = forwardedSender(said.body);
     const falselyClaims = (domain: string, claim: typeof said) =>
-      domain !== "" && !isOrganisationSender(domain, PACK) &&
+      domain !== "" && !isOrganisationHost(domain, PACK) &&
       OFFICIAL_SENDER_NAMES.some((name) => claimsToBe(name, claim));
     if (TRUSTED_HOST_SUFFIXES.length > 0 &&
         (falselyClaims(senderDomain, said) ||

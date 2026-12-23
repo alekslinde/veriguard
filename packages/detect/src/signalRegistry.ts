@@ -144,6 +144,8 @@ import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
+import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
+import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 
@@ -578,7 +580,8 @@ export function unsatisfiableReads(
  * Converted so far: the phone channel; the ClickFix pair and the spliced-wording
  * rule on the sms, email and custom channels; and the family-impersonation and
  * task-payment gates on sms and email. The settlement-redirect (#521),
- * wallet-update (#543) and endorsement (#547) composites were written here
+ * wallet-update (#543), endorsement (#547), false-alert and enrolment-host
+ * composites were written here
  * from the start rather than converted. `scamDetector.ts`
  * still owns the rest.
  */
@@ -591,6 +594,8 @@ export const SIGNALS: readonly SignalDef[] = [
   ...SETTLEMENT_REDIRECT_SIGNALS,
   ...WALLET_UPDATE_SIGNALS,
   ...ENDORSEMENT_SIGNALS,
+  ...FALSE_ALERT_SIGNALS,
+  ...ENROLMENT_HOST_SIGNALS,
 ];
 
 /**
