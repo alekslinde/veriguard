@@ -9,7 +9,9 @@ import { stem } from "./stemGuess";
 import { registrableLabel, registrableDomain, publicSuffix, isNationalCommercialSuffix } from "./publicSuffix";
 import { findKeyboardTypo } from "./keyboardAdjacency";
 import { BASE_SIGNALS } from "./regions/base";
+import { BRAND_OWN_SITES } from "./regions/brandOwnSites";
 import { detectType } from "./detectType";
+import { claimsToBe } from "./senderClaim";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
@@ -35,6 +37,7 @@ export { FAMILY_IMPERSONATION_FLAG } from "./signals/familyImpersonation";
 // caller of either, and it now reaches them through `anchorText`, which is where
 // "the start of the message" is decided once for every rule that asks.
 export { stripForwardingPrefix, bodyAfterHeaders } from "./messageBody";
+import { bodyAfterHeaders } from "./messageBody";
 import { KEYS_BY_POST_PHRASES, SCAM_COACHING_PHRASES, TRANSFER_SECRECY_PHRASES } from "./regions/base";
 import type { CheckResult, HostLookup, Signal, SignalSource } from "./engineTypes";
 
@@ -834,6 +837,12 @@ const NESTED_URL_PARAM = /[?&](url|u|redirect|dest|destination|target|continue|n
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
+ * "purchase" and "steeplechase" end in a US bank's name, so purchasealerts.com
+ * scored 45 as a Chase squat. A second "chase" in the host still counts.
+ */
+const withoutPurchase = (host: string) => host.replace(/(?:pur|steeple)chase/g, "");
+
+/**
  * A link as found in a message, made ready for `new URL()`: trimmed of the
  * punctuation it picked up from the prose around it, and given a scheme if it
  * has none.
@@ -1005,7 +1014,7 @@ export function checkUrl(
   // UK brand sites as likely_scam. Without (1) being narrow, the UK's most
   // common suffix silently disabled brand scoring altogether.
   const onTrustedSuffix = PACK.trustedHostSuffixes.some((s) => hostname.endsWith(s));
-  if (!onTrustedSuffix) {
+  if (!onTrustedSuffix && !BRAND_OWN_SITES.has(registrableDomain(hostname))) {
     // The registrable label: the name the brand would own, ignoring subdomains
     // and the public suffix. "www.barclays.co.uk" → "barclays";
     // "barclays-secure.co.uk" → "barclays-secure"; "login.barclays.com.evil.top"
@@ -1077,7 +1086,7 @@ export function checkUrl(
     // than the registrable label, which is exactly what the check tests.
     for (const brand of TYPOSQUAT_BRANDS.substring) {
       // The brand owning the whole label is the real site, not a squat.
-      if (hostname.includes(brand) && !brandOwnsLabel(brand)) {
+      if (withoutPurchase(hostname).includes(brand) && !brandOwnsLabel(brand)) {
         sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
       }
     }
@@ -1675,7 +1684,10 @@ function pointsOnlyAtNamedBrand(
     // Root dot stripped, as allLinksOnLegitDomains does and for its reason.
     const host = link.hostname.toLowerCase().replace(/\.+$/, "");
     const owner = registrableLabel(host);
-    if (!brands.has(owner) || !pack.brandSuffixes.includes(publicSuffix(host))) return false;
+    const ownSite =
+      BRAND_OWN_SITES.has(registrableDomain(host)) ||
+      (brands.has(owner) && pack.brandSuffixes.includes(publicSuffix(host)));
+    if (!ownSite) return false;
 
     // A name in the prose agrees with the site if it IS the owner, or a shorter
     // alias inside it — "nbn" for nbnco.com.au. Under three characters only the
@@ -1714,12 +1726,14 @@ function pointsOnlyAtNamedBrand(
 function isOwnDomainSender(
   channel: "sms" | "email",
   senderDomain: string | undefined,
-  pack: { authorityOwnDomains: string[]; trustedHostSuffixes: string[] },
+  pack: Pick<RegionPack, "authorityOwnDomains" | "legitDomains" | "trustedHostSuffixes">,
 ): boolean {
   if (channel !== "email" || !senderDomain) return false;
   const host = senderDomain.toLowerCase();
 
-  const onAllowlist = pack.authorityOwnDomains.some((d) => {
+  // legitDomains too, as the link exemption reads: royalmail.com and usps.com
+  // are listed only there, and their genuine mail scored 85.
+  const onAllowlist = [...pack.authorityOwnDomains, ...pack.legitDomains].some((d) => {
     const domain = d.toLowerCase();
     return host === domain || host.endsWith("." + domain);
   });
@@ -1728,6 +1742,43 @@ function isOwnDomainSender(
   );
 
   return onAllowlist || onNationalSuffix;
+}
+
+/**
+ * Whether an email's sender domain belongs to an organisation this region lists:
+ * an agency, a brand on its own name (natwest.com), or one of BRAND_OWN_SITES.
+ *
+ * A brand must own the registrable label on a suffix the region's brands use. An
+ * agency's name does not count that way: irs.com is a private site.
+ *
+ * Like isOwnDomainSender, this trusts a From that could be forged, so it only
+ * withholds a claim about the domain and never lowers another row.
+ */
+function isOrganisationSender(senderDomain: string, pack: RegionPack): boolean {
+  if (isOwnDomainSender("email", senderDomain, pack)) return true;
+  const host = senderDomain.toLowerCase();
+  if (BRAND_OWN_SITES.has(registrableDomain(host))) return true;
+  const label = registrableLabel(host);
+  const asLabel = (name: string) => name.toLowerCase().replace(/\s+/g, "");
+  const { typosquatBrands, brandMentions, officialSenderNames, authorityMentions, brandSuffixes } = pack;
+  const names = [
+    ...typosquatBrands.substring, ...typosquatBrands.word,
+    ...brandMentions.substring, ...brandMentions.word,
+    ...officialSenderNames,
+  ];
+  return (
+    brandSuffixes.includes(publicSuffix(host)) &&
+    names.some((name) => asLabel(name) === label) &&
+    !authorityMentions.some((name) => asLabel(name) === label)
+  );
+}
+
+/** The sender named in the first From line inside a forwarded body, if any. */
+function forwardedSender(body: string): { display: string; domain: string } | null {
+  const line = /^[>\s]{0,8}From:[^\n]{1,300}/im.exec(body)?.[0];
+  if (!line) return null;
+  const { fromDisplay, fromAddress } = parseEmailHeaders(line.replace(/^[>\s]+/, ""));
+  return fromAddress ? { display: fromDisplay, domain: domainOf(fromAddress) } : null;
 }
 
 export interface MessageCheckOptions {
@@ -2013,7 +2064,9 @@ function gluedOnlyOnListedBrandSites(
   for (const match of lower.matchAll(new RegExp(glued.source, "gi"))) {
     const start = match.index ?? 0;
     const host = hostAround(lower, start, start + match[0].length);
-    if (!host || !brandLabels.has(registrableLabel(host)) || !brandSuffixes.includes(publicSuffix(host))) {
+    if (!host) return false;
+    if (BRAND_OWN_SITES.has(registrableDomain(host))) continue;
+    if (!brandLabels.has(registrableLabel(host)) || !brandSuffixes.includes(publicSuffix(host))) {
       return false;
     }
   }
@@ -3464,18 +3517,21 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     if (suspTlds) {
       sig.add("sender", `Sender email uses a dodgy domain extension (${suspTlds})`, 30);
     }
-    // Impersonation pattern: official name in the body but a mismatched domain.
+    // Impersonation pattern: the sender claims an official name from a domain
+    // that is not that organisation's. Naming one is not enough; see claimsToBe.
     // Both the names and the domains that count as matching are regional; a
     // region with no national suffixes skips the rule rather than calling every
     // sender an impersonator.
-    const onTrustedSuffix = TRUSTED_HOST_SUFFIXES.some((s) => senderDomain.endsWith(s));
-    // Boundary-matched for short entries: every pack's sender list carries
-    // three-letter institution names ("ato", "anz", "dwp", "irs", "cra"), and as
-    // bare substrings those hit ordinary words — "cra" inside "scratch", "ird"
-    // inside "third" — which would call an unrelated sender an impersonator.
+    const said = { display: headers.fromDisplay, subject: headers.subject, body: bodyAfterHeaders(text) };
+    // A forwarded scam makes its claim in the inner From line, so that sender is
+    // judged as well, on its own address.
+    const inner = forwardedSender(said.body);
+    const falselyClaims = (domain: string, claim: typeof said) =>
+      domain !== "" && !isOrganisationSender(domain, PACK) &&
+      OFFICIAL_SENDER_NAMES.some((name) => claimsToBe(name, claim));
     if (TRUSTED_HOST_SUFFIXES.length > 0 &&
-        mentionsAny(lower, OFFICIAL_SENDER_NAMES) &&
-        senderDomain && !onTrustedSuffix) {
+        (falselyClaims(senderDomain, said) ||
+          (inner !== null && falselyClaims(inner.domain, { ...said, display: inner.display })))) {
       sig.add("sender", `Sender claims to be official but domain doesn't match — textbook impersonation`, 40);
     }
   }

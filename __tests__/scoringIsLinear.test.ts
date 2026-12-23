@@ -68,6 +68,13 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "src=data:image/svg+xml, from your paypal ".repeat(Math.ceil(n / 41)),
   },
   {
+    // The sender-claim patterns, run once per official name. They need a From
+    // line to run at all, and each phrase here starts one and does not finish.
+    label: "repeated openings of a sender claim",
+    build: (n) =>
+      "From: a <a@b.com>\nSubject: x\n\n" + "this is your natwest online from: ".repeat(Math.ceil(n / 34)),
+  },
+  {
     label: "bracketed chat-export prefix, unclosed",
     build: (n) => "[12:34" + " ".repeat(n) + "-" + " ".repeat(n) + "x",
   },
