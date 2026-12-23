@@ -96,20 +96,21 @@ The blocklist export needs a free Auth-Key from [auth.abuse.ch](https://auth.abu
 
 ### Cross-origin access (`CORS_ALLOWED_ORIGINS`)
 
-`/api/check` and `/api/blocklist` are the only routes that answer cross-origin
-requests, and only from origins named in `CORS_ALLOWED_ORIGINS` (comma-separated). The site's own origin
-is always allowed and does not need listing.
+Two routes answer cross-origin requests:
 
-**Leave it unset unless a non-web client exists.** Empty is the safe default and
-matches the behaviour before CORS existed. The variable is where a browser
-extension's origin goes once the extension is published — the id is assigned at
-packaging time, so it cannot be committed ahead of time.
+- `/api/blocklist` answers any origin. It is the same public list for everyone,
+  takes no input, and is what the browser extension downloads. Firefox gives an
+  extension a different origin on every install, so an allowlist cannot name it.
+- `/api/check` answers only origins named in `CORS_ALLOWED_ORIGINS`
+  (comma-separated). The site's own origin is always allowed and does not need
+  listing. Leave it unset unless another web client needs to call this route; the
+  extension does not, because it scores on the device.
 
 ```bash
-CORS_ALLOWED_ORIGINS=chrome-extension://abcdefghijklmnopqrstuvwxyzabcdef
+CORS_ALLOWED_ORIGINS=https://app.example
 ```
 
-Two things it deliberately will not do, both in [`lib/cors.ts`](lib/cors.ts):
+Two things `/api/check` deliberately will not do, both in [`lib/cors.ts`](lib/cors.ts):
 there is **no wildcard and no scheme-only matching** — allowing "any
 `chrome-extension://`" would let every extension on a user's machine call the
 API with that user's IP and rate budget — and **credentials are never allowed**,

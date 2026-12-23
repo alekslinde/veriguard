@@ -146,7 +146,7 @@ describe("the allowlist is read at request time", () => {
 });
 
 describe("the write paths stay same-origin", () => {
-  // The allowlist opens exactly one route. If a future change wires CORS into
+  // The allowlist opens /api/check, and /api/blocklist is public. If a future change wires CORS into
   // a write path, that should be a deliberate decision with its own review —
   // not something that happens by copying an import.
   it.each([
@@ -166,4 +166,21 @@ describe("the write paths stay same-origin", () => {
       expect(src).not.toContain("@/lib/cors");
     },
   );
+
+  it("opens only the blocklist to every origin", async () => {
+    const { readFileSync, readdirSync } = await import("fs");
+    const read = (path: string) => readFileSync(`${process.cwd()}/${path}`, "utf8");
+    const routes = readdirSync(`${process.cwd()}/app`, { recursive: true, encoding: "utf8" })
+      .filter((file) => /(^|\/)route\.tsx?$/.test(file))
+      .map((file) => `app/${file}`);
+    expect(routes.length).toBeGreaterThan(5);
+
+    expect(routes.filter((file) => read(file).includes("PUBLIC_READ_HEADERS"))).toEqual([
+      "app/api/blocklist/route.ts",
+    ]);
+    // Nor by writing the header by hand, in a route or for the whole site.
+    for (const file of [...routes, "next.config.ts"]) {
+      expect(read(file), file).not.toMatch(/Access-Control-Allow-Origin["']?\s*[:,]/i);
+    }
+  });
 });

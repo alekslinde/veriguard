@@ -5,20 +5,19 @@
 //
 // Until now every route was same-origin only — no CORS headers at all, so a
 // browser blocked any cross-origin read. That is the correct default and it
-// stays the default: this module opens exactly one route to exactly the origins
-// named in configuration, and nothing else changes.
+// stays the default. This module opens two routes: `/api/check` to exactly the
+// origins named in configuration, and `/api/blocklist` to anyone (see
+// PUBLIC_READ_HEADERS). Nothing else changes.
 //
-// The consumer this exists for is the WebExtension (roadmap Phase 2b). An
-// extension's fetch sends `Origin: chrome-extension://<id>` (or
-// `moz-extension://<uuid>` on Firefox), and those identifiers are not knowable
-// until the extension is packaged and published. So the allowlist is
-// configuration rather than code, and it is **empty by default**: a deployment
-// that sets nothing trusts only its own site origin, which is exactly today's
-// behaviour.
+// The allowlist is configuration rather than code because an origin such as
+// `chrome-extension://<id>` is not knowable until the client is packaged and
+// published. It is **empty by default**: a deployment that sets nothing trusts
+// only its own site origin.
 //
 // What this deliberately does NOT do:
 //
-//   · No wildcard, ever — not `*`, and not "any chrome-extension:// origin".
+//   · No wildcard on a route that does work for the caller — not `*`, and not
+//     "any chrome-extension:// origin".
 //     Matching the scheme rather than the id would let every extension on a
 //     user's machine call this API from that user's browser, with their IP and
 //     their rate-limit budget. There is no upside to trade against that.
@@ -30,6 +29,21 @@
 //     designed against.
 
 import { SITE_URL } from "@/lib/siteUrl";
+
+/**
+ * CORS headers for `/api/blocklist`, the one route any origin may read.
+ *
+ * Firefox gives an extension a different origin on every install, so no
+ * allowlist can name it. This route can do without one: it is a cached GET with
+ * the same public answer for everyone, takes no input and reads no cookies, so
+ * a caller learns nothing it could not fetch directly.
+ *
+ * There is no `Vary: Origin`, because the response no longer depends on it.
+ * Do not use this on a route that accepts content or costs anything per call.
+ */
+export const PUBLIC_READ_HEADERS: Readonly<Record<string, string>> = {
+  "Access-Control-Allow-Origin": "*",
+};
 
 /** Serialised-origin form: no trailing slash, which is what a browser sends. */
 function normalise(origin: string): string {

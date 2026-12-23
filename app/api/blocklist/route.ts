@@ -6,7 +6,7 @@ import { getUrlhausBlocklist, BLOCKLIST_TTL_SECONDS } from "@/lib/urlhausBlockli
 import { hashHost, HOST_HASH_ALGORITHM, HOST_HASH_HEX_LENGTH } from "@veriguard/detect/hostHash";
 import { FEED_RATE_LIMIT } from "@/lib/reportStore";
 import { rateLimitRead } from "@/lib/readGuard";
-import { corsHeaders, corsPreflightHeaders } from "@/lib/cors";
+import { PUBLIC_READ_HEADERS } from "@/lib/cors";
 
 /**
  * GET /api/blocklist
@@ -47,21 +47,19 @@ import { corsHeaders, corsPreflightHeaders } from "@/lib/cors";
  */
 const EDGE_TTL_SECONDS = Math.floor(BLOCKLIST_TTL_SECONDS / 4);
 
-/** CORS preflight. Same allowlist as /api/check; empty by default. */
-export async function OPTIONS(req: NextRequest) {
+/** CORS preflight. A plain GET sends none; this answers a client that does. */
+export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: corsPreflightHeaders(req.headers.get("origin"), ["GET"]),
+    headers: { ...PUBLIC_READ_HEADERS, "Access-Control-Allow-Methods": "GET, OPTIONS" },
   });
 }
 
 export async function GET(req: NextRequest) {
-  const cors = corsHeaders(req.headers.get("origin"));
-
   // Throttled on the shared read budget, like the other feed endpoints. The
   // "unknown" IP caveat and the uncacheable 429 live in the helper, which is
   // where /api/stats and /api/reports get the same two from.
-  const limited = rateLimitRead(req.headers, "blocklist", FEED_RATE_LIMIT, cors);
+  const limited = rateLimitRead(req.headers, "blocklist", FEED_RATE_LIMIT, PUBLIC_READ_HEADERS);
   if (limited) return limited;
 
   const hosts = await getUrlhausBlocklist();
@@ -112,7 +110,7 @@ export async function GET(req: NextRequest) {
 
   return new NextResponse(body, {
     headers: {
-      ...cors,
+      ...PUBLIC_READ_HEADERS,
       "Content-Type": "application/json",
       "Cache-Control": cache,
     },
