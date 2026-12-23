@@ -9,7 +9,7 @@ a message without sending it anywhere.
 
 Documentation: [veriguard.app/packages](https://veriguard.app/packages).
 
-*Last reviewed: 2026-12-23.*
+*Last reviewed: 2026-12-24.*
 
 ```bash
 npm install @veriguard/detect
@@ -105,6 +105,7 @@ src/
   senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
   organisationHosts.ts ← whether a host belongs to an organisation the region lists
   linkWrappers.ts     ← the real address inside a Proofpoint or Outlook security link
+  passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
   emailHeaders.ts     ← header parsing and SPF/DKIM/DMARC summarising
   phoneIntel.ts       ← number intelligence (the one external dep)

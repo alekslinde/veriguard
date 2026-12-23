@@ -134,6 +134,17 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
       Array.from({ length: Math.ceil(n / 6) }, (_, i) => `nbn${i % 100}`).join(".") +
       ".nbnco.com.au",
   },
+  {
+    // Every link is compared with the sender before "password" stops counting.
+    label: "a password notice with a different subdomain in every link",
+    build: (n) =>
+      "From: Acme <a@acme.co.uk>\nSubject: Reset your password\n\nReset your password " +
+      Array.from({ length: Math.ceil(n / 24) }, (_, i) => `https://a${i}.acme.co.uk/r`).join(" "),
+  },
+  {
+    label: "a run of verbs that never reach a password",
+    build: (n) => "password. " + "confirm enter ".repeat(Math.ceil(n / 14)),
+  },
 ];
 
 /** Median of three runs, so one scheduling hiccup does not decide the result. */
