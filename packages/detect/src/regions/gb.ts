@@ -300,7 +300,7 @@ const REWARD_WORDS = [
 const LEGIT_DOMAINS = [
   "gov.uk", "service.gov.uk",
   "nhs.uk", "nhs.net",
-  "royalmail.com", "parcelforce.com",
+  "royalmail.com", "royalmailgroup.com", "parcelforce.com",
   "tvlicensing.co.uk",
   "actionfraud.police.uk", "police.uk",
   "fca.org.uk", "financial-ombudsman.org.uk",

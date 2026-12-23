@@ -100,6 +100,7 @@ src/
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
+  senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
                         and any forwarding or quoting wrapper
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
   emailHeaders.ts     ← header parsing and SPF/DKIM/DMARC summarising
