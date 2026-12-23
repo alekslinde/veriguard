@@ -243,7 +243,7 @@ const TYPOSQUAT_BRANDS = [
   "ird-govt", "irdgovt", "inlandrevenue", "myir", "realme",
   "workandincome", "nzta", "wakakotahi", "immigrationnz",
   // Health and post.
-  "tewhatuora", "nzpost", "courierpost",
+  "tewhatuora", "nzpost", "courierpost", "nzcouriers",
   // Telcos and ISPs.
   "spark", "vodafonenz", "2degrees", "slingshot", "orcon",
   // Retail and delivery — the local retailers are impersonated in refund
@@ -268,6 +268,8 @@ const TYPOSQUAT_WORD_BRANDS = ["anz", "asb", "bnz", "tsb", "ird", "acc", "nzp"];
 const BRAND_MENTIONS = [
   // Delivery — a high-volume NZ smishing category.
   "nz post", "nzpost", "new zealand post", "courierpost", "aramex",
+  // Warned of delivery-fee texts in its name on 27 Aug 2026.
+  "nz couriers", "nzcouriers", "new zealand couriers",
   "uber eats", "ubereats", "menulog", "delivereasy",
   // Telcos and ISPs.
   "spark", "vodafone", "one nz", "2degrees", "slingshot", "orcon", "chorus",

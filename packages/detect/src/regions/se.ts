@@ -19,6 +19,8 @@ const AUTHORITY_MENTIONS = [
   "pensionsmyndigheten",
   "postnord",
   "polisen",
+  // Fake traffic-fine texts. The police say they never ask for payment by link.
+  "trafikpolisen",
   "finansinspektionen",
   "kronofogden",
   "bankid",

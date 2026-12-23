@@ -40,6 +40,8 @@ const AUTHORITY_MENTIONS = [
   "ants",
   "agence nationale des titres sécurisés",
   "franceconnect",
+  // The traffic-fine agency, named in fake fine notices.
+  "antai",
   "la poste",
   "amf",
   "autorité des marchés financiers",
