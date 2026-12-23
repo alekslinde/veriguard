@@ -75,6 +75,22 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
       "From: a <a@b.com>\nSubject: x\n\n" + "this is your natwest online from: ".repeat(Math.ceil(n / 34)),
   },
   {
+    // The false-alert, job-pay and card-advice patterns, again never finishing.
+    label: "repeated openings of an alert, a parking fine and a job offer",
+    build: (n) =>
+      "new payee if this was not a parking fine pay your no experience needed reply £100 to £ call us number on "
+        .repeat(Math.ceil(n / 105)),
+  },
+  {
+    // Every link in a message is checked, so their number must be capped.
+    label: "many links to different hosts",
+    build: (n) => Array.from({ length: Math.ceil(n / 24) }, (_, i) => `https://h${i}.example.com`).join(" "),
+  },
+  {
+    label: "security-link wrappers nested without end",
+    build: (n) => "https://urldefense.com/v3/__".repeat(Math.ceil(n / 28)) + "https://a.com__;".repeat(4),
+  },
+  {
     label: "bracketed chat-export prefix, unclosed",
     build: (n) => "[12:34" + " ".repeat(n) + "-" + " ".repeat(n) + "x",
   },

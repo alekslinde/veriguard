@@ -47,3 +47,22 @@ export const BRAND_OWN_SITES: ReadonlySet<string> = new Set([
   // Global brands
   "aboutamazon.com", "aboutamazon.co.uk", "paypalobjects.com", "netflixhouse.com",
 ]);
+
+/**
+ * Brand-list entries that are a squat's spelling, not a company's name.
+ *
+ * The packs list them to catch "irs-gov-refund.com". But a brand's exact name is
+ * taken for its own site, so irs-gov.com and usps-tracking.com scored 0. The
+ * real bodies are on irs.gov and usps.com, so owning one of these proves nothing.
+ */
+export const SQUAT_SPELLINGS: ReadonlySet<string> = new Set([
+  // GB
+  "govuk", "gov-uk", "evridelivery",
+  // US
+  "irsgov", "irs-gov", "ssa-gov", "medicare-gov", "dmv-gov", "usps-tracking", "uspstrack",
+  "ups-delivery", "target-shop", "regions-bank", "square-cash", "gemini-exchange",
+  // NZ, CA
+  "ird-govt", "irdgovt", "aszbank", "canada-ca",
+  // IE
+  "gov-ie", "revenue-ie", "myaccount-revenue", "ros-ie", "welfare-ie", "rsa-ie", "hse-ie",
+]);

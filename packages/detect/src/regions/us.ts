@@ -410,7 +410,7 @@ const TYPOSQUAT_BRANDS = [
 // because it is long enough to be distinctive, and moving it to word matching
 // would miss "chase-secure-login.top" — the hyphen splits it into a label word
 // either way, but substring matching also catches "securechaseonline.top".
-const TYPOSQUAT_WORD_BRANDS = ["ups", "att", "usaa", "pnc", "amex", "hsa"];
+const TYPOSQUAT_WORD_BRANDS = ["ups", "usps", "att", "usaa", "pnc", "amex", "hsa"];
 
 // Consumer (non-government) brands impersonated in SMS bodies.
 const BRAND_MENTIONS = [

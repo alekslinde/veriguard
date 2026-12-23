@@ -94,14 +94,17 @@ src/
   signals/            ← the converted signals: the phone channel; the ClickFix
                         pair and the splice rule across sms, email and custom;
                         the family-impersonation and task-payment gates and
-                        the settlement-redirect, wallet-update and
-                        endorsement composites on sms and email. Everything else is still scored in
+                        the settlement-redirect, wallet-update, endorsement and
+                        false-alert composites on sms and email; the enrolment-host
+                        rule on url. Everything else is still scored in
                         scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
-  senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
                         and any forwarding or quoting wrapper
+  senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
+  organisationHosts.ts ← whether a host belongs to an organisation the region lists
+  linkWrappers.ts     ← the real address inside a Proofpoint or Outlook security link
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
   emailHeaders.ts     ← header parsing and SPF/DKIM/DMARC summarising
   phoneIntel.ts       ← number intelligence (the one external dep)
