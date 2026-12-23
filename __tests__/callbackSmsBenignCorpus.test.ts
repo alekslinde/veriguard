@@ -39,11 +39,8 @@ import {
 // This corpus is the real negative-coverage gate for the composite: 13
 // benign fixtures across AU/GB/IE/US, built BEFORE the composite existed
 // (#467). One of the original 13, a genuine Octopus Energy direct-debit
-// confirmation, already false-positived before the composite existed (two
-// generic rows compounding — a pre-existing defect, not something #463
-// introduces). The composite's own disown-clause condition does not match
-// that fixture, so it is unaffected and still carries the pre-existing
-// score — asserted below alongside the new coverage.
+// confirmation, false-positived at 40 until a number offered for questions
+// stopped scoring on its own. See callForQuestions.test.ts.
 
 const check = (f: CallbackSmsFixture) => checkSms(f.text, undefined, f.region);
 const byId = (id: string) => {
@@ -58,57 +55,21 @@ describe("callback-SMS benign corpus: current engine behaviour", () => {
     expect(scams.map((f) => f.id)).toEqual([]);
   });
 
-  it.each(BENIGN_CALLBACK_SMS.filter((f) => f.id !== "gb-direct-debit-confirmation-octopus-energy"))(
-    "keeps $id below suspicious",
-    (f) => {
-      // The known exception is asserted on its own below, with the reason
-      // recorded — lumping it in here would silently widen this assertion
-      // the next time a second genuine message starts firing.
-      const r = check(f);
-      expect(r.score, `${f.id}: ${f.shape}`).toBeLessThan(30);
-    },
-  );
-
-  it("OPEN DEFECT, pre-existing: already false-positives on the Octopus Energy direct-debit confirmation", () => {
-    // Not introduced by #463, and not fixed by it either — flagged here
-    // rather than quietly pinned, because this composite ships in the same
-    // rule area without addressing it. Confirmed by signal breakdown: two
-    // +20 rows compound independently — the deferred "well-known company,
-    // verify via the official app" brand-mention row, and the generic "asks
-    // you to call a number" row — with no callback-SMS composite involved.
-    //
-    // A code review further confirmed this is systemic, not specific to
-    // Octopus Energy or to SMS: "Medibank: you have recieve a refund, call
-    // us to claim it kindly." reproduces the same shape (two independently-
-    // scoring generic rows corroborating a deferred brand mention) with zero
-    // code from this composite, and the SAME corroborated-brand-row-escapes-
-    // the-email-discount defect splits that message's SMS score (62,
-    // likely_scam) from its email score (43, suspicious) across the verdict
-    // boundary. Fixing it needs a change to how addDeferred corroboration
-    // interacts with UNDISCOUNTED_COMPOSITES, which is out of scope here —
-    // tracked as a separate issue, not papered over in this PR.
-    //
-    // If this assertion ever breaks because the score dropped, that is
-    // progress on the defect — tighten the bound, don't widen it.
-    const r = check(byId("gb-direct-debit-confirmation-octopus-energy"));
-    expect(r.verdict).toBe("suspicious");
-    expect(r.score).toBe(40);
-    const scoring = (r.signals ?? []).filter((s) => s.points > 0);
-    expect(scoring).toHaveLength(2);
-    expect(scoring.every((s) => s.points === 20)).toBe(true);
+  it.each(BENIGN_CALLBACK_SMS)("keeps $id below suspicious", (f) => {
+    const r = check(f);
+    expect(r.score, `${f.id}: ${f.shape}`).toBeLessThan(20);
   });
 
   it("separates the minimal-pair lure from its genuine twin by score", () => {
     // Same surface furniture as the Octopus Energy fixture, plus an explicit
     // disown clause the genuine confirmation lacks. The property the
-    // composite exists to create: the lure now scores distinctly higher
-    // than the confirmation it was built from, where before #463 shipped
-    // they landed equal (both scoring only the two generic rows).
+    // composite exists to create: the lure scores and the confirmation it was
+    // built from does not, where before #463 they landed equal.
     const genuine = check(byId("gb-direct-debit-confirmation-octopus-energy")).score;
     const lure = check(CALLBACK_SMS_LURE_MINIMAL_PAIR).score;
     expect(lure).toBeGreaterThan(genuine);
     expect(lure).toBe(50);
-    expect(genuine).toBe(40);
+    expect(genuine).toBe(0);
   });
 
   it("scores the accepted residual-risk fixture at exactly the issue's own number", () => {

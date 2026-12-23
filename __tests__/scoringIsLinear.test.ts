@@ -57,6 +57,12 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "12:34" + " ".repeat(n) + "-" + " ".repeat(n) + "x",
   },
   {
+    // The routine-notice and questions-offer patterns: every word is a start
+    // and none completes.
+    label: "repeated openings of a routine notice and a questions offer",
+    build: (n) => "call us your card questions about ".repeat(Math.ceil(n / 34)),
+  },
+  {
     label: "bracketed chat-export prefix, unclosed",
     build: (n) => "[12:34" + " ".repeat(n) + "-" + " ".repeat(n) + "x",
   },
