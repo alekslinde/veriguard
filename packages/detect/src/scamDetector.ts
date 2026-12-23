@@ -14,6 +14,7 @@ import { detectType } from "./detectType";
 import { claimsToBe } from "./senderClaim";
 import { isOfficialHost, isOrganisationHost } from "./organisationHosts";
 import { unwrapSecurityLink } from "./linkWrappers";
+import { linksStayWithSender, readsAsPasswordNotice } from "./passwordNotice";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
@@ -1803,6 +1804,53 @@ function isOwnDomainSender(
   return isOfficialHost(senderDomain, pack);
 }
 
+/**
+ * An email from a listed organisation's own domain, linking only to the brand it
+ * names. Genuine receipts scored 30 for naming their own shop and linking to it.
+ *
+ * Both halves are needed. The From line can be forged, and anyone can link to
+ * the real site. Forging both leaves the reader on the real site.
+ */
+function isBrandsOwnEmail(text: string, pack: RegionPack): boolean {
+  const { fromAddress, fromDisplay, subject } = parseEmailHeaders(text);
+  if (!fromAddress || !isOrganisationHost(domainOf(fromAddress), pack)) return false;
+  // The body only: the reader's own address in "To:" is not a link.
+  const body = bodyAfterHeaders(text);
+  const prose = `${fromDisplay} ${subject} ${body}`.toLowerCase().replace(/https?:\/\/\S+/gi, " ");
+  return pointsOnlyAtNamedBrand(body, prose, body.match(/https?:\/\/\S+/gi) ?? [], pack);
+}
+
+/**
+ * Whether "password" is news about the reader's own account, not a request.
+ *
+ * An email's links must stay on the sender's domain, or on the brand's when the
+ * sender is a listed organisation. A text has no sender to check, so its links
+ * must all go to the brand's own site.
+ */
+function isOwnPasswordNotice(
+  text: string,
+  channel: "sms" | "email",
+  blocklist?: HostLookup,
+  region?: RegionInput,
+): boolean {
+  const pack = resolveRegionPack(region);
+  const body = channel === "email" ? bodyAfterHeaders(text) : text;
+  const { fromAddress, fromDisplay, subject } =
+    channel === "email" ? parseEmailHeaders(text) : { fromAddress: "", fromDisplay: "", subject: "" };
+  if (!readsAsPasswordNotice(`${subject}\n${body}`)) return false;
+
+  const urls = body.match(/https?:\/\/\S+/gi) ?? [];
+  if (urls.length === 0 || hasDialableNumber(body.replace(/https?:\/\/\S+/gi, " "))) return false;
+  const stays =
+    channel === "email"
+      ? (fromAddress !== "" &&
+          linksStayWithSender({ display: fromDisplay, domain: domainOf(fromAddress), body }, pack)) ||
+        isBrandsOwnEmail(text, pack)
+      : pointsOnlyAtNamedBrand(text, text.toLowerCase().replace(/https?:\/\/\S+/gi, " "), urls, pack);
+  // A free site builder's name spells its own domain too, so the link must be clean.
+  return stays && linksToCheck(urls).every((link) => checkUrl(link, blocklist, region).score < 20);
+}
+
 /** The sender named in the first From line inside a forwarded body, if any. */
 function forwardedSender(body: string): { display: string; domain: string } | null {
   const line = /^[>\s]{0,8}From:[^\n]{1,300}/im.exec(body)?.[0];
@@ -2391,13 +2439,22 @@ export function checkSms(
   // warning ("never share your seed phrase or recovery phrase") keeps the
   // negation and the term in the same fragment.
   const clauses = text.split(/[.!?\n]+|\b(?:but|however|though|although|and then)\b/i);
+  // "Never share your PIN or password" is a bank's safety tip when the message
+  // offers nowhere to go. With a link or a number it may be there to reassure.
+  const offersNowhereToGo =
+    !/https?:\/\//i.test(text) && !hasDialableNumber(text) &&
+    extractBareHosts(text, PACK.suspiciousTlds).length === 0;
   const warnedTerms = new Set(
-    CREDENTIAL_WARNING_TERMS.filter((term) =>
+    [...CREDENTIAL_WARNING_TERMS, ...(offersNowhereToGo ? ["password", "pin"] : [])].filter((term) =>
       clauses.some((c) => NEGATED_ASK.test(c) && mentions(c.toLowerCase(), term)) &&
       !clauses.some((c) => !NEGATED_ASK.test(c) && mentions(c.toLowerCase(), term)),
     ),
   );
-  const requestHits = REQUEST_WORDS.filter((w) => mentions(lower, w) && !warnedTerms.has(w));
+  // A password notice whose every link goes to the site it is about.
+  const passwordIsNews = mentions(lower, "password") && isOwnPasswordNotice(text, channel, blocklist, region);
+  const requestHits = REQUEST_WORDS.filter(
+    (w) => mentions(lower, w) && !warnedTerms.has(w) && !(passwordIsNews && w === "password"),
+  );
   const SERVICE = serviceNames(PACK);
   const genuineAsks = requestHits.filter((w) => !SERVICE.has(w));
   const namedServices = requestHits.filter((w) => SERVICE.has(w));
@@ -2563,7 +2620,11 @@ export function checkSms(
   // and bypassing built-in phishing filters. The last clause catches the
   // "copy the link into your browser" variant used to dodge link scanners.
   const replyBypass =
-    /reply\s*(?:['"]\s*)?[Yy](es)?\b.{0,40}(link|activat|access|proceed|view)/i.test(text) ||
+    /reply\s*(?:['"]\s*)?[Yy](es)?\b.{0,40}\b(links?\b|activat|proceed)/i.test(text) ||
+    // Whole words, in the same sentence. Unanchored, "view" matched "Reply YES
+    // to interview" and "access" matched "Reply YES to attend. Wheelchair
+    // accessible entrance", which scored 25.
+    /reply\s*(?:['"]\s*)?[Yy](es)?\b[^.!?\n]{0,40}\b(access|view)\b/i.test(text) ||
     /type\s+[Yy](es)?\s+to\s+(proceed|activat|access|get\s+the)/i.test(text) ||
     /send\s+[Yy](es)?\s+to\s+(get|receive|access|activat)/i.test(text) ||
     /copy\s+(the\s+|this\s+|that\s+)?(link|url)\s+(into|to)\s+your\s+browser/i.test(text);
@@ -3059,12 +3120,13 @@ export function checkSms(
       // https://www.royalmail.com/…" scored 35, as did its USPS, NZ Post and
       // An Post twins.
       //
-      // SMS only, like the agency exemption: an email has a sender domain, and
-      // a body link must not stand in for it.
-      const ownSiteLink =
-        channel === "sms" && urlMatch && pointsOnlyAtNamedBrand(scannable, proseOnly, urlMatch, PACK)
-          ? linkRow
-          : undefined;
+      // An email has a sender domain, and a body link must not stand in for it.
+      // So there the sender has to be a listed organisation's own domain too.
+      const onlyNamedBrand =
+        channel === "sms"
+          ? urlMatch !== null && pointsOnlyAtNamedBrand(scannable, proseOnly, urlMatch, PACK)
+          : isBrandsOwnEmail(text, PACK);
+      const ownSiteLink = onlyNamedBrand ? linkRow : undefined;
       sig.addDeferred(
         "message",
         "Names a well-known company, with nothing else unusual in the message — on its own that is ordinary for mail from that company. If it asks you to do something, go to the official app or website yourself rather than through this message.",
