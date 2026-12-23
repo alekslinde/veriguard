@@ -156,6 +156,16 @@ describe("every authored region", () => {
   });
 });
 
+describe("romance advice", () => {
+  // Every region once taught "anyone who won't video call is a scammer", which
+  // reads as "a video call proves they're real". Live video can be faked.
+  it.each(authoredCalendarRegions())("%s says a video call is not proof", (region) => {
+    const romance = calendarForRegion(region).find((s) => s.id === "romance");
+    expect(romance?.advice).toMatch(/haven't met in person/);
+    expect(romance?.advice).toMatch(/video call[^.]*(?:proves nothing|no longer proves)/);
+  });
+});
+
 describe("lastReviewed", () => {
   it("returns the most recent review date across a region's seasons", () => {
     const reviewed = lastReviewed("AU");
