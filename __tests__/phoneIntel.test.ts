@@ -276,7 +276,7 @@ describe("analysePhone — scam heuristics stay ours", () => {
   });
 
   it("rejects fabricated numbers", () => {
-    expect(analysePhone("12345", "AU").spoofingRisk).toBe("very_high");
+    expect(analysePhone("01234", "AU").spoofingRisk).toBe("very_high");
     expect(analysePhone("111111111", "AU").spoofingRisk).toBe("very_high");
   });
 });
@@ -361,9 +361,58 @@ describe("analysePhone — international numbers typed without a '+'", () => {
     expect(intel.country).not.toBe("Switzerland");
   });
 
-  it("still rejects short and fabricated input rather than reparsing it", () => {
-    expect(analysePhone("12345", "AU").spoofingRisk).toBe("very_high");
+  it("does not reparse short input as an international number", () => {
+    expect(analysePhone("12345", "AU").country).toBe("Australia");
     expect(analysePhone("5551234", "AU").lineType).toBe("unknown");
+  });
+});
+
+// libphonenumber's metadata has no short codes, so every one came back invalid
+// and was reported as fabricated: 159 and 7726, which exist to help people being
+// scammed, both scored 75 / likely_scam.
+describe("short codes are not evidence of fabrication", () => {
+  it.each([
+    ["159", "GB"],      // reaches your bank about a suspected scam
+    ["7726", "GB"],     // carriers' scam-text reporting
+    ["7726", "US"],
+    ["7726", "NZ"],
+    ["118 118", "GB"],  // directory enquiries
+    ["118118", "GB"],
+    ["811", "US"],      // call before you dig
+    ["262966", "US"],   // six-digit SMS short code
+    ["1194", "AU"],     // the time
+    ["90999", "GB"],    // must not match the 09 premium range either
+    ["11833", "DE"],
+  ])("%s (%s) is unidentified, not a scam and not safe", (number, region) => {
+    const result = checkPhone(number, region);
+    expect(result.verdict).toBe("unknown");
+    expect(result.score).toBe(15);
+    expect(result.phoneIntel?.shortCode).toBe(true);
+    expect(result.flags.join(" ")).not.toMatch(/fabricated|manipulated|too short/i);
+  });
+
+  it.each([
+    ["12", "AU"],         // two digits: too short even for a short code
+    ["01234", "GB"],      // trunk 0: a truncated full number
+    ["+12345", "AU"],     // a country code with nothing behind it
+    ["111111", "AU"],     // one digit repeated
+    ["5551234", "AU"],    // seven digits: longer than any short code
+    ["", "AU"],
+    ["abcd", "AU"],
+  ])("%j (%s) still reads as likely_scam", (number, region) => {
+    const result = checkPhone(number, region);
+    expect(result.verdict).toBe("likely_scam");
+    expect(result.phoneIntel?.shortCode).toBeUndefined();
+  });
+
+  it.each([
+    ["13 22 58", "AU", "shared_cost"],
+    ["892424", "IT", "premium"],
+    ["999", "GB", "emergency"],
+  ])("%s (%s) keeps the line type its plan gives it", (number, region, lineType) => {
+    const intel = analysePhone(number, region);
+    expect(intel.lineType).toBe(lineType);
+    expect(intel.shortCode).toBeUndefined();
   });
 });
 

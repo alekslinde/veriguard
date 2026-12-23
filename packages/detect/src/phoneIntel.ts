@@ -41,6 +41,12 @@ export interface PhoneIntel {
   spoofingRisk: "low" | "medium" | "high" | "very_high";
   spoofingNotes: string[];
   normalised: string;
+  /**
+   * Set when the input is a short number no number plan here can place. It is
+   * neither evidence of a scam nor evidence of safety, so checkPhone withholds
+   * a "safe" verdict on it.
+   */
+  shortCode?: true;
 }
 
 // ── Wangiri ("one ring") scam prefixes ────────────────────────────────────────
@@ -355,6 +361,19 @@ const EMERGENCY_NUMBERS = new Set([
 ]);
 
 /**
+ * A short number as dialled: three to six digits, no leading 0.
+ *
+ * libphonenumber's metadata covers full subscriber numbers and not short codes,
+ * so it calls every one of these invalid. That is a gap in the table, not a
+ * fact about the number. Read as proof of fabrication, it told people that 159
+ * (the UK line for reaching your bank about a scam), 7726 (where carriers take
+ * reports of scam texts) and 118 118 were `likely_scam`.
+ *
+ * A leading 0 is a trunk prefix, so "01234" is a truncated full number.
+ */
+const SHORT_CODE = /^[1-9]\d{2,5}$/;
+
+/**
  * Territories that share a country's numbering plan closely enough that a
  * number resolving to one should still count as domestic for the other.
  *
@@ -545,8 +564,11 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
     };
   }
 
+  // A "+" promises a country code, which no short code has.
+  const isShortCode = SHORT_CODE.test(cleaned) && !raw.trim().startsWith("+");
+
   // Too short to be a real number
-  if (cleaned.length < 6) {
+  if (cleaned.length < 6 && !isShortCode) {
     return {
       lineType: "unknown",
       country: "Unknown",
@@ -582,8 +604,11 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
   // otherwise an unparseable foreign number could be reported as a domestic
   // premium line. Unparseable input with no country resolved still qualifies,
   // since that is how AU 190x arrives (libphonenumber rejects it as invalid).
+  //
+  // Under six digits the prefix means nothing: "0" + 90999 would match GB's 09
+  // range while being far too short to belong to it.
   const isDomesticFormat = parsed ? (!parsed.country || sameCountry(parsed, homeCountry)) : !raw.trim().startsWith("+");
-  if (isDomesticFormat && plan.premiumPrefixes?.some((p) => national.startsWith(p))) {
+  if (cleaned.length >= 6 && isDomesticFormat && plan.premiumPrefixes?.some((p) => national.startsWith(p))) {
     if (plan.premiumFlag) spoofingNotes.push(plan.premiumFlag);
     bump("very_high");
     return {
@@ -639,6 +664,27 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
 
   if (reparsedIntl) {
     return analyseInternational(reparsedIntl, cleaned, spoofingNotes, () => spoofingRisk, bump);
+  }
+
+  // ── Short code ─────────────────────────────────────────────────────────────
+  // After validity and premium, so a six-digit number the plan does recognise
+  // (AU 13 22 58, IT 892 424) keeps its own line type. A repeated digit has
+  // already been called fabricated above and keeps that reading.
+  if (isShortCode && !parsed?.isValid() && spoofingRisk === "low") {
+    spoofingNotes.push("Short number — helplines, directory services and business texts use these, but the number alone doesn't show who runs it. Check it on the organisation's own website before you call or reply, and check the cost");
+    return {
+      lineType: "unknown",
+      // Short codes only work inside one country's network, so the home country
+      // is the only one this can be read against.
+      country: homeName,
+      isDomestic: true,
+      wangiriRisk: false,
+      highScamCountry: false,
+      spoofingRisk,
+      spoofingNotes,
+      normalised: cleaned,
+      shortCode: true,
+    };
   }
 
   // ── Unparseable ────────────────────────────────────────────────────────────
