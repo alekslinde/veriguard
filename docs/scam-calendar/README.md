@@ -1,5 +1,7 @@
 # Scam calendar — maintenance
 
+*Last reviewed: 2026-12-22.*
+
 The scam calendar (`lib/scamCalendar.ts`) teaches people what's *likely* at this
 time of year: tax season, the Christmas parcel rush, romance scams around
 Valentine's Day. It is the seasonal companion to the threat radar
@@ -23,7 +25,7 @@ radar instead; if a person can't act on it, it belongs in `docs/threat-intel/`
 as research.
 
 Every season names the same campaigns the detector already knows about (the
-region packs in `lib/regions/`) rather than inventing a parallel taxonomy. Where
+region packs in `packages/detect/src/regions/`) rather than inventing a parallel taxonomy. Where
 `au.ts` carries a keyword group, the AU season names the same campaign.
 
 Regions are authored independently. An unauthored region renders **nothing** —
@@ -94,7 +96,7 @@ check *now*.
 
 Two layers, mirroring the threat-intel setup:
 
-- **Structure + provenance — every push.** `__tests__/scamCalendar.test.ts`
+- **Structure + provenance — every PR and push to `main`.** `__tests__/scamCalendar.test.ts`
   iterates *every* authored region and fails the build if any season has an
   impossible window, a duplicate id, empty teaching content, **no source**, a
   non-`https`/unparseable source URL, or a malformed `reviewed` date. It also

@@ -157,7 +157,13 @@ async function setup(): Promise<void> {
 }
 
 export async function getDb(): Promise<Client> {
-  if (!_initialized) _initialized = setup();
+  // A failed setup is forgotten, so the next request tries again. Keeping the
+  // rejected promise would fail every request until the process restarted, long
+  // after the database came back.
+  _initialized ??= setup().catch((err: unknown) => {
+    _initialized = undefined;
+    throw err;
+  });
   await _initialized;
   return client();
 }

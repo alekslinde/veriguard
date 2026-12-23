@@ -11,7 +11,9 @@ import { corsHeaders, corsPreflightHeaders } from "@/lib/cors";
 /**
  * GET /api/blocklist
  *
- * The URLhaus hostname feed, as truncated hashes, for the WebExtension.
+ * The URLhaus hostname feed, as truncated hashes, for the WebExtension and the
+ * published MCP server. Copies of both are installed on people's machines, so
+ * a change to the response shape breaks them silently.
  *
  * **Why this exists.** The extension bundles the engine, so its text checks run
  * offline — but the blocklist is fetched app-side and a bundled client has no

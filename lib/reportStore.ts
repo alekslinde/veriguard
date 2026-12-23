@@ -6,7 +6,7 @@
 // impossible for scammers to probe via the API.
 
 import { randomBytes } from "crypto";
-import { scrubPii } from "./piiScrubber";
+import { scrubPii, scrubUrlPii } from "./piiScrubber";
 import { defang, defangEmail, defangPhone, defangText } from "@veriguard/detect/urlSanitizer";
 import { getDb } from "./db";
 
@@ -590,10 +590,12 @@ export async function getPublicReports(opts: {
   return result.rows.map((r) => ({
     id:          r.id as string,
     type:        r.type as string,
-    content:     defangText(r.content as string),
+    // Scrubbed on read as well as on write, so a rule added since a report was
+    // stored applies to it too. Before defanging, which breaks up the shapes.
+    content:     defangText(scrubPii(r.content as string)),
     description: scrubPii(r.description as string),
     submittedAt: Number(r.submitted_at),
-    scamUrl:     (r.scam_url as string)   ? defang(r.scam_url as string)        : "",
+    scamUrl:     (r.scam_url as string)   ? defang(scrubUrlPii(r.scam_url as string)) : "",
     scamPhone:   (r.scam_phone as string) ? defangPhone(r.scam_phone as string) : "",
     scamEmail:   (r.scam_email as string) ? defangEmail(r.scam_email as string) : "",
     scamReplyTo: (r.scam_reply_to as string) ? defangEmail(r.scam_reply_to as string) : "",

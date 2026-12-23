@@ -149,6 +149,40 @@ describe("Feature: expandUrl — following redirects to reveal the real destinat
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("never answers one code with another that differs only in case", async () => {
+    // Short codes are case-sensitive, so these are two links. Sharing a cache
+    // entry gave a scam link the harmless one's destination.
+    fetchSpy
+      .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: "https://harmless.example/" } }))
+      .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: "https://scam-site.tk/" } }));
+
+    const harmless = await expandUrl("https://bit.ly/xpcase", fetchSpy);
+    const scam = await expandUrl("https://bit.ly/XpCase", fetchSpy);
+
+    expect(harmless.expandedUrl).toBe("https://harmless.example/");
+    expect(scam.expandedUrl).toBe("https://scam-site.tk/");
+    // The host is not case-sensitive, so this one is a repeat.
+    expect((await expandUrl("https://BIT.LY/XpCase", fetchSpy)).expandedUrl).toBe("https://scam-site.tk/");
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries a failure after a minute rather than an hour", async () => {
+    vi.useFakeTimers();
+    try {
+      const url = "https://bit.ly/xp-retry-unique";
+      fetchSpy.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(
+        new Response(null, { status: 301, headers: { location: "https://destination.com/" } }),
+      );
+      expect((await expandUrl(url, fetchSpy)).status).toBe("failed");
+      expect((await expandUrl(url, fetchSpy)).status).toBe("failed");
+      vi.advanceTimersByTime(61_000);
+      expect((await expandUrl(url, fetchSpy)).status).toBe("expanded");
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("sends a HEAD request to the shortener, never a GET, to avoid downloading scam payloads", async () => {
     fetchSpy.mockResolvedValueOnce(
       new Response(null, { status: 301, headers: { location: "https://evil.tk/x" } }),

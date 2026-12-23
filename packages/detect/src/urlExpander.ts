@@ -26,6 +26,9 @@
 const EXPAND_TIMEOUT_MS = 3_000;
 const MAX_HOPS = 3;
 const CACHE_TTL_MS = 60 * 60 * 1_000; // 1 hour
+/** A failure is usually a timeout, so it is held only long enough to stop a retry storm. */
+const FAILED_TTL_MS = 60 * 1_000;
+const MAX_CACHED = 2_000;
 
 export const SHORTENER_HOSTS = new Set([
   "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "short.io",
@@ -87,17 +90,36 @@ export function isShortened(url: string): boolean {
   }
 }
 
+/**
+ * The key one short link is remembered under.
+ *
+ * Only the scheme and host are case-insensitive, and `new URL()` lowercases
+ * exactly those. The code after them is not: bit.ly/AbC and bit.ly/abc are two
+ * different links, and one must never be answered with the other's destination.
+ */
+function cacheKeyFor(shortUrl: string): string {
+  try {
+    return new URL(shortUrl).href;
+  } catch {
+    return shortUrl;
+  }
+}
+
 export async function expandUrl(shortUrl: string, fetcher?: ExpandFetch): Promise<ExpandResult> {
   // No transport — report unavailability instead of pretending we looked.
   // Not cached: a client that gains a transport later must not be served this.
   if (!fetcher) return { expandedUrl: null, rawExpandedUrl: null, hops: [], status: "unavailable" };
 
-  const cacheKey = shortUrl.toLowerCase();
+  const cacheKey = cacheKeyFor(shortUrl);
   const hit = cache.get(cacheKey);
   if (hit && Date.now() < hit.expiresAt) return hit.result;
 
   const result = await followRedirects(shortUrl, MAX_HOPS, fetcher);
-  cache.set(cacheKey, { result, expiresAt: Date.now() + CACHE_TTL_MS });
+  // Oldest first: a Map iterates in insertion order. The links come from
+  // whoever is submitting, so the cache has to have a ceiling.
+  if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
+  const ttl = result.status === "expanded" ? CACHE_TTL_MS : FAILED_TTL_MS;
+  cache.set(cacheKey, { result, expiresAt: Date.now() + ttl });
   return result;
 }
 

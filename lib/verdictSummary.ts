@@ -251,6 +251,11 @@ export interface VerdictEmailInput {
    * clean result is reported as "not sure" — see formatVerdictEmail.
    */
   partial?: PartialCheck;
+  /**
+   * Whether the known-malicious-host list was available. `false` adds a note to
+   * a reply that found nothing; anything else says nothing about it.
+   */
+  blocklistChecked?: boolean;
 }
 
 export interface VerdictEmail {
@@ -327,7 +332,7 @@ function escapeHtml(s: string): string {
 // Build the verdict reply. When there are no scored identifiers but sender flags
 // exist (header-only forward), the headline is driven by the flags' presence.
 export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
-  const { results, emailFlags, pixelReport, trackingFindings = [], siteUrl, senderAddress, replyToAddress, pressure, partial } = input;
+  const { results, emailFlags, pixelReport, trackingFindings = [], siteUrl, senderAddress, replyToAddress, pressure, partial, blocklistChecked } = input;
 
   // One shared severity decision — same rule the Check UI uses — so a header-
   // only forward still gets a meaningful headline and the two never disagree.
@@ -432,6 +437,18 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
       ? ""
       : "Heads up: we don't have full scam-detection rules for this region yet, so " +
         "this check is less thorough than usual. Treat a quiet result as 'not checked', not 'safe'.";
+
+  // The same caveat for the one check that depends on a remote list. Only where
+  // nothing was found: under a scam verdict it would dilute the warning, and
+  // the list would not have changed the advice.
+  const blocklistNote =
+    blocklistChecked === false && (verdict === "safe" || verdict === "unknown")
+      ? "One check did not run: we could not reach the list of known malicious sites. " +
+        (partial ? "" : "Everything else was checked normally. ") +
+        "If anything about the message feels wrong, " +
+        "treat it as suspicious."
+      : "";
+  const caveats = [coverageNote, blocklistNote].filter(Boolean);
 
   // What a cut-off forward covered. Stated right under the verdict, because it
   // qualifies everything after it.
@@ -610,7 +627,7 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
     "",
     ...(nothingFound ? [nothingFound, ""] : []),
     ...(flagLines.length ? ["WHO SENT IT", ...flagLines.map((f) => `  • ${f}`), ""] : []),
-    ...(coverageNote ? [coverageNote, ""] : []),
+    ...caveats.flatMap((note) => [note, ""]),
     ...(reportUrl ? [ctaLine, reportUrl, ""] : []),
     helpLine,
     privacyLine,
@@ -829,10 +846,11 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
       ? sectionHeading("Who sent it") +
         `<ul style="margin:0 0 18px;padding-left:20px;color:#444;font-size:14px">${li(flagLines)}</ul>`
       : "",
-    coverageNote
-      ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdf6e3;border-radius:6px;` +
-        `color:#8a6d3b;font-size:13px">${escapeHtml(coverageNote)}</p>`
-      : "",
+    ...caveats.map(
+      (note) =>
+        `<p style="margin:0 0 18px;padding:10px 12px;background:#fdf6e3;border-radius:6px;` +
+        `color:#8a6d3b;font-size:13px">${escapeHtml(note)}</p>`,
+    ),
     // The report CTA is the only link inside the message body, and it points at
     // our own origin — built from siteUrl and URL-encoded params, never from
     // attacker-controlled text. Everything else stays unlinked so nothing in a

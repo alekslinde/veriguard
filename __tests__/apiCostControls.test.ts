@@ -71,6 +71,21 @@ describe("what this guard is not", () => {
 // deleting the guard, the rate limit or the cache header from the route left
 // the whole suite green. These exercise the handler itself.
 
+describe("GET /api/feed-stats", () => {
+  it("is throttled like the other feed routes", async () => {
+    const { GET } = await import("@/app/api/feed-stats/route");
+    const { FEED_RATE_LIMIT, checkAndRecordRateLimit } = await import("@/lib/reportStore");
+    const { NextRequest } = await import("next/server");
+    const ip = "198.51.100.77";
+    for (let i = 0; i < FEED_RATE_LIMIT; i++) checkAndRecordRateLimit(`feed-stats:${ip}`, FEED_RATE_LIMIT);
+
+    const res = await GET(
+      new NextRequest("http://localhost/api/feed-stats", { headers: { "x-forwarded-for": ip } }),
+    );
+    expect(res.status).toBe(429);
+  });
+});
+
 describe("GET /api/reports", () => {
   const url = "https://veriguard.app/api/reports";
 

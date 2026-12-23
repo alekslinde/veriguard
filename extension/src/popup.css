@@ -23,8 +23,9 @@
   --rule: rgba(255, 255, 255, 0.12);
   --foreground: #f4f3ef;
   --text-dim: #a6b0c0;
-  --faint: #7c879a;
-  --clear: #00a676;
+  --faint: #96a0b3;
+  --clear: #00a676; /* fills, borders, dots */
+  --clear-text: #2ec597; /* body copy */
   --caution: #e8a33d;
   --scam: #d6453d; /* display only — see note above */
   --scam-text: #e86b63; /* body copy */
@@ -196,7 +197,7 @@ button:focus-visible {
 }
 
 .v-safe .dot { background: var(--clear); }
-.v-safe h2 { color: var(--clear); }
+.v-safe h2 { color: var(--clear-text); }
 .v-suspicious .dot { background: var(--caution); }
 .v-suspicious h2 { color: var(--caution); }
 .v-likely_scam .dot { background: var(--scam); }
@@ -243,7 +244,7 @@ button:focus-visible {
 }
 
 .pts.up { color: var(--caution); }
-.pts.down { color: var(--clear); }
+.pts.down { color: var(--clear-text); }
 .pts.zero { color: var(--faint); }
 
 .score {

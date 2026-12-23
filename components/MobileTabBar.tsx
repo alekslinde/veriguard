@@ -76,7 +76,7 @@ export default function MobileTabBar() {
                   aria-current={current ? "page" : undefined}
                   className={`block rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
                     current
-                      ? "border-[var(--clear)] bg-[var(--clear)]/12 text-[var(--clear)]"
+                      ? "border-[var(--clear)] bg-[var(--clear)]/12 text-[var(--clear-text)]"
                       : "border-[var(--rule)] text-[var(--text-dim)]"
                   }`}
                 >
@@ -100,7 +100,7 @@ export default function MobileTabBar() {
                 // on /radar that is the Radar chip above, not the Learn tab.
                 aria-current={current && !isChildCurrent(l, pathname) ? "page" : undefined}
                 className={`flex flex-col items-center justify-center gap-[3px] min-h-[54px] px-1 pt-1.5 pb-1 transition-colors ${
-                  current ? "text-[var(--clear)]" : "text-[var(--faint)]"
+                  current ? "text-[var(--clear-text)]" : "text-[var(--faint)]"
                 }`}
               >
                 <TabGlyph name={l.icon as TabIcon} active={current} />

@@ -46,9 +46,14 @@ export function locationFromHeaders(headers: Headers): string {
 }
 
 /**
- * Client IP from the platform's forwarding header, or "unknown" when absent or
- * malformed. Used ONLY as a transient rate-limiting key — never stored, and
- * never written to the database (see the note at the top of this file).
+ * Rate-limiting key for the caller, or "unknown" when the platform's forwarding
+ * header is absent or malformed. Transient only — never stored, and never
+ * written to the database (see the note at the top of this file).
+ *
+ * An IPv4 caller is keyed by address. An IPv6 caller is keyed by its /64, the
+ * smallest block a network hands out: every address in it belongs to the same
+ * household or machine, which can use a new one for each request. The people
+ * behind one /64 share a budget, as those behind one IPv4 router do.
  *
  * `x-forwarded-for` can carry a comma-separated chain; the first entry is the
  * originating client. Values that don't look like an IPv4 or IPv6 address are
@@ -62,16 +67,41 @@ export function locationFromHeaders(headers: Headers): string {
 // "unknown" and share one bucket — a loose shape check would let distinct
 // keys walk straight through the rate limiter it feeds.
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-// IPv6 in any of its forms, including "::" compression, and the IPv4-mapped
-// tail (::ffff:203.0.113.5) that dual-stack proxies emit.
+// IPv6 in any of its forms, including "::" compression. IPV6_MAPPED is the
+// IPv4-mapped form (::ffff:203.0.113.5) that dual-stack proxies emit.
 const IPV6 = /^(?=.*:)(?!.*::.*::)(([0-9a-f]{1,4})?(:([0-9a-f]{1,4})?){1,7}|::)(%[0-9a-z]+)?$/i;
-const IPV6_MAPPED = /^::ffff:(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/i;
+const IPV6_MAPPED = /^::ffff:((?:\d{1,3}\.){3}\d{1,3})$/i;
 
-export function clientIpFromHeaders(headers: Headers): string {
+/** The /64 an IPv6 address sits in, or null if it is not a real address. */
+function ipv6Network(ip: string): string | null {
+  let host: string;
+  try {
+    // The URL parser validates the address and gives every spelling of it the
+    // same form: lower case, no leading zeros, one "::".
+    host = new URL(`http://[${ip.replace(/%.*$/, "")}]/`).hostname.slice(1, -1);
+  } catch {
+    return null;
+  }
+  const [head, tail] = host.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const zeros = Array<string>(8 - left.length - right.length).fill("0");
+  const groups = [...left, ...zeros, ...right];
+  // An IPv4 address written in hex (::ffff:cb00:7105) is still that one address.
+  if (groups.slice(0, 5).every((g) => g === "0") && groups[5] === "ffff") {
+    const [high, low] = groups.slice(6).map((g) => parseInt(g, 16));
+    return [high >> 8, high & 255, low >> 8, low & 255].join(".");
+  }
+  return `${groups.slice(0, 4).join(":")}::/64`;
+}
+
+export function clientKeyFromHeaders(headers: Headers): string {
   const fwd = headers.get("x-forwarded-for");
   if (fwd) {
     const ip = fwd.split(",")[0].trim();
-    if (IPV4.test(ip) || IPV6_MAPPED.test(ip) || IPV6.test(ip)) return ip;
+    const ipv4 = IPV6_MAPPED.exec(ip)?.[1] ?? ip;
+    if (IPV4.test(ipv4)) return ipv4;
+    if (IPV6.test(ip)) return ipv6Network(ip) ?? "unknown";
   }
   return "unknown";
 }

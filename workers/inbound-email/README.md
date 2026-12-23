@@ -1,6 +1,6 @@
 # Inbound Email Worker
 
-*Last reviewed: 2026-09-24.*
+*Last reviewed: 2026-12-22.*
 
 Receives forwarded suspicious emails at `check@<domain>`, sends the raw message
 to the Next app's `/api/inbound` for analysis, and replies to the forwarder with
@@ -12,9 +12,9 @@ forward ─▶ Cloudflare Email Routing ─▶ this Worker ─▶ POST /api/inbo
         ◀──────────── reply to the forwarder (message.reply) ◀──────────
 ```
 
-The raw email is **never stored**. The Worker streams it to the API, which
-analyses it in memory and returns a verdict; nothing is persisted but an
-anonymous counter. Replies can only go back to the original sender, so the
+The raw email is **never stored**. The Worker sends it to the API, which
+analyses it in memory and returns a verdict; nothing is persisted but anonymous
+aggregate counters. Replies can only go back to the original sender, so the
 Worker cannot be abused as an open relay.
 
 > **Forking this?** The auto-reply is an abuse surface. The mitigations here
@@ -77,10 +77,11 @@ committed values that name a particular one are `name` and
 
    - **CI (recommended):** add three GitHub repo secrets — `CLOUDFLARE_API_TOKEN`
      (a token scoped to *Edit Workers*), `CLOUDFLARE_ACCOUNT_ID`, and
-     `INBOUND_SECRET` (same value as step 3). Push to `main`; the
+     `INBOUND_SECRET` (same value as step 3). Then run the
      [deploy-inbound-worker workflow](../../.github/workflows/deploy-inbound-worker.yml)
-     deploys and pushes the secret automatically. Or run it manually from the
-     Actions tab (**Run workflow**).
+     from the Actions tab (**Run workflow**); it deploys and pushes the secret.
+     A push to `main` does not deploy: `npm run release` dispatches the workflow
+     for a worker release.
    - **Manual:**
      ```sh
      npm ci
@@ -103,7 +104,9 @@ committed values that name a particular one are `name` and
 
 8. **Flip the UI flag.** Only once step 7 passes: set
    `NEXT_PUBLIC_INBOUND_ENABLED=true` in the app's environment and redeploy, so
-   the "forward it to us" address is shown to users. Never advertise a dead
+   the "forward it to us" address is shown to users. When running your own, also
+   set `NEXT_PUBLIC_INBOUND_ADDRESS` to your `check@<your-domain>`; unset, the
+   app shows this project's address. Never advertise a dead
    inbox.
 
    > **A host may refuse to store this one as a secret.** Any
@@ -133,14 +136,15 @@ Set the Worker's value as a **secret**, never a `[vars]` entry — a plaintext
 variable of the same name both exposes it in the dashboard and collides with
 the secret binding. Avoid editing it by hand in the dashboard at all: the
 deploy workflow re-pushes it from the GitHub secret on every run, so a manual
-value silently reverts at the next merge to `main`.
+value silently reverts at the next deploy.
 
 ## When a forward gets no reply
 
 Every way a forward can die now says so in the Worker's logs
 (`npx wrangler tail`, or the dashboard's live logs). A healthy forward logs only
-its `inbound References entries: N, auth: [...], envelope: ...` line, so any
-*warning or error* here is the diagnosis.
+its `inbound References entries: N, auth: [...], envelope: ...` line (plus
+`inbound truncated: ...` when it was over the size cap), so any *warning or
+error* here is the diagnosis.
 
 In `auth:`, each bracket is one server's authentication verdicts, labelled
 `receiver` when the platform that received the forward wrote it and `other`
@@ -153,8 +157,8 @@ decides whether a reply is allowed.
 | `inbound webhook rejected: HTTP 5xx` | The app is up but erroring — check the app's own logs for `inbound analysis failed`. |
 | `inbound webhook unreachable` | Wrong `INBOUND_WEBHOOK_URL`, or the app is down. |
 | `inbound skipped by API: rate-limited` | Working as intended — the per-sender budget. |
-| `reply refused by the mail platform (inbound References entries: N, auth: [...], envelope: ...)` | The platform declined the reply and reports several distinct causes through one error, so it passes that wording through rather than naming one. Everything measured rides along. Read the `receiver` set first: `dmarc=fail` there is the DMARC condition. A `References` count over 100 is the chain condition. See *When NO reply is sent*. |
-| `inbound dropped: raw unreadable or over …` | The forward exceeded `MAX_RAW_BYTES`. |
+| `reply refused by the mail platform (inbound References entries: N, auth: [...], envelope: ..., fresh-send eligible: ...)` | The platform declined the reply and reports several distinct causes through one error, so it passes that wording through rather than naming one. Everything measured rides along. Read the `receiver` set first: `dmarc=fail` there is the DMARC condition. A `References` count over 100 is the chain condition. See *When NO reply is sent*. |
+| `inbound dropped: raw message empty or unreadable` | There was nothing to send to the API. |
 
 Silence in the Worker's log while mail still goes unanswered means the message
 never reached the Worker — check the Email Routing rule binding
@@ -258,7 +262,10 @@ a refusal in production. Two are properties of the forward itself:
 All of these throw, and the Worker logs the refusal with everything measured
 rather than failing silently. The error names no cause, so those figures are
 what discriminate between them: the `receiver` authentication set for the DMARC
-condition, the `References` count for the chain condition.
+condition, the `References` count for the chain condition. A `receiver` set
+reading `dmarc=pass` does not rule a refusal out: replies went out on forwards
+recorded as DMARC or ARC pass, and the platform's own header can say
+`dmarc=pass` on a forward it goes on to refuse.
 
 **A malformed reply is refused the same way, with the same wording.** A reply
 built with a `References` entry repeated — which happened when the inbound chain
@@ -275,6 +282,8 @@ transactional provider (Resend, Cloudflare Email Service, SES) when `reply()` is
 rejected. The Worker is already shaped for this: `/api/inbound` returns
 `{subject, text, html}` and the Worker chooses how to send, so adding a fallback
 is localized to `src/index.ts` — `buildReplyMime` and the analysis are untouched.
+`freshSendAllowed` (`src/auth.ts`) decides which refused forwards would qualify;
+today its answer is only logged, as `fresh-send eligible`.
 
 ## Transport security (MTA-STS) — recommended hardening
 
@@ -301,8 +310,8 @@ supports it (including upstream, for the reply path). Setup:
 This is independent of the auth records above (SPF/DKIM/DMARC prove *who* sent the
 mail; MTA-STS protects *the channel* it travels over). Note it's transport
 encryption only — not end-to-end; the Worker still reads the message in cleartext
-to analyse it, which is why the user-facing copy says "we read it on arrival and
-don't keep a copy" rather than implying the email is private the whole way.
+to analyse it, which is why the reply says "We checked this email the moment it
+arrived and did not keep a copy" rather than implying the email is private the whole way.
 
 See: <https://developers.cloudflare.com/email-service/configuration/mta-sts/>
 
@@ -310,13 +319,15 @@ See: <https://developers.cloudflare.com/email-service/configuration/mta-sts/>
 
 ```sh
 npm install
-npm test          # node:test — the email() handler and the reply MIME builder
+npm test          # node:test — handler, reply MIME, auth verdicts, size cap
 npm run dev       # wrangler dev — replay a fixture against the email() handler
 npm run typecheck
 ```
 
 `npm test` covers the reply MIME builder (`src/reply.ts`: From alignment,
-threading headers, multipart body) and the `email()` handler's control flow —
+threading headers, multipart body), the authentication-verdict reader
+(`src/auth.ts`), the size cap (`src/stream.ts`) and the `email()` handler's
+control flow —
 which of the webhook's answers produce a reply, and that each way a forward can
 die is reported rather than dropped in silence.
 

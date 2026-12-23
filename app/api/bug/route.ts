@@ -4,16 +4,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkAndRecordRateLimit } from "@/lib/reportStore";
 import { sanitizeBugReport, storeBugReport } from "@/lib/bugStore";
-import { clientIpFromHeaders } from "@/lib/geo";
+import { clientKeyFromHeaders } from "@/lib/geo";
+import { readJsonObject } from "@/lib/jsonBody";
 
 export async function POST(req: NextRequest) {
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    // Malformed JSON — treat as a bot, fake success so it learns nothing.
-    return NextResponse.json({ success: true });
-  }
+  const body = await readJsonObject(req);
+  // Malformed JSON — treat as a bot, fake success so it learns nothing.
+  if (!body) return NextResponse.json({ success: true });
 
   // Honeypot: a hidden field only bots fill in.
   if (String(body.hp ?? "").trim()) {
@@ -22,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   // Share the report rate limiter, namespaced so bug reports and scam reports
   // don't starve each other.
-  if (!checkAndRecordRateLimit(`bug:${clientIpFromHeaders(req.headers)}`)) {
+  if (!checkAndRecordRateLimit(`bug:${clientKeyFromHeaders(req.headers)}`)) {
     return NextResponse.json({ success: false, error: "rate_limited" }, { status: 429 });
   }
 

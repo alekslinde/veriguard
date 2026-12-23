@@ -2356,7 +2356,7 @@ export function checkSms(
   // link is the brand's own site — see pointsOnlyAtNamedBrand.
   let linkRow: Readonly<Signal> | undefined;
   if (urlMatch) {
-    linkRow = sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}...`, 15);
+    linkRow = sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}${urlMatch[0].length > 50 ? "…" : ""}`, 15);
     // Check the embedded URL too
     const urlCheck = checkUrl(urlMatch[0], blocklist, region);
     if (urlCheck.score > 40) {

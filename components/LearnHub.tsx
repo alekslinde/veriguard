@@ -44,7 +44,7 @@ interface Card {
 function ArrowIcon() {
   return (
     <svg
-      className="w-[15px] h-[15px] shrink-0 text-[var(--faint)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--clear)]"
+      className="w-[15px] h-[15px] shrink-0 text-[var(--faint)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--clear-text)]"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -168,7 +168,7 @@ export default function LearnHub({
                 before the blurb: it is the reason to open the card, and the
                 blurb explains what they will find once they have decided. */}
             {c.count !== null && c.countKey && (
-              <span className="mt-1.5 block font-[family-name:var(--font-mono-ui)] text-[11px] uppercase tracking-[0.07em] text-[var(--clear)]">
+              <span className="mt-1.5 block font-[family-name:var(--font-mono-ui)] text-[11px] uppercase tracking-[0.07em] text-[var(--clear-text)]">
                 {t(c.countKey, { n: c.count })}
               </span>
             )}

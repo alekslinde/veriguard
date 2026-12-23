@@ -43,7 +43,7 @@ export default function FreshnessStamp({
       />
       <p className="text-sm text-[var(--foreground)] m-0">
         <span className="font-semibold">{t("freshness.label")}</span>{" "}
-        <span className="font-[family-name:var(--font-mono-ui)] text-[13px] font-medium text-[var(--clear)] whitespace-nowrap">
+        <span className="font-[family-name:var(--font-mono-ui)] text-[13px] font-medium text-[var(--clear-text)] whitespace-nowrap">
           {date}
         </span>
       </p>

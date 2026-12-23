@@ -732,6 +732,22 @@ describe("getPublicReports", () => {
     expect(reports[0].content).toContain("hxxp://bad[.]tk");
   });
 
+  it("scrubs the content and link of a report stored before today's rules", async () => {
+    const mockExecute = vi.fn().mockResolvedValue({
+      rows: [{
+        ...baseRow,
+        content: "Call me on (02) 9876 5432",
+        scam_url: "https://evil.com/x?to=victim%40gmail.com",
+      }],
+    });
+    vi.mocked(getDb).mockResolvedValue({ execute: mockExecute } as never);
+
+    const [report] = await getPublicReports();
+    expect(report.content).toBe("Call me on [phone removed]");
+    expect(report.scamUrl).not.toContain("victim");
+    expect(report.scamUrl).toContain("evil[.]com");
+  });
+
   it("applies PII scrubbing to the description", async () => {
     const mockExecute = vi.fn().mockResolvedValue({
       rows: [{

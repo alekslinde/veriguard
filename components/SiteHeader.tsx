@@ -169,7 +169,7 @@ export default function SiteHeader() {
                       aria-current={current ? "page" : undefined}
                       className={`block rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                         current
-                          ? "border-[var(--clear)] bg-[var(--clear)]/12 text-[var(--clear)]"
+                          ? "border-[var(--clear)] bg-[var(--clear)]/12 text-[var(--clear-text)]"
                           : "border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--ink-3)] hover:text-[var(--foreground)]"
                       }`}
                     >

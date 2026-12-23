@@ -36,11 +36,11 @@ const FOCUS =
 
 const VARIANTS = {
   /** Prose. The dominant treatment before this component existed. */
-  text: `underline underline-offset-2 hover:text-[var(--clear)] transition-colors ${FOCUS}`,
+  text: `underline underline-offset-2 hover:text-[var(--clear-text)] transition-colors ${FOCUS}`,
   /** Prose, where the surrounding text is already dim and the link carries weight. */
-  strong: `text-[var(--clear)] font-semibold hover:underline underline-offset-2 transition-colors ${FOCUS}`,
+  strong: `text-[var(--clear-text)] font-semibold hover:underline underline-offset-2 transition-colors ${FOCUS}`,
   /** A standalone action, as in the docs link lists. */
-  action: `font-semibold text-[var(--clear)] hover:underline underline-offset-2 transition-colors ${FOCUS}`,
+  action: `font-semibold text-[var(--clear-text)] hover:underline underline-offset-2 transition-colors ${FOCUS}`,
   /**
    * A secondary action beside something louder — the "npm" link next to a
    * package name, where `action`'s clear would compete with the name itself.
@@ -50,7 +50,7 @@ const VARIANTS = {
    * hover treatments grows a sixth: `bare` suppresses all styling, so every
    * caller reaching for it reinvents one.
    */
-  quiet: `font-semibold text-[var(--text-dim)] hover:text-[var(--clear)] transition-colors ${FOCUS}`,
+  quiet: `font-semibold text-[var(--text-dim)] hover:text-[var(--clear-text)] transition-colors ${FOCUS}`,
   /**
    * A card or row that is itself the link — the caller supplies the shell.
    *

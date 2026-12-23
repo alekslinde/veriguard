@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { createWorker } from "tesseract.js";
 import path from "path";
 import { checkAndRecordRateLimit, isWithinRateLimit } from "@/lib/reportStore";
-import { clientIpFromHeaders } from "@/lib/geo";
+import { clientKeyFromHeaders } from "@/lib/geo";
 import { isSameOriginRead, rateLimitedResponse } from "@/lib/readGuard";
 
 // Tesseract OCR can take 30–60 s on a cold start.
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
   //    anything. So: reject an already-exhausted caller before doing any work,
   //    but charge only once the upload is known to be well-formed and about to
   //    be decoded.
-  const ip = clientIpFromHeaders(req.headers);
+  const ip = clientKeyFromHeaders(req.headers);
   const rateKey = ip !== "unknown" ? `ocr:${ip}` : null;
   if (rateKey && !isWithinRateLimit(rateKey, OCR_RATE_LIMIT)) {
     return rateLimitedResponse("Too many images — give it a few minutes and try again.");

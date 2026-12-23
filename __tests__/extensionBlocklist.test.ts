@@ -231,3 +231,58 @@ describe("backoff covers server-side failures too", () => {
     expect(lookup!.has("evil.example")).toBe(true);
   });
 });
+
+describe("an empty list is a failed refresh", () => {
+  // The server sends an empty list when it could not fetch its feed, so it says
+  // nothing about which hosts are malicious.
+  const emptyLists: [string, string[]][] = [
+    ["an empty list", []],
+    ["a list with no valid entry", ["NOTHEX!!", "", "ZZZZ"]],
+  ];
+
+  for (const [label, hashes] of emptyLists) {
+    describe(label, () => {
+      it("keeps the previous hashes and records the failure", async () => {
+        const fetchedAt = Date.now() - 86_400_000;
+        store.blocklist = {
+          algorithm: HOST_HASH_ALGORITHM,
+          hashes: [hashHost("evil.example")],
+          ttl: 1,
+          fetchedAt,
+        };
+        vi.mocked(fetch).mockResolvedValue(okResponse(hashes) as never);
+
+        await getBlocklist(API);
+        await settle();
+
+        const kept = store.blocklist as { hashes: string[]; fetchedAt: number; failedAt?: number };
+        expect(kept.hashes).toEqual([hashHost("evil.example")]);
+        expect(kept.fetchedAt).toBe(fetchedAt);
+        expect(kept.failedAt).toBeTypeOf("number");
+
+        // A second check straight after uses the kept copy and does not fetch.
+        vi.mocked(fetch).mockClear();
+        const { lookup, fresh } = await getBlocklist(API);
+        await settle();
+        expect(lookup!.has("evil.example")).toBe(true);
+        expect(fresh).toBe(false);
+        expect(fetch).not.toHaveBeenCalled();
+      });
+
+      it("gives no lookup on a first fetch, and backs off", async () => {
+        vi.mocked(fetch).mockResolvedValue(okResponse(hashes) as never);
+
+        await getBlocklist(API);
+        await settle();
+        expect((store.blocklist as { failedAt?: number }).failedAt).toBeTypeOf("number");
+
+        vi.mocked(fetch).mockClear();
+        const { lookup, fresh } = await getBlocklist(API);
+        await settle();
+        expect(lookup).toBeUndefined();
+        expect(fresh).toBe(false);
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+  }
+});

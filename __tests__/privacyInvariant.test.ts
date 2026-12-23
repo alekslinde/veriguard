@@ -293,4 +293,21 @@ describe("Privacy invariant — the route contract stays declared", () => {
       .join("\n");
     expect(directives).toMatch(/["'`]connect-src 'self'["'`,]/);
   });
+
+  it("evaluates no strings as code outside the dev server", async () => {
+    const csp = async (mode: string) => {
+      vi.resetModules();
+      vi.stubEnv("NODE_ENV", mode);
+      const { default: config } = await import("../next.config");
+      const [{ headers }] = await config.headers!();
+      return headers.find((h) => h.key === "Content-Security-Policy")!.value;
+    };
+    try {
+      expect(await csp("production")).toContain("script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'");
+      expect(await csp("production")).not.toContain("'unsafe-eval'");
+      expect(await csp("development")).toContain("'unsafe-eval'");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

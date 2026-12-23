@@ -88,7 +88,7 @@ function InstallLinks() {
           <>
             {target.name}
             {isYours && (
-              <span className="ml-1.5 font-[family-name:var(--font-mono-ui)] text-[10px] uppercase tracking-[0.08em] text-[var(--clear)]/70">
+              <span className="ml-1.5 font-[family-name:var(--font-mono-ui)] text-[10px] uppercase tracking-[0.08em] text-[var(--clear-text)]">
                 {t("ways.ext.yours")}
               </span>
             )}
@@ -148,8 +148,8 @@ function InstallLinks() {
               variant="bare"
               className={`${shell} transition-colors ${
                 isYours
-                  ? "border-[var(--clear)]/50 bg-[var(--clear)]/10 text-[var(--clear)]"
-                  : "border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)]"
+                  ? "border-[var(--clear)]/50 bg-[var(--clear)]/10 text-[var(--clear-text)]"
+                  : "border-[var(--rule)] text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)]"
               }`}
             >
               {label}
@@ -218,13 +218,13 @@ function ForwardBody() {
       <div className="flex items-center gap-2 rounded-lg border border-[var(--rule)] bg-[var(--ink)] px-3 py-2">
         {/* Selectable text, so the address is usable even when the clipboard
             API isn't. */}
-        <code className="flex-1 min-w-0 truncate text-sm text-[var(--clear)] select-all">
+        <code className="flex-1 min-w-0 truncate text-sm text-[var(--clear-text)] select-all">
           {INBOUND_ADDRESS}
         </code>
         <button
           type="button"
           onClick={copyAddress}
-          className="shrink-0 rounded-md border border-[var(--rule)] px-2.5 py-1 text-xs font-semibold text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)] transition-colors"
+          className="shrink-0 rounded-md border border-[var(--rule)] px-2.5 py-1 text-xs font-semibold text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)] transition-colors"
         >
           {copied ? t("check.forward.copied") : t("check.forward.copy")}
         </button>
@@ -428,7 +428,7 @@ function Tile({ way, variant }: { way: WayIn; variant: WaysVariant }) {
           <p>
             <Link
               href={way.href}
-              className="text-[13px] font-semibold text-[var(--clear)] hover:underline underline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clear)] rounded-sm"
+              className="text-[13px] font-semibold text-[var(--clear-text)] hover:underline underline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clear)] rounded-sm"
             >
               {t(way.cta)}
               <span aria-hidden="true"> →</span>

@@ -59,7 +59,7 @@ HOW IT'S DIFFERENT
 
 The detection engine is built into the extension. Your message is scored on your own machine, by rules you can read, and it never travels anywhere. Turn off your internet connection and it still works.
 
-That's unusual enough to be worth stating precisely: the extension makes exactly one network request, and it isn't about you. It downloads a list of known malicious websites on a timer so it can recognise them offline. The request carries no query and no body — every copy asks for the same list the same way. There is deliberately no "is this site dangerous?" lookup, because answering that would mean telling us which sites you're checking.
+That's unusual enough to be worth stating precisely: the extension makes exactly one network request, and it isn't about you. It downloads a list of known malicious websites and keeps it for six hours, so it can recognise them offline. The request carries no query and no body — every copy asks for the same list the same way. There is deliberately no "is this site dangerous?" lookup, because answering that would mean telling us which sites you're checking.
 
 WHAT IT CHECKS
 
@@ -275,7 +275,7 @@ AMO reviews source, so tell them how to verify the central claim quickly.
 ```
 The extension is unminified by design so it can be read directly.
 
-Build (Node 22+): `npm ci`, `npm run icons`, `npm run ext:firefox` → extension/dist/firefox. The icons are generated, not committed, so the second step is required. The output has one file the upload does not, Icon.png, which only the Safari build uses.
+Build (Node 22.12+): `npm ci`, `npm run icons`, `npm run ext:firefox` → extension/dist/firefox. The icons are generated, not committed, so the second step is required. The output has one file the upload does not, Icon.png, which only the Safari build uses.
 
 The submitted archive is produced by `npm run ext:pack`, which zips that directory from inside it, so manifest.json is at the archive root and no editor or filesystem metadata is included. The extension is desktop-first: on Firefox for Android there is no menus API, so the toolbar popup is the only entry point and the context-menu code is skipped rather than failing.
 

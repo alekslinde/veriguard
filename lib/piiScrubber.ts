@@ -5,13 +5,13 @@
 // Covers patterns with reliable regex shapes. Names and street addresses
 // cannot be reliably detected without NLP and are out of scope.
 
-// Every PATTERN below assumes ASCII digits with at most one ordinary
-// separator between groups. An attacker who has read this file can defeat
+// Every rule below assumes ASCII digits with ordinary separators between
+// groups. An attacker who has read this file can defeat
 // every one of them for free by writing a phone number in fullwidth Unicode
 // digits (０-９, which \d never matches) or by interleaving
 // zero-width/invisible characters between ordinary digits — the number still
 // reads as a phone number to a human, and still round-trips through most
-// clients, but no PATTERN's character class contains it.
+// clients, but no rule's character class contains it.
 //
 // NFKC normalization folds fullwidth/compatibility digit forms down to plain
 // ASCII ("０４１２" → "0412"), and stripping the zero-width/invisible block
@@ -23,43 +23,191 @@ function normalizeForScrubbing(text: string): string {
   return text.normalize("NFKC").replace(ZERO_WIDTH_RE, "");
 }
 
-const PATTERNS: Array<[RegExp, string]> = [
-  // Email addresses
-  [/\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b/g, "[email removed]"],
-  // AU mobile: 04xx xxx xxx (various spacing/dash styles)
-  [/\b04\d{2}[\s\-]?\d{3}[\s\-]?\d{3}\b/g, "[phone removed]"],
-  // AU landline: 0x xxxx xxxx
-  [/\b0[2378][\s\-]?\d{4}[\s\-]?\d{4}\b/g, "[phone removed]"],
-  // International: +xx...
-  [/\+\d{1,3}[\s\-]?\(?\d{1,4}\)?[\s\-]?\d{3,5}[\s\-]?\d{3,5}\b/g, "[phone removed]"],
+/**
+ * One shape to redact. `accept` is a further test on the matched text, for
+ * shapes a regex alone would over-match: an unbroken run of digits is as often
+ * an order number as a card, and the checksum is what tells them apart.
+ */
+interface PiiRule {
+  pattern: RegExp;
+  label: string;
+  accept?: (match: string) => boolean;
+}
+
+const digitsOf = (text: string): number[] => Array.from(text.replace(/\D/g, ""), Number);
+
+/** The Luhn checksum every payment card number satisfies. */
+function isCardNumber(match: string): boolean {
+  const sum = digitsOf(match)
+    .reverse()
+    .reduce((total, digit, i) => total + (i % 2 === 0 ? digit : digit > 4 ? digit * 2 - 9 : digit * 2), 0);
+  return sum % 10 === 0;
+}
+
+/** The weighted checksum every nine-digit Australian TFN satisfies. */
+const TFN_WEIGHTS = [1, 4, 3, 7, 5, 8, 6, 9, 10];
+function isTaxFileNumber(match: string): boolean {
+  return digitsOf(match).reduce((total, digit, i) => total + digit * TFN_WEIGHTS[i], 0) % 11 === 0;
+}
+
+// **Every repetition here is bounded, or can only start where its run starts.**
+// These run over text anyone can submit, and an unanchored `[chars]+@` is
+// attempted from each character of a long run and rescans the rest of it every
+// time, so its cost grows with the square of the input.
+// __tests__/piiScrubber.test.ts holds the whole list to a linear budget.
+const HEX = "[0-9a-fA-F]{1,4}";
+/** A group that looks like hex rather than a clock or a ratio: a letter, or 3–4 digits. */
+const HEX_LIKE = `(?:(?=[0-9a-fA-F]{0,3}[a-fA-F])${HEX}|\\d{3,4})`;
+
+// Email addresses, in any script. "%40" is how an address is written inside a
+// link, which is where a scam most often carries the recipient's own.
+const EMAIL_RULE: PiiRule = {
+  pattern: /(?<![\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+(?:@|%40)[\p{L}\p{M}\p{N}.-]+\.\p{L}{2,}/giu,
+  label: "[email removed]",
+};
+
+// Order decides the label where two shapes start at the same place.
+const RULES: PiiRule[] = [
+  EMAIL_RULE,
+  // Payment cards: 16 digits in groups of 4, Amex in 4-6-5, or unbroken.
+  { pattern: /\b\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}\b/g, label: "[card removed]" },
+  { pattern: /\b3[47]\d{2}[\s\-]\d{6}[\s\-]\d{5}\b/g, label: "[card removed]" },
+  { pattern: /\b[2-6]\d{12,18}\b/g, label: "[card removed]", accept: isCardNumber },
+  // US Social Security and UK National Insurance numbers
+  { pattern: /\b\d{3}[\s\-]\d{2}[\s\-]\d{4}\b/g, label: "[SSN removed]" },
+  // Unbroken, nine digits are only one when the text says so.
+  {
+    pattern: /(?<=\b(?:ssn|social security(?: number| no\.?)?)(?: is)?[\s:#]{0,3})\d{9}\b/gi,
+    label: "[SSN removed]",
+  },
+  {
+    pattern: /\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/g,
+    label: "[NI number removed]",
+  },
+  // International: "+", its URL-encoded form, or "00", then 8–15 digits with at
+  // most a separator or a bracket between any two.
+  {
+    pattern: /(?:\+|%2B|\b00(?=[1-9]))\(?\d(?:(?:[\s.\-]?\(|\)[\s.\-]?|[\s.\-])?\d){7,14}/gi,
+    label: "[phone removed]",
+  },
+  // A country code written without its "+": AU, GB, IE and NZ mobiles, AU landlines.
+  {
+    pattern: /\b(?:61[\s.\-]?[2-478]\d{2}[\s.\-]?\d{3}[\s.\-]?\d{3}|61[\s.\-]?[2378][\s.\-]?\d{4}[\s.\-]?\d{4}|447\d{9}|3538\d{8}|642\d{7,9})\b/g,
+    label: "[phone removed]",
+  },
+  // National format with a trunk 0, by grouping: 02 9876 5432, 01 234 5678 —
+  // then 0412 345 678, 020 7946 0958, 085 123 4567, 021 123 4567 — then
+  // 07700 900123 — then 0412 34 56 78. The groupings are spelled out because a
+  // looser "0 and nine more digits" also takes a date with a time after it.
+  { pattern: /(?<!\w)\(?0\d\)?[\s.\-]?\d{3,4}[\s.\-]?\d{4}\b/g, label: "[phone removed]" },
+  { pattern: /(?<!\w)\(?0[1-9]\d{1,3}\)?[\s.\-]?\d{3,4}[\s.\-]?\d{3,4}\b/g, label: "[phone removed]" },
+  { pattern: /(?<!\w)\(?0[1-9]\d{3}\)?[\s.\-]\d{6}\b/g, label: "[phone removed]" },
+  { pattern: /\b0[1-9]\d{2}(?:[\s.\-]\d{2}){3}\b/g, label: "[phone removed]" },
+  // AU 1300 and 1800 numbers
+  { pattern: /\b1[38]00[\s.\-]?\d{3}[\s.\-]?\d{3}\b/g, label: "[phone removed]" },
+  // North American: (555) 123-4567, 555-123-4567, 1-555-123-4567. Separators
+  // are required; ten unbroken digits are as likely a reference number.
+  {
+    pattern: /(?<!\w)(?:1[\s.\-])?(?:\([2-9]\d{2}\)\s?|[2-9]\d{2}[\s.\-])\d{3}[\s.\-]\d{4}\b/g,
+    label: "[phone removed]",
+  },
   // IPv4 addresses
-  [/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, "[IP removed]"],
-  // IPv6 addresses. Runs after IPv4 so a mapped ::ffff:1.2.3.4 has its IPv4 tail
-  // redacted first. Four ordered branches (most specific first, so a whole
+  { pattern: /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, label: "[IP removed]" },
+  // IPv6 addresses. In a mapped ::ffff:1.2.3.4 the IPv4 rule takes the tail. Four ordered branches (most specific first, so a whole
   // address is consumed in one replacement with no trailing remnant):
   //   1. any compressed "::" form — the literal "::" never appears in a
   //      timestamp, so it's matched whole regardless of group count, including a
   //      bracketed tail like "[2001:db8::1]" (the leading \b sits after "[").
   //   2. full uncompressed: exactly 8 groups.
-  //   3/4. 3–7-group runs, but only when a group actually looks like hex (has a
-  //      letter or is 3–4 digits) — this rejects pure short-decimal sequences
-  //      such as "1:2:3:4" and HH:MM:SS timestamps (which are 1–2 digit groups),
-  //      while still catching real addresses like "2002:a05:6512:31c3".
-  [/\b[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?|\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b|\b(?:[0-9a-fA-F]{1,4}:){2,7}(?:[0-9a-fA-F]*[a-fA-F][0-9a-fA-F]*|\d{3,4})\b|\b(?:[0-9a-fA-F]*[a-fA-F][0-9a-fA-F]*|\d{3,4}):(?:[0-9a-fA-F]{1,4}:){1,6}[0-9a-fA-F]{1,4}\b/g, "[IP removed]"],
-  // AU Tax File Number: 3 groups of 3 digits (space or dash separated)
-  [/\b\d{3}[\s\-]\d{3}[\s\-]\d{3}\b/g, "[TFN removed]"],
+  //   3/4. 3–8-group runs, but only when a group actually looks like hex (see
+  //      HEX_LIKE) — this rejects pure short-decimal sequences such as
+  //      "1:2:3:4" and HH:MM:SS timestamps, while still catching real addresses
+  //      like "2002:a05:6512:31c3".
+  {
+    pattern: new RegExp(
+      `\\b${HEX}(?::${HEX}){0,6}::(?:${HEX}(?::${HEX}){0,6})?` +
+        `|\\b(?:${HEX}:){7}${HEX}\\b` +
+        `|\\b(?:${HEX}:){2,7}${HEX_LIKE}\\b` +
+        `|\\b${HEX_LIKE}:(?:${HEX}:){1,6}${HEX}\\b`,
+      "g",
+    ),
+    label: "[IP removed]",
+  },
+  // AU Tax File Number: 3 groups of 3 digits, or nine unbroken that check out
+  { pattern: /\b\d{3}[\s\-]\d{3}[\s\-]\d{3}\b/g, label: "[TFN removed]" },
+  { pattern: /\b\d{9}\b/g, label: "[TFN removed]", accept: isTaxFileNumber },
   // AU BSB: xxx-xxx
-  [/\b\d{3}-\d{3}\b/g, "[BSB removed]"],
-  // Credit card: 16 digits in groups of 4
-  [/\b\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}\b/g, "[card removed]"],
+  { pattern: /\b\d{3}-\d{3}\b/g, label: "[BSB removed]" },
 ];
 
-export function scrubPii(text: string): string {
-  let result = normalizeForScrubbing(text);
-  for (const [pattern, replacement] of PATTERNS) {
-    result = result.replace(pattern, replacement);
+interface PiiSpan {
+  start: number;
+  end: number;
+  label: string;
+}
+
+/**
+ * Every stretch of `text` to redact, in order, overlaps merged.
+ *
+ * All rules read the same untouched text. Replacing one rule at a time let a
+ * number that ran a few digits into its neighbour hide the start of it from
+ * the neighbour's own rule, leaving the rest readable.
+ */
+function findSpans(text: string): PiiSpan[] {
+  const found = RULES.flatMap(({ pattern, label, accept }) =>
+    Array.from(text.matchAll(pattern))
+      .filter((match) => !accept || accept(match[0]))
+      .map((match) => ({ start: match.index, end: match.index + match[0].length, label })),
+  );
+  // Stable, so where two start together the earlier rule names the label.
+  found.sort((x, y) => x.start - y.start);
+
+  const merged: PiiSpan[] = [];
+  for (const span of found) {
+    const last = merged[merged.length - 1];
+    if (last && span.start < last.end) last.end = Math.max(last.end, span.end);
+    else merged.push(span);
   }
-  return result;
+  return merged;
+}
+
+export function scrubPii(text: string): string {
+  const normal = normalizeForScrubbing(text);
+  let result = "";
+  let from = 0;
+  for (const { start, end, label } of findSpans(normal)) {
+    result += normal.slice(from, start) + label;
+    from = end;
+  }
+  return result + normal.slice(from);
+}
+
+/** Links that open a chat with the number they carry: the scammer's own. */
+const CHAT_LINK = /^(?:(?:https?:\/\/)?(?:wa\.me|t\.me|(?:[a-z0-9-]+\.)?whatsapp\.com)|viber:\/\/[a-z]+)$/i;
+/** Where such a link puts that number. Anything else in it is scrubbed. */
+const CHAT_NUMBER = /^\/\+?\d{6,15}(?![^/?#])|(?<=[?&](?:phone|number)=)(?:\+|%2B)?\d{6,15}(?![^&#])/i;
+
+/**
+ * Redacts a link's personal details while keeping what identifies the scam.
+ *
+ * A phishing link routinely carries its recipient — `?email=you@example.com` —
+ * and the reporter is that recipient. The host is left exactly as written: it
+ * is the thing being reported, and when it is a bare IP address scrubPii would
+ * redact it. A chat link keeps its number for the same reason; without it every
+ * reported wa.me link would read the same.
+ */
+export function scrubUrlPii(url: string): string {
+  const parts = /^([a-z][a-z0-9+.-]*:\/\/)?([^/?#]*)(.*)$/is.exec(url);
+  if (!parts) return scrubPii(url);
+  const [, scheme = "", authority, rest] = parts;
+  // Everything before the last "@" is a username, not part of the host.
+  const at = authority.lastIndexOf("@");
+  const user = at < 0 ? "" : `${scrubPii(authority.slice(0, at))}@`;
+  const host = authority.slice(at + 1);
+  const kept = CHAT_LINK.test(scheme + host) ? CHAT_NUMBER.exec(rest) : null;
+  if (!kept) return scheme + user + host + scrubPii(rest);
+  const after = rest.slice(kept.index + kept[0].length);
+  return scheme + user + host + scrubPii(rest.slice(0, kept.index)) + kept[0] + scrubPii(after);
 }
 
 /**
@@ -75,9 +223,7 @@ export function scrubPii(text: string): string {
  * only re-locate a span by guessing at surrounding context, and two adjacent
  * redactions then merge into one span.
  *
- * Later patterns are applied to text where earlier ones already matched, so a
- * span already covered is skipped — mirroring scrubPii's sequential replace,
- * where an IPv4 inside a mapped IPv6 is consumed by the IPv4 pass first.
+ * Two matches that overlap are reported as the one span scrubPii redacts.
  *
  * Spans are reported in NORMALISED form, so for input containing fullwidth
  * digits or zero-width separators a returned span is not a literal substring
@@ -91,29 +237,7 @@ export function findPii(rawText: string): string[] {
   // reporting spans from the raw input would miss exactly the fullwidth/
   // zero-width evasions normalization exists to catch.
   const text = normalizeForScrubbing(rawText);
-  const spans: Array<[number, number]> = [];
-  const covered = (start: number, end: number): boolean =>
-    spans.some(([s, e]) => start < e && end > s);
-
-  for (const [pattern] of PATTERNS) {
-    // Patterns are module-level and carry /g, so lastIndex must be reset before
-    // each scan or successive calls resume mid-string.
-    const re = new RegExp(pattern.source, pattern.flags);
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
-      if (m[0].length === 0) {
-        re.lastIndex += 1;
-        continue;
-      }
-      if (!covered(m.index, m.index + m[0].length)) {
-        spans.push([m.index, m.index + m[0].length]);
-      }
-    }
-  }
-
-  return spans
-    .sort((a, b) => a[0] - b[0])
-    .map(([start, end]) => text.slice(start, end));
+  return findSpans(text).map(({ start, end }) => text.slice(start, end));
 }
 
 // Headers that identify the reporter's own mailbox or expose the delivery path

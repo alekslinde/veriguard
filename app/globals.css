@@ -25,10 +25,13 @@
   --paper:     #FBFAF7;   /* the check card — deliberately light */
   --paper-dim: #EFEDE7;
   --text-dim:  #A6B0C0;   /* secondary copy */
-  --faint:     #7C879A;   /* tertiary: captions, meta */
+  --faint:     #96A0B3;   /* tertiary: captions, meta */
 
   /* Verdict colours, separate from the accent so semantic never fights brand */
-  --clear:   #00A676;
+  --clear:   #00A676;   /* fills, borders, dots, bars */
+  /* Text-safe partner of --clear: small text on the dark surfaces, including
+     --clear tints over them. On --paper use a darker green instead. */
+  --clear-text: #2EC597;
   --caution: #E8A33D;
   --scam:    #D6453D;   /* display use only: headings, dots, bars */
   /* #D6453D is 3.37:1 on --ink-2 — fine for a large heading, short of AA for

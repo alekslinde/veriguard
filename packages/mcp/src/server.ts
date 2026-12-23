@@ -12,10 +12,9 @@
 //
 // ── What this process contacts ───────────────────────────────────────────────
 //
-// Two hosts, both chosen by us, neither of them a host that arrived in the
-// input being checked:
+// Two kinds of host, all chosen by us:
 //
-//   · urlhaus.abuse.ch — the blocklist feed, on a 6-hour timer
+//   · veriguard.app — the list of known malicious hosts, kept for 6 hours
 //   · a fixed allowlist of URL-shortener hosts, to resolve short links
 //
 // The content being checked is never sent anywhere. The shortener case is the
@@ -39,9 +38,11 @@ import {
 import { supportedRegions, DEFAULT_REGION } from "@veriguard/detect/regions";
 import type { RegionInput } from "@veriguard/detect/regions";
 import type { HostLookup } from "@veriguard/detect/engineTypes";
+import type { CheckResult } from "@veriguard/detect/scamDetector";
 
-import { UrlhausBlocklist } from "./blocklist.js";
-import { formatResult, formatAnalysis } from "./format.js";
+import { RemoteBlocklist } from "./blocklist.js";
+import { formatResult, formatAnalysis, BLOCKLIST_UNAVAILABLE } from "./format.js";
+import { version } from "../package.json";
 
 export interface ServerOptions {
   /**
@@ -50,7 +51,7 @@ export interface ServerOptions {
    * judged on the shortener alone.
    */
   expandLinks: boolean;
-  /** Consult the abuse.ch blocklist. Off means one fewer signal, not a weaker promise. */
+  /** Consult the malware blocklist. Off means one fewer signal, not a weaker promise. */
   blocklist: boolean;
   /** Region pack governing which local rules apply. */
   region: RegionInput;
@@ -105,10 +106,10 @@ export const regionArg = z
 export function createServer(options: ServerOptions = DEFAULT_OPTIONS): McpServer {
   const server = new McpServer({
     name: "veriguard",
-    version: "0.1.0",
+    version,
   });
 
-  const blocklist = options.blocklist ? new UrlhausBlocklist() : null;
+  const blocklist = options.blocklist ? new RemoteBlocklist() : null;
 
   /**
    * The blocklist, refreshed if stale.
@@ -123,6 +124,13 @@ export function createServer(options: ServerOptions = DEFAULT_OPTIONS): McpServe
     if (!blocklist) return undefined;
     await blocklist.refreshIfStale();
     return blocklist;
+  }
+
+  /** `text`, with the missing-blocklist note where nothing was found. */
+  function withBlocklistNote(text: string, results: CheckResult[]): string {
+    const foundNothing = results.every((r) => r.verdict === "safe" || r.verdict === "unknown");
+    const missing = blocklist !== null && blocklist.size === 0;
+    return missing && foundNothing && results.length > 0 ? `${text}\n\n${BLOCKLIST_UNAVAILABLE}` : text;
   }
 
   /** The network transport for link expansion, or none when it is off. */
@@ -156,7 +164,7 @@ export function createServer(options: ServerOptions = DEFAULT_OPTIONS): McpServe
     async ({ content, region }) => {
       const cards = await analyzeContent(content, await lookup(), resolveRegion(region), { fetcher });
       return {
-        content: [{ type: "text", text: formatAnalysis(cards) }],
+        content: [{ type: "text", text: withBlocklistNote(formatAnalysis(cards), cards.map((c) => c.result)) }],
         structuredContent: { results: cards },
       };
     },
@@ -169,7 +177,7 @@ export function createServer(options: ServerOptions = DEFAULT_OPTIONS): McpServe
       description:
         "Score a single URL for phishing and impersonation signals — lookalike domains, suspicious " +
         "TLDs, brand impersonation, obfuscation" +
-        (options.blocklist ? ", and presence on the abuse.ch malware blocklist" : "") +
+        (options.blocklist ? ", and presence on the URLhaus malware blocklist" : "") +
         ". The URL is read as text and never visited" +
         (options.expandLinks
           ? "; a shortened link is resolved by contacting the shortener only, never the destination."
@@ -194,12 +202,12 @@ export function createServer(options: ServerOptions = DEFAULT_OPTIONS): McpServe
         // returning nothing, so the caller gets an answer about what they sent.
         const result = checkUrl(url, await lookup(), resolveRegion(region));
         return {
-          content: [{ type: "text", text: formatResult(result, url) }],
+          content: [{ type: "text", text: withBlocklistNote(formatResult(result, url), [result]) }],
           structuredContent: { result },
         };
       }
       return {
-        content: [{ type: "text", text: formatResult(card.result, card.value) }],
+        content: [{ type: "text", text: withBlocklistNote(formatResult(card.result, card.value), [card.result]) }],
         structuredContent: { result: card.result },
       };
     },
@@ -254,7 +262,7 @@ export function createServer(options: ServerOptions = DEFAULT_OPTIONS): McpServe
     async ({ email, region }) => {
       const result = checkEmail(email, await lookup(), resolveRegion(region));
       return {
-        content: [{ type: "text", text: formatResult(result, email) }],
+        content: [{ type: "text", text: withBlocklistNote(formatResult(result, email), [result]) }],
         structuredContent: { result },
       };
     },

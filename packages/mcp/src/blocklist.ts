@@ -1,31 +1,28 @@
 // SPDX-FileCopyrightText: 2026 Aleksandr Linde
 // SPDX-License-Identifier: Apache-2.0
 
-// URLhaus (abuse.ch) blocklist, fetched for a long-lived process.
+// The known-malicious-host list, fetched for a long-lived process.
 //
-// lib/urlhausBlocklist.ts does this job for the website, but it wraps the fetch
-// in `unstable_cache` from next/cache — a request-scoped cache tied to a
-// framework this package must not depend on. The parsing below is the same
-// shape deliberately; what differs is the caching, because the lifetimes differ:
+// The data is URLhaus, from abuse.ch. It is read from veriguard.app rather than
+// from abuse.ch because their export needs a personal key, which a published
+// package cannot carry and should not ask every user to register for. The
+// website already fetches it once for everyone and publishes the hostnames as
+// hashes, which is also what the browser extension reads.
 //
-//   · The website caches per request across many short-lived invocations.
-//   · This server is one process a developer leaves running for hours, so it
-//     refreshes on a timer and serves from memory in between.
-//
-// The fetch goes to a fixed abuse.ch endpoint, chosen by us and named in the
-// README. It is never a host that arrived in input being checked — that
-// distinction is the whole privacy contract, and __tests__/privacyInvariant
-// .test.ts enforces it on the engine side.
+// The request is the same for every copy of this server: a fixed URL, no query
+// and no body. It says that a client wants the list, and nothing about what is
+// being checked. __tests__/mcpServer.test.ts enforces that.
 
 import type { HostLookup } from "@veriguard/detect/engineTypes";
+import { hashedHostLookup, HOST_HASH_ALGORITHM } from "@veriguard/detect/hostHash";
 
-const URLHAUS_CSV = "https://urlhaus.abuse.ch/downloads/csv_recent/";
+const BLOCKLIST_URL = "https://veriguard.app/api/blocklist";
 
 /** Matches the website's window, so the two surfaces see the same feed age. */
 const TTL_MS = 6 * 60 * 60 * 1000;
 
-/** Bounds memory and parse time on a feed that can grow without warning. */
-const MAX_ENTRIES = 5000;
+/** Bounds memory on a malformed response; the real list caps at 5000. */
+const MAX_ENTRIES = 20_000;
 
 /** A fetch of the feed that hangs must not wedge the server's first check. */
 const FETCH_TIMEOUT_MS = 10_000;
@@ -40,31 +37,20 @@ const FETCH_TIMEOUT_MS = 10_000;
  */
 const RETRY_AFTER_FAILURE_MS = 60_000;
 
-function parseHostnames(csv: string): Set<string> {
-  const hostnames = new Set<string>();
-  for (const line of csv.split("\n")) {
-    if (line.startsWith("#") || line.startsWith('"id"') || !line.trim()) continue;
-
-    // CSV columns: id, dateadded, url, url_status, last_online, threat, tags, urlhaus_link, reporter
-    const cols = line.split('","');
-    if (cols.length < 4) continue;
-
-    const urlStatus = cols[3]?.replace(/"/g, "").trim();
-    if (urlStatus !== "online") continue; // skip already-taken-down entries
-
-    const rawUrl = cols[2]?.replace(/^"/, "").trim();
-    if (!rawUrl) continue;
-
-    try {
-      const { hostname } = new URL(rawUrl);
-      if (hostname) hostnames.add(hostname.toLowerCase());
-    } catch {
-      // malformed URL in feed — skip
-    }
-
-    if (hostnames.size >= MAX_ENTRIES) break;
-  }
-  return hostnames;
+/**
+ * The hashes in a response, or null when it is not one this client can use.
+ *
+ * An unknown algorithm is refused rather than stored: hashes from another
+ * scheme match nothing, which looks exactly like a list with no bad news. An
+ * empty list is refused because the server sends one when it has no copy itself.
+ */
+function parseHashes(body: unknown): string[] | null {
+  const { algorithm, hashes } = (body ?? {}) as { algorithm?: unknown; hashes?: unknown };
+  if (algorithm !== HOST_HASH_ALGORITHM || !Array.isArray(hashes)) return null;
+  const usable = hashes
+    .filter((hash): hash is string => typeof hash === "string" && /^[0-9a-f]+$/.test(hash))
+    .slice(0, MAX_ENTRIES);
+  return usable.length > 0 ? usable : null;
 }
 
 /**
@@ -73,26 +59,27 @@ function parseHostnames(csv: string): Set<string> {
  * `has` is synchronous and total, per the HostLookup contract: before the first
  * fetch lands it answers false for everything. That is the right failure mode —
  * a missing blocklist costs one signal on a host that other rules still score,
- * whereas making the scorer wait on a network round trip would put abuse.ch's
- * availability in the path of every check.
+ * whereas making the scorer wait on a network round trip would put a remote
+ * server's availability in the path of every check.
  *
  * A failed refresh keeps serving the previous copy rather than emptying it. The
  * feed being briefly unreachable is not evidence that its entries became safe.
  */
-export class UrlhausBlocklist implements HostLookup {
-  #hosts = new Set<string>();
+export class RemoteBlocklist implements HostLookup {
+  #lookup: HostLookup | null = null;
+  #size = 0;
   #fetchedAt = 0;
   /** When the last attempt failed, so a dead feed is not retried every call. */
   #failedAt = 0;
   #inFlight: Promise<void> | null = null;
 
   has(hostname: string): boolean {
-    return this.#hosts.has(hostname);
+    return this.#lookup?.has(hostname) ?? false;
   }
 
   /** Entries currently loaded. Zero before the first successful refresh. */
   get size(): number {
-    return this.#hosts.size;
+    return this.#size;
   }
 
   /** Whether a usable copy is loaded, for the server's startup log. */
@@ -105,7 +92,7 @@ export class UrlhausBlocklist implements HostLookup {
    *
    * Concurrent callers share one in-flight request: the server calls this
    * before each check, and a burst of tool calls must not become a burst of
-   * requests to abuse.ch.
+   * requests to the list.
    */
   async refreshIfStale(): Promise<void> {
     if (Date.now() - this.#fetchedAt < TTL_MS) return;
@@ -121,18 +108,19 @@ export class UrlhausBlocklist implements HostLookup {
 
   async #refresh(): Promise<void> {
     try {
-      const res = await fetch(URLHAUS_CSV, {
+      const res = await fetch(BLOCKLIST_URL, {
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         headers: { "User-Agent": "veriguard-mcp (scam-detection tool)" },
       });
       if (!res.ok) return this.#fail();
 
-      const parsed = parseHostnames(await res.text());
-      // An empty parse means the feed changed shape or returned an error body
-      // with a 200. Keeping the previous copy is safer than trusting it.
-      if (parsed.size === 0) return this.#fail();
+      // Not a list this client can use. Keeping the previous copy is safer than
+      // trusting it.
+      const hashes = parseHashes(await res.json());
+      if (!hashes) return this.#fail();
 
-      this.#hosts = parsed;
+      this.#lookup = hashedHostLookup(hashes);
+      this.#size = hashes.length;
       this.#fetchedAt = Date.now();
       this.#failedAt = 0;
     } catch {
@@ -146,7 +134,7 @@ export class UrlhausBlocklist implements HostLookup {
    *
    * Without this, a stale copy plus an unreachable feed means every tool call
    * re-issues the fetch and waits up to FETCH_TIMEOUT_MS before answering,
-   * because only success advanced the clock. A third-party feed being down for
+   * because only success advanced the clock. A remote list being down for
    * longer than the TTL is an ordinary condition, not an exotic one, and the
    * cost landed on the person waiting for a verdict.
    */
@@ -154,6 +142,3 @@ export class UrlhausBlocklist implements HostLookup {
     this.#failedAt = Date.now();
   }
 }
-
-/** Exported for tests, which parse fixture CSV without touching the network. */
-export { parseHostnames };

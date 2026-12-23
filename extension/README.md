@@ -7,10 +7,10 @@ Edge, Firefox and Safari from one source.
 |---|---|---|
 | Chrome | `npm run ext:chrome` | Loads unpacked from `dist/chrome` |
 | Edge | `npm run ext:chrome` | **Same build as Chrome** — Chromium, MV3, no Chrome-only APIs and no Firefox-only manifest keys. A test asserts that stays true |
-| Firefox | `npm run ext:firefox` | `dist/firefox`; differs only in the background form and the `browser_specific_settings` block (gecko id, data declaration, version floors). Desktop 140+, Android 142+ — on Android the toolbar popup is the only entry point, as that runtime has no `menus` API |
+| Firefox | `npm run ext:firefox` | `dist/firefox`; differs only in the report link's `source` label, the background form and the `browser_specific_settings` block (gecko id, data declaration, version floors). Desktop 140+, Android 142+ — on Android the toolbar popup is the only entry point, as that runtime has no `menus` API |
 | Safari | `npm run ext:safari` | Wraps `dist/chrome` in an Xcode project. Builds; needs a signing identity to run |
 
-*Last reviewed: 2026-09-26.*
+*Last reviewed: 2026-12-23.*
 
 ## What it does, and what it deliberately does not
 
@@ -20,16 +20,18 @@ message: it fetches the malicious-host blocklist, with an empty body and no
 query parameters. Nothing you paste, and nothing derived from it, is ever sent
 anywhere.
 
-One *call site*, not one request per install — that request repeats on a timer
-as the cached list expires, and it is identical every time. What the claim rules
+One *call site*, not one request per install — the request repeats when a check
+finds no current cached list, and it is identical every time. A failed refresh,
+including a response with no usable entry, keeps the previous copy and waits 30
+minutes before another try. What the claim rules
 out is a second thing being sent, or this one carrying anything about you: the
 request is a plain GET of a static path, so every client asks the same question
 and the server learns only that someone asked.
 
 That is not a promise in a privacy policy — it is a property of the artifact.
-`__tests__/extensionBundle.test.ts` greps the built bundle and fails if a second
-`fetch` appears, if the one call gains a query string or a body, or if any other
-network primitive turns up at all. The manifest's `connect-src` names a single
+`__tests__/extensionBundle.test.ts` greps the built bundle and fails if any entry
+gains a second `fetch`, if the call gains a query string or a body, or if
+`XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` turns up. The manifest's `connect-src` names a single
 origin, so the browser enforces the same bound. The test needs a build to check
 anything — it skips, visibly, when `dist/` is absent, so run `npm run ext`
 before trusting a green run.
@@ -66,8 +68,8 @@ Consequences worth understanding before changing anything here:
   `@veriguard/detect/verdictRank`, shared with the website — composing either
   half separately is what breaks the invariant, and it has broken before.
 - **No host permissions, no content scripts.** Nothing reads the page. The
-  context menu hands over the text the user selected, and that is the entire
-  input path. The three permissions are `contextMenus`, `storage` and
+  only text checked is what the user hands over, by selecting it for the context
+  menu or pasting it into the popup. The three permissions are `contextMenus`, `storage` and
   `notifications`; none of them reads anything about where the user has been.
   `notifications` is the only one that is not structural — it grants no read
   access at all, and its entire effect is outbound, which is why it is
@@ -90,12 +92,12 @@ Consequences worth understanding before changing anything here:
   submission from here would be a second network call carrying the user's
   content, which is the one thing this surface promises not to do, so the user
   reviews and sends from a page they can see, on our origin, where the honeypot,
-  form token and rate limit already are. The link carries only identifiers (the
-  scam link, number or address); the pasted message never travels in it, because
+  form token and rate limit already are. The link carries the identifiers (the
+  scam link, number or address), the report type and a `source` label; the pasted message never travels in it, because
   that is the field most likely to hold the reporter's own details. The query is
   built with `lib/reportPrefill.ts` — the same module the form parses it with,
   imported rather than copied, so the two cannot disagree about a parameter.
-  It also carries a `source` naming which build sent the reader (`ext-chromium`
+  The `source` label names which build sent the reader (`ext-chromium`
   or `ext-firefox`, stamped at build time from `TARGET`). That is a surface
   label, not a tracking parameter: the accepted values are a closed list, so it
   cannot hold an identifier, and it rides a link the user clicks rather than a
@@ -136,9 +138,9 @@ build otherwise needs no network at all.
 ## Packaging for the stores
 
 `npm run ext:pack` writes `dist/chrome.zip` and `dist/firefox.zip`. **Use it
-rather than zipping `dist/` yourself** — compressing the folder in Finder or
-with plain `zip -r` produces an archive both stores reject, for two reasons at
-once:
+rather than zipping `dist/` yourself** — compressing the folder in Finder
+produces an archive with two faults (zipping the folder itself with `zip -r` has
+the first):
 
 - The archive nests everything under `chrome/` or `firefox/`, so `manifest.json`
   is not at the root. AMO rejects this with *"No manifest.json was found at the
@@ -185,7 +187,7 @@ AMO requires source whenever a build step generates what ships, which Vite does
 here. These are the instructions that accompany a source submission — written
 for a reviewer with the repository and nothing else.
 
-**Environment.** Node 22 or newer and the bundled npm; no other tooling, no
+**Environment.** Node 22.12 or newer and the bundled npm; no other tooling, no
 global installs, no network access beyond the registry. Every build tool is an
 open-source dev dependency in `package-lock.json`. Any OS — nothing here is
 platform-specific, though `npm run ext:safari` additionally needs macOS and
@@ -233,9 +235,9 @@ silently rather than loudly:
 - **No `"type": "module"` on a background service worker.** Safari drops the key
   with a warning; the worker then fails to load its first import, so the context
   menu never registers and nothing appears in any log. The build therefore emits
-  each entry as a self-contained classic script — two Rollup passes rather than
-  one with two inputs, since Rollup hoists code shared between entries into a
-  chunk they import. Tests assert both halves.
+  each entry as a self-contained classic script — one build pass per entry
+  (popup, background, onboarding) rather than one with three inputs, since the
+  bundler hoists code shared between entries into a chunk they import. Tests assert both halves.
 - **The bundle identifier is the app's full id, ending in the app name.** The
   converter derives the extension's id from it, and Xcode requires the
   extension's to nest inside the app's. `app.veriguard` and
@@ -247,17 +249,17 @@ silently rather than loudly:
 
 | File | Role |
 |---|---|
-| `package.json` | Three keys, one of them load-bearing: `"type": "module"` marks this directory as ESM. Not a workspace member (`workspaces` is `packages/*`) and nothing installs from it — deleting it makes the build warn and, once Vite's native config loader becomes the default, fail |
+| `package.json` | Holds the extension's own `version`, which the build writes into the manifest, and `"type": "module"`, which marks this directory as ESM. Not a workspace member (`workspaces` is `packages/*`) and nothing installs from it |
 | `src/manifest.ts` | Both manifest variants from one definition |
 | `src/browser.ts` | The whole cross-browser compatibility layer — promisified `chrome.*`/`browser.*`, with a timeout so a runtime that never answers cannot hang startup |
 | `src/background.ts` | Context-menu registration; runs the right-click check, stores the result, badges and notifies; opens the first-run page on install |
 | `src/popup.ts` | Popup controller — collects a stored result, or checks what you paste |
-| `src/verdictView.ts` | The verdict card, shared by the popup and the first-run page |
-| `src/onboarding.ts` / `.html` / `.css` | First-run page: where results appear, and a live try-it box on the bundled engine |
+| `src/verdictView.ts` | The verdict card the popup renders |
+| `src/onboarding.ts` / `.html` / `.css` | First-run page: pinning the button, checking something, reading the result |
 | `src/check.ts` | Engine bridge — verdict collapse, coverage, shortener honesty |
 | `src/blocklist.ts` | The one network call: fetch, cache, back off, degrade |
 | `src/report.ts` | Report hand-off — which verdicts offer it, what the link carries, what it deliberately does not |
-| `src/copy.ts` | Reader-facing strings, kept in sync with `messages/` by test |
+| `src/copy.ts` | Reader-facing strings; the verdict lines are kept in sync with `messages/` by test |
 
 ## Things to know before editing
 
@@ -286,14 +288,11 @@ silently rather than loudly:
 
 ## Not built yet
 
-OCR (client-side WASM) and icons — the manifest references
-`icons/icon-{16,48,128}.png` and the build warns when they are absent.
-
-Image checking is the notable gap. The context menu is text-only: reading an
-image a user right-clicked means fetching its URL, which the CSP bounds to one
-origin and the no-host-permissions stance rules out entirely. Paste or drop
-into the popup is the shape that fits, and it needs a bundle-size and CSP
-decision first — the OCR core is tens of megabytes and wants `wasm-unsafe-eval`.
+Image checking (client-side WASM OCR) is the notable gap. The context menu is
+text-only: reading an image a user right-clicked means fetching its URL, which
+the CSP bounds to one origin and the no-host-permissions stance rules out
+entirely. Paste or drop into the popup is the shape that fits, and it needs a
+bundle-size and CSP decision first — the OCR core is tens of megabytes and wants `wasm-unsafe-eval`.
 
 Before publishing, the packaged extension's origin has to go in
 `CORS_ALLOWED_ORIGINS` (empty by default, no wildcards) — the id is not knowable

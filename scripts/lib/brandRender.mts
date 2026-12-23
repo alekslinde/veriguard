@@ -23,7 +23,7 @@ export const TOKENS = {
   PAPER_DIM: "#EFEDE7",
   EMERALD: "#00A676",
   TEXT_DIM: "#A6B0C0",
-  FAINT: "#7C879A",
+  FAINT: "#96A0B3",
   CLEAR: "#00A676",
   CAUTION: "#E8A33D",
   SCAM: "#D6453D",

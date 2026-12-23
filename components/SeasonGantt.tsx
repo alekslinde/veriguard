@@ -234,7 +234,7 @@ export default function SeasonGantt({
           className="absolute -top-[3px] -bottom-[3px] w-0.5 rounded-sm bg-[var(--clear)] z-[3]"
           style={{ left: `${now * 100}%` }}
         >
-          <span className="absolute -top-[15px] left-1/2 -translate-x-1/2 font-[family-name:var(--font-mono-ui)] text-[9px] tracking-[0.06em] text-[var(--clear)] whitespace-nowrap">
+          <span className="absolute -top-[15px] left-1/2 -translate-x-1/2 font-[family-name:var(--font-mono-ui)] text-[9px] tracking-[0.06em] text-[var(--clear-text)] whitespace-nowrap">
             {t("calendar.ribbon.today")}
           </span>
         </span>

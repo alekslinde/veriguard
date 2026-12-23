@@ -123,7 +123,7 @@ function ThreatCard({ threat }: { threat: ThreatEntry }) {
               ? "text-[var(--caution)] border-[var(--caution)]/40 bg-[var(--caution)]/10"
               : threat.coverage === "n/a"
                 ? "text-[var(--faint)] border-[var(--rule)]"
-                : "text-[var(--clear)] border-[var(--clear)]/40 bg-[var(--clear)]/10"
+                : "text-[var(--clear-text)] border-[var(--clear)]/40 bg-[var(--clear)]/10"
           }`}
         >
           {t(COVERAGE_KEY[threat.coverage])}
@@ -205,7 +205,7 @@ function ThreatGroup({ heading, threats }: { heading: string; threats: ThreatEnt
             setExpanded(!expanded);
             if (collapsing) headingRef.current?.scrollIntoView({ block: "start" });
           }}
-          className="w-full font-[family-name:var(--font-mono-ui)] text-[11px] tracking-[0.07em] uppercase text-[var(--text-dim)] border border-[var(--rule)] rounded-lg px-3.5 py-2.5 hover:border-[var(--clear)] hover:text-[var(--clear)] transition-colors"
+          className="w-full font-[family-name:var(--font-mono-ui)] text-[11px] tracking-[0.07em] uppercase text-[var(--text-dim)] border border-[var(--rule)] rounded-lg px-3.5 py-2.5 hover:border-[var(--clear)] hover:text-[var(--clear-text)] transition-colors"
         >
           {expanded ? t("radar.fewer") : t("radar.more", { n: hiddenCount })}
         </button>
@@ -235,14 +235,14 @@ function ChannelFilter({
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
       active
-        ? "border-[var(--clear)]/40 bg-[var(--clear)]/12 text-[var(--clear)]"
+        ? "border-[var(--clear)]/40 bg-[var(--clear)]/12 text-[var(--clear-text)]"
         : "border-[var(--rule)] text-[var(--text-dim)] hover:text-[var(--foreground)] hover:bg-[var(--ink-3)]"
     }`;
 
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("radar.filter.heading")}>
       <button type="button" aria-pressed={value === "all"} onClick={() => onChange("all")} className={chip(value === "all")}>
-        {t("radar.filter.all")} <span className="tabular-nums opacity-70">{total}</span>
+        {t("radar.filter.all")} <span className="tabular-nums">{total}</span>
       </button>
       {CHANNELS.map((ch) => {
         // A channel with no entries in this region is not offered: a button that
@@ -257,7 +257,7 @@ function ChannelFilter({
             className={chip(value === ch)}
           >
             {t(`radar.filter.${ch}` as MessageKey)}{" "}
-            <span className="tabular-nums opacity-70">{counts[ch]}</span>
+            <span className="tabular-nums">{counts[ch]}</span>
           </button>
         );
       })}
@@ -288,7 +288,7 @@ function EmptyState({ region }: { region: RegionCode }) {
         </section>
         <Link
           href="/learn"
-          className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium inline-block"
+          className="text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium inline-block"
         >
           {t("radar.learnCta")}
         </Link>
@@ -399,13 +399,13 @@ export default function ThreatRadar({ region }: { region: RegionCode }) {
         <div className="flex flex-col gap-2">
           <Link
             href="/calendar"
-            className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium inline-block"
+            className="text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium inline-block"
           >
             {t("radar.calendarCta")}
           </Link>
           <Link
             href="/learn"
-            className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium inline-block"
+            className="text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium inline-block"
           >
             {t("radar.learnCta")}
           </Link>

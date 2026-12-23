@@ -156,6 +156,11 @@ describe("checkSms", () => {
   it("penalises an embedded URL", () => {
     const result = checkSms("Your package is ready. Track it: https://example.com/track");
     expect(result.flags.some((f) => f.includes("Contains link"))).toBe(true);
+    // An ellipsis only where the link was cut, and never as three dots: those
+    // get defanged along with the link and print as "[.][.][.]".
+    const row = (url: string) => checkSms(`Look: ${url}`).flags.find((f) => f.includes("Contains link"));
+    expect(row("https://short.example/x")).toBe("Contains link: https://short.example/x");
+    expect(row(`https://long.example/${"x".repeat(60)}`)).toMatch(/x…$/);
   });
 
   it("adds extra penalty when the embedded URL itself looks dodgy", () => {

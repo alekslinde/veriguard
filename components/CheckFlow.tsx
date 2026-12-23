@@ -21,7 +21,7 @@ import { saveCheckDraft, readCheckDraft, clearCheckDraft } from "@/lib/checkDraf
 import { checkFeedback, INITIAL_FEEDBACK } from "@/lib/checkFeedback";
 import { useBugReport } from "./BugReportProvider";
 import VerdictBadge, { Tactics } from "./VerdictBadge";
-import CoverageNotice from "./CoverageNotice";
+import CoverageNotice, { BlocklistNotice } from "./CoverageNotice";
 import CheckRegionPicker from "./CheckRegionPicker";
 import { readStoredCheckRegion, writeStoredCheckRegion } from "@/lib/checkRegion";
 import ReportForm from "./ReportForm";
@@ -468,6 +468,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
   // hydration instead — see the effect below.
   const [content, setContent] = useState(initialContent);
   const [results, setResults] = useState<AnalyzedIdentifier[]>([]);
+  const [blocklistChecked, setBlocklistChecked] = useState(true);
   // Region the server used for the last check. Null until a check has run.
   const [region, setRegion] = useState<string | null>(null);
   // Explicit region choice for checks. Null = auto: nothing is sent and the
@@ -854,8 +855,13 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
         const body = await res.json().catch(() => ({})) as { code?: string };
         throw new CheckRequestError(body.code === "rate_limited" ? "rate_limited" : "server");
       }
-      const data = await res.json() as { results: AnalyzedIdentifier[]; region?: string };
+      const data = await res.json() as {
+        results: AnalyzedIdentifier[];
+        region?: string;
+        blocklistChecked?: boolean;
+      };
       setResults(data.results ?? []);
+      setBlocklistChecked(data.blocklistChecked !== false);
       // Remember which pack actually ran, so the coverage notice reflects the
       // server's decision rather than being re-derived on the client.
       setRegion(data.region ?? null);
@@ -1257,6 +1263,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
                   {overallCoverage(results) !== "full" && (
                     <CoverageNotice coverage={overallCoverage(results)} />
                   )}
+                  {!blocklistChecked && <BlocklistNotice verdict={overall.verdict} />}
                 </div>
 
                 {/* Neutral breakdown — every identifier as a quiet row with a
@@ -1607,7 +1614,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
           role="status"
           className="rounded-xl border border-[var(--clear)]/35 bg-[var(--clear)]/[0.07] px-4 py-3"
         >
-          <p className="flex items-center gap-2 text-[14px] font-semibold text-[var(--clear)]">
+          <p className="flex items-center gap-2 text-[14px] font-semibold text-[var(--clear-text)]">
             <svg viewBox="0 0 12 12" fill="none" aria-hidden="true" className="w-[13px] h-[13px] shrink-0">
               <path d="m1.8 6.2 2.8 2.8L10.2 3.4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

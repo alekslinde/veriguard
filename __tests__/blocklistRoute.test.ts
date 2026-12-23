@@ -23,7 +23,7 @@ vi.mock("@/lib/reportStore", () => ({
   checkAndRecordRateLimit: vi.fn(() => true),
 }));
 
-vi.mock("@/lib/geo", () => ({ clientIpFromHeaders: vi.fn(() => "203.0.113.9") }));
+vi.mock("@/lib/geo", () => ({ clientKeyFromHeaders: vi.fn(() => "203.0.113.9") }));
 
 import { GET, OPTIONS } from "@/app/api/blocklist/route";
 import { getUrlhausBlocklist } from "@/lib/urlhausBlocklist";
@@ -114,8 +114,8 @@ describe("GET /api/blocklist", () => {
   });
 
   it("does not throttle an unidentifiable caller into a shared bucket", async () => {
-    const { clientIpFromHeaders } = await import("@/lib/geo");
-    vi.mocked(clientIpFromHeaders).mockReturnValue("unknown");
+    const { clientKeyFromHeaders } = await import("@/lib/geo");
+    vi.mocked(clientKeyFromHeaders).mockReturnValue("unknown");
     await GET(req());
     expect(checkAndRecordRateLimit).not.toHaveBeenCalled();
   });

@@ -260,7 +260,7 @@ function SeasonSection({
             setExpanded(!expanded);
             if (collapsing) headingRef.current?.scrollIntoView({ block: "start" });
           }}
-          className="w-full font-[family-name:var(--font-mono-ui)] text-[11px] tracking-[0.07em] uppercase text-[var(--text-dim)] border border-[var(--rule)] rounded-lg px-3.5 py-2.5 hover:border-[var(--clear)] hover:text-[var(--clear)] transition-colors"
+          className="w-full font-[family-name:var(--font-mono-ui)] text-[11px] tracking-[0.07em] uppercase text-[var(--text-dim)] border border-[var(--rule)] rounded-lg px-3.5 py-2.5 hover:border-[var(--clear)] hover:text-[var(--clear-text)] transition-colors"
         >
           {expanded ? t("calendar.fewer") : t("calendar.more", { n: hiddenCount })}
         </button>
@@ -292,7 +292,7 @@ function EmptyState({ region }: { region: RegionCode }) {
         </section>
         <Link
           href="/learn"
-          className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium inline-block"
+          className="text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium inline-block"
         >
           {t("calendar.learnCta")}
         </Link>
@@ -372,7 +372,7 @@ export default function ScamCalendar({
         <p className="text-xs text-[var(--faint)] leading-relaxed max-w-[70ch]">{t("calendar.outro")}</p>
         <Link
           href="/learn"
-          className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium inline-block"
+          className="text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium inline-block"
         >
           {t("calendar.learnCta")}
         </Link>

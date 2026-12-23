@@ -28,14 +28,15 @@ USAGE
 OPTIONS
   --region <CODE>   Region pack for local scam rules (default: ${DEFAULT_REGION})
                     ${supportedRegions().join(", ")}
-  --no-blocklist    Do not consult the abuse.ch malware blocklist
+  --no-blocklist    Do not consult the malware blocklist
   --no-expand       Do not resolve shortened links
   -h, --help        Show this message
 
 NETWORK
-  This server contacts two hosts, both fixed and both chosen by Veriguard:
+  This server contacts two kinds of host, all fixed and chosen by Veriguard:
 
-    urlhaus.abuse.ch        the malware blocklist feed, refreshed every 6 hours
+    veriguard.app           the malware blocklist (URLhaus data, from abuse.ch),
+                            kept for 6 hours
     known URL shorteners    an allowlist, to resolve short links
 
   The content you check is never sent anywhere, and a URL you check is never

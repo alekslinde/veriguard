@@ -53,8 +53,8 @@ const VERDICT_GUIDANCE: Record<CheckResult["verdict"], string> = {
 };
 
 function coverageNote(coverage: CheckResult["coverage"]): string | null {
-  if (coverage === "partial") {
-    return "Coverage for this region is partial — a low score here can mean no rules matched rather than nothing is wrong.";
+  if (coverage === "partial" || coverage === "minimal") {
+    return `Coverage for this region is ${coverage} — a low score here can mean no rules matched rather than nothing is wrong.`;
   }
   if (coverage === "none") {
     return "There are no detection rules for this region — this result reflects generic signals only, and a low score says very little.";
@@ -90,6 +90,13 @@ function formatTactics(result: CheckResult): string | null {
   const names = ids.map((id) => TACTIC_TITLES[id]);
   return `Tactics used: ${names.join(", ")}`;
 }
+
+/**
+ * Added to a result that found nothing when the blocklist was wanted and could
+ * not be loaded. A reader would otherwise take the silence for a clean check.
+ */
+export const BLOCKLIST_UNAVAILABLE =
+  "One check did not run: the list of known malicious sites could not be loaded.";
 
 /** One result, rendered for a reader. */
 export function formatResult(result: CheckResult, subject?: string): string {

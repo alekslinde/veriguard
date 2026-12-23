@@ -22,11 +22,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { z } from "zod";
 import { createServer, DEFAULT_OPTIONS, regionArg, type ServerOptions } from "../packages/mcp/src/server";
-import { UrlhausBlocklist } from "../packages/mcp/src/blocklist";
+import { RemoteBlocklist } from "../packages/mcp/src/blocklist";
 import { parseArgs } from "../packages/mcp/src/cli";
 import { formatResult, formatAnalysis } from "../packages/mcp/src/format";
 import { checkPhone, analyzeContent } from "@veriguard/detect/scamDetector";
 import { SHORTENER_HOSTS } from "@veriguard/detect/urlExpander";
+import { hashHost, HOST_HASH_ALGORITHM } from "@veriguard/detect/hostHash";
 
 /**
  * Hosts that appear in the fixtures and must never be contacted.
@@ -255,9 +256,9 @@ describe("MCP server — privacy invariant", () => {
       url: "http://commbank-secure-login.tk/auth",
       region: "AU",
     });
-    for (const host of hostsIn(contacted)) {
-      expect(host, `unexpected host ${host}`).toBe("urlhaus.abuse.ch");
-    }
+    // The whole URL, not just its host: one with a query would tell the server
+    // something about this check.
+    expect(contacted).toEqual(["https://veriguard.app/api/blocklist"]);
   });
 
   it("still produces a verdict with no network access", async () => {
@@ -271,6 +272,10 @@ describe("MCP server — privacy invariant", () => {
   });
 });
 
+/** What the endpoint serves for a set of hosts. */
+const listOf = (...hosts: string[]) =>
+  Response.json({ algorithm: HOST_HASH_ALGORITHM, hashes: hosts.map(hashHost) });
+
 describe("MCP server — blocklist refresh", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -279,14 +284,14 @@ describe("MCP server — blocklist refresh", () => {
 
   it("does not re-fetch a feed that just failed", async () => {
     // The bug this covers: only a SUCCESSFUL refresh advanced the clock, so
-    // once the copy was stale and abuse.ch unreachable, every tool call
+    // once the copy was stale and the list unreachable, every tool call
     // re-issued the fetch and waited up to the 10s timeout before answering.
-    // A third-party feed being down longer than the TTL is ordinary, and the
+    // A remote list being down longer than the TTL is ordinary, and the
     // cost landed on whoever was waiting for a verdict.
     const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const blocklist = new UrlhausBlocklist();
+    const blocklist = new RemoteBlocklist();
     for (let i = 0; i < 5; i++) await blocklist.refreshIfStale();
 
     expect(fetchMock.mock.calls.length, "a failed feed was retried on every call").toBe(1);
@@ -299,7 +304,7 @@ describe("MCP server — blocklist refresh", () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const blocklist = new UrlhausBlocklist();
+    const blocklist = new RemoteBlocklist();
     await blocklist.refreshIfStale();
     expect(fetchMock.mock.calls.length).toBe(1);
 
@@ -308,40 +313,55 @@ describe("MCP server — blocklist refresh", () => {
     expect(fetchMock.mock.calls.length, "did not retry after the backoff elapsed").toBe(2);
   });
 
-  it("treats a 200 carrying an unparseable body as a failure", async () => {
-    // An error page served with a 200 would otherwise replace the blocklist
-    // with an empty set and record it as a success, silently dropping the
-    // signal for the whole TTL.
-    const fetchMock = vi.fn(async () => new Response("<html>nope</html>", { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
+  it.each([
+    ["an unparseable body", () => new Response("<html>nope</html>")],
+    ["an empty list", () => listOf()],
+    ["a hash scheme it does not implement", () => Response.json({ algorithm: "md5", hashes: ["ab"] })],
+    ["a JSON null", () => Response.json(null)],
+  ])("treats a 200 carrying %s as a failure", async (_label, response) => {
+    // Accepting any of these would replace the blocklist with one that matches
+    // nothing and record it as a success, silently dropping the signal for the
+    // whole TTL.
+    vi.stubGlobal("fetch", vi.fn(async () => response()));
 
-    const blocklist = new UrlhausBlocklist();
+    const blocklist = new RemoteBlocklist();
     await blocklist.refreshIfStale();
 
-    expect(blocklist.ready, "an unparseable body was accepted as a copy").toBe(false);
+    expect(blocklist.ready, "an unusable body was accepted as a copy").toBe(false);
     expect(blocklist.size).toBe(0);
+  });
+
+  it("says so when a clean result was reached without the list", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 503 })));
+    const on = { expandLinks: false, blocklist: true, region: "AU" } as const;
+    const clean = { url: "https://ordinary-site.example/", region: "AU" };
+    expect(await callTool(on, "check_url", clean)).toMatch(/One check did not run/);
+    expect(await callTool(OFFLINE, "check_url", clean)).not.toMatch(/One check did not run/);
+  });
+
+  it("raises the score of a listed host through a tool call", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => listOf("known-bad.example")));
+    const options = { expandLinks: false, blocklist: true, region: "AU" } as const;
+    const text = await callTool(options, "check_url", { url: "https://known-bad.example/x", region: "AU" });
+    expect(text).toMatch(/URLhaus/);
   });
 
   it("serves the previous copy when a later refresh fails", async () => {
     // Losing contact with the feed is not evidence that its entries became
     // safe, so a failed refresh must not empty a good list.
     vi.useFakeTimers();
-    // A numeric id, not the literal "id": the parser skips a line starting
-    // with '"id"' as the CSV header, so a fixture using it is silently dropped.
-    const csv = '"123","2026-01-01","http://known-bad.tk/x","online","","","","",""';
-
     let attempt = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         attempt += 1;
         return attempt === 1
-          ? new Response(csv, { status: 200 })
+          ? listOf("known-bad.tk")
           : new Response(null, { status: 503 });
       }),
     );
 
-    const blocklist = new UrlhausBlocklist();
+    const blocklist = new RemoteBlocklist();
     await blocklist.refreshIfStale();
     expect(blocklist.has("known-bad.tk"), "the first copy did not load").toBe(true);
 
@@ -354,14 +374,11 @@ describe("MCP server — blocklist refresh", () => {
 
   it("shares one request across concurrent callers", async () => {
     // Every tool call asks for the blocklist, so a burst of calls must not
-    // become a burst of requests to abuse.ch.
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(String.raw`"123","2026-01-01","http://x.tk/","online","","","","",""`, { status: 200 }),
-    );
+    // become a burst of requests to the list.
+    const fetchMock = vi.fn(async () => listOf("x.tk"));
     vi.stubGlobal("fetch", fetchMock);
 
-    const blocklist = new UrlhausBlocklist();
+    const blocklist = new RemoteBlocklist();
     await Promise.all([
       blocklist.refreshIfStale(),
       blocklist.refreshIfStale(),
@@ -426,15 +443,15 @@ describe("MCP server — result formatting", () => {
     expect(formatted).toMatch(/no detection rules for this region/i);
   });
 
-  it("flags partial coverage too", () => {
+  it.each(["partial", "minimal"] as const)("flags %s coverage too", (coverage) => {
     const formatted = formatResult({
       verdict: "safe",
       score: 0,
       flags: [],
       details: "",
-      coverage: "partial",
+      coverage,
     });
-    expect(formatted).toMatch(/partial/i);
+    expect(formatted).toContain(`Coverage for this region is ${coverage}`);
   });
 
   it("never presents a safe verdict as a guarantee", () => {

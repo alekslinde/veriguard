@@ -72,7 +72,7 @@ export default function AnchorHeading({
         // Opacity rather than `hidden`: a focusable element that is display:none
         // cannot receive focus, so keyboard users would lose the anchor
         // entirely. focus-visible brings it back for them.
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-[var(--text-dim)] hover:text-[var(--clear)] transition-opacity text-[14px] font-normal no-underline"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-[var(--text-dim)] hover:text-[var(--clear-text)] transition-opacity text-[14px] font-normal no-underline"
         aria-label={`${t("docs.anchor.link")}: ${id}`}
       >
         ¶
@@ -80,7 +80,7 @@ export default function AnchorHeading({
       <button
         type="button"
         onClick={copyLink}
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 rounded-md border border-[var(--rule)] bg-[var(--ink-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear)] transition-all"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 rounded-md border border-[var(--rule)] bg-[var(--ink-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-dim)] hover:border-[var(--clear)] hover:text-[var(--clear-text)] transition-all"
         aria-label={`${t("docs.anchor.copy")}: ${id}`}
       >
         {copied ? t("npm.copied") : t("docs.anchor.copy")}

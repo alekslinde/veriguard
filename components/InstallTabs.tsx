@@ -127,7 +127,7 @@ export function ManagerTabs({
           // makes the focused tab the only tab stop, so it must say so.
           className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clear)] ${
             active === manager
-              ? "bg-[var(--ink-2)] text-[var(--clear)]"
+              ? "bg-[var(--ink-2)] text-[var(--clear-text)]"
               : "text-[var(--faint)] hover:text-[var(--text-dim)]"
           }`}
         >

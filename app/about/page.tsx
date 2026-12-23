@@ -27,7 +27,7 @@ const P = "text-[14.5px] text-[var(--text-dim)] leading-relaxed";
 // reads it, so the load-bearing clause of each one is lifted out of the body
 // colour rather than being left to bold alone.
 const STRONG = "font-semibold text-[var(--foreground)]";
-const LINK = "text-[var(--clear)] underline underline-offset-2 hover:no-underline";
+const LINK = "text-[var(--clear-text)] underline underline-offset-2 hover:no-underline";
 // Every section is a prose block at a reading measure. The old page wrapped all
 // seven in one 820px card, which made the whole page one object and gave the
 // headings nothing to sit against.
@@ -54,7 +54,7 @@ function DataCard({
 }) {
   return (
     <div className="bg-[var(--ink-2)] px-5 py-4 space-y-1.5">
-      <p className="font-[family-name:var(--font-mono-ui)] text-[10px] font-medium uppercase tracking-[0.09em] text-[var(--clear)]">
+      <p className="font-[family-name:var(--font-mono-ui)] text-[10px] font-medium uppercase tracking-[0.09em] text-[var(--clear-text)]">
         {kicker}
       </p>
       <h3 className="font-semibold text-[15px] text-[var(--foreground)]">{title}</h3>
@@ -316,8 +316,8 @@ export default function AboutPage() {
           </p>
           <p className={P}>
             It makes <strong className={STRONG}>one</strong> network request, and it is not about
-            you: it downloads a list of known malicious websites, on a timer, so it can recognise
-            them offline. That request carries no query and no body — every copy of the extension
+            you: it downloads a list of known malicious websites and keeps it for six hours, so it
+            can recognise them offline. That request carries no query and no body — every copy of the extension
             asks for the same list in the same way, and the server learns only that someone asked.
             There is deliberately no &ldquo;is this site dangerous?&rdquo; lookup, because that
             would tell us exactly which sites you are checking.
@@ -472,7 +472,7 @@ export default function AboutPage() {
             footer doing a job this page already does better, with room to say
             the scope claim in full rather than hiding it below sm. */}
         <div className="border-t border-[var(--rule)] pt-5 space-y-3">
-          <Link href="/" className="text-sm text-[var(--clear)] hover:underline underline-offset-2 font-medium">
+          <Link href="/" className="inline-flex items-center min-h-[24px] text-sm text-[var(--clear-text)] hover:underline underline-offset-2 font-medium">
             Check or report a scam →
           </Link>
           <p className="text-[13px] text-[var(--faint)] leading-relaxed max-w-[68ch]">

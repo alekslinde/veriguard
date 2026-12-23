@@ -29,6 +29,20 @@ function check(body: unknown, headers: Record<string, string> = {}): NextRequest
 
 const SCAM = "ATO: your tax refund is waiting, verify now at http://ato-refund.xyz";
 
+describe("POST /api/check — the body", () => {
+  it.each([["null", null], ["an array", []], ["non-string content", { content: 42 }], ["no content", {}]])(
+    "answers %s with a 400, not a server error",
+    async (_label, body) => {
+      expect((await POST(check(body))).status).toBe(400);
+    },
+  );
+
+  it("says when the blocklist was not consulted", async () => {
+    // The stub returns the empty set the loader gives when the feed is down.
+    expect((await (await POST(check({ content: SCAM }))).json()).blocklistChecked).toBe(false);
+  });
+});
+
 describe("POST /api/check region resolution", () => {
   it("reports the region it actually used", async () => {
     const res = await POST(check({ content: SCAM }));
@@ -140,5 +154,15 @@ describe("POST /api/check rate limiting", () => {
     for (let i = 0; i < 5; i++) {
       expect((await POST(checkFrom(ip))).status).toBe(200);
     }
+  });
+});
+
+describe("POST /api/check — IPv6 callers", () => {
+  it("does not hand out a fresh budget for each address in one block", async () => {
+    const { CHECK_RATE_LIMIT } = await import("@/lib/reportStore");
+    const from = async (ip: string) => (await POST(checkRequest({ content: "hello" }, { ip }))).status;
+    for (let i = 1; i <= CHECK_RATE_LIMIT; i++) expect(await from(`2001:db8:5:5::${i}`)).toBe(200);
+    expect(await from("2001:db8:5:5::ffff")).toBe(429);
+    expect(await from("2001:db8:5:6::1")).toBe(200);
   });
 });

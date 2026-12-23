@@ -117,7 +117,7 @@ function authChipClass(verdict: string): string {
   switch (verdict.toLowerCase()) {
     case "pass":
     case "bestguesspass":
-      return "bg-[var(--clear)]/12 border-[var(--clear)]/45 text-[var(--clear)]";
+      return "bg-[var(--clear)]/12 border-[var(--clear)]/45 text-[var(--clear-text)]";
     case "fail":
     case "permerror":
       return "bg-[var(--scam)]/12 border-[var(--scam)]/40 text-[var(--scam-text)]";
@@ -330,13 +330,13 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
     return (
       <div className="space-y-5 text-center py-4">
         <div
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--clear)]/12 border border-[var(--clear)]/45 text-2xl text-[var(--clear)]"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--clear)]/12 border border-[var(--clear)]/45 text-2xl text-[var(--clear-text)]"
           aria-hidden="true"
         >
           ✓
         </div>
         <div>
-          <h3 className="font-[family-name:var(--font-display)] font-semibold text-[var(--clear)] text-[23px] tracking-[-0.01em] mb-1.5">{t("report.success.title")}</h3>
+          <h3 className="font-[family-name:var(--font-display)] font-semibold text-[var(--clear-text)] text-[23px] tracking-[-0.01em] mb-1.5">{t("report.success.title")}</h3>
           <p className="text-[14.5px] leading-relaxed text-[var(--text-dim)]">{t("report.success.body")}</p>
         </div>
         <div className="bg-[var(--ink-2)] border border-[var(--rule)] rounded-lg px-4 py-3 inline-block mx-auto">
@@ -346,7 +346,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
           {reportId && (
             <Link
               href={`/submissions?q=${encodeURIComponent(reportId)}`}
-              className="block mt-1.5 text-[12px] text-[var(--clear)] hover:no-underline underline underline-offset-2"
+              className="block mt-1.5 text-[12px] text-[var(--clear-text)] hover:no-underline underline underline-offset-2"
             >
               {t("report.success.findIt")}
             </Link>
@@ -355,7 +355,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
         {totalReports !== null && (
           <p className="text-[13.5px] text-[var(--text-dim)]">
             {t("report.success.total", { n: totalReports.toLocaleString() })}{" "}
-            <Link href="/submissions" className="text-[var(--clear)] hover:no-underline underline underline-offset-2">
+            <Link href="/submissions" className="text-[var(--clear-text)] hover:no-underline underline underline-offset-2">
               {t("report.success.viewAll")}
             </Link>
           </p>
@@ -369,7 +369,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
           </button>
           <Link
             href="/submissions"
-            className="rounded-lg border border-[var(--rule)] px-4 py-2 text-[13.5px] text-[var(--clear)] hover:border-[var(--clear)] transition-colors"
+            className="rounded-lg border border-[var(--rule)] px-4 py-2 text-[13.5px] text-[var(--clear-text)] hover:border-[var(--clear)] transition-colors"
           >
             {t("report.success.community")}
           </Link>
@@ -382,7 +382,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
               {" "}{t("report.success.official.or")}{" "}
               <a
                 href={`tel:${helpline.number}`}
-                className="text-[var(--clear)] underline underline-offset-2 hover:no-underline"
+                className="text-[var(--clear-text)] underline underline-offset-2 hover:no-underline"
               >
                 {helpline.label}
               </a>
@@ -454,7 +454,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
                 onChange={() => setType(rt.value)}
                 className="sr-only"
               />
-              <span className={type === rt.value ? "text-[var(--clear)]" : "text-[var(--faint)]"}>
+              <span className={type === rt.value ? "text-[var(--clear-text)]" : "text-[var(--faint)]"}>
                 <rt.Icon />
               </span>
               <span>{t(rt.labelKey)}</span>
@@ -466,7 +466,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
       {/* For email type: show a summary of what was already parsed from the headers */}
       {type === "email" && (scamEmail || scamReplyTo || authSummary) && (
         <div className="rounded-lg border border-[var(--clear)]/35 bg-[var(--clear)]/[0.07] px-4 py-3 space-y-1.5 text-xs">
-          <p className="font-[family-name:var(--font-mono-ui)] text-[10.5px] font-medium uppercase tracking-[0.09em] text-[var(--clear)]">{t("report.extracted.heading")}</p>
+          <p className="font-[family-name:var(--font-mono-ui)] text-[10.5px] font-medium uppercase tracking-[0.09em] text-[var(--clear-text)]">{t("report.extracted.heading")}</p>
           {scamEmail && (
             <p className="font-[family-name:var(--font-mono-ui)] text-[var(--text-dim)] break-all">
               <span className="text-[var(--faint)]">{t("report.extracted.from")} </span>{scamEmail}
@@ -658,7 +658,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
               <button
                 type="button"
                 onClick={() => setShowSource(true)}
-                className="text-[12px] text-[var(--text-dim)] hover:text-[var(--clear)] underline underline-offset-2"
+                className="text-[12px] text-[var(--text-dim)] hover:text-[var(--clear-text)] underline underline-offset-2"
               >
                 {t("report.email.source.add")}
               </button>
@@ -726,7 +726,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
       {/* What the scrubber removes, named specifically. "Personal details are
           removed" is a claim the reader cannot check; a list they can match
           against their own message is one they can. Every item here is a
-          pattern in lib/piiScrubber.ts — see PATTERNS. */}
+          pattern in lib/piiScrubber.ts — see RULES. */}
       <div className="rounded-xl border border-[var(--rule)] border-l-2 border-l-[var(--clear)] bg-[var(--clear)]/[0.055] px-4 py-3">
         <p className="text-sm font-semibold text-[var(--foreground)] mb-1">
           {t("report.privacy.heading")}

@@ -9,7 +9,7 @@ a message without sending it anywhere.
 
 Documentation: [veriguard.app/packages](https://veriguard.app/packages).
 
-*Last reviewed: 2026-10-16.*
+*Last reviewed: 2026-12-23.*
 
 ```bash
 npm install @veriguard/detect
@@ -76,9 +76,11 @@ expansion through the API or ships without it.
 | `urlhausBlocklist` | **Not in this package.** It fetches a remote blocklist, so it stays app-side. `checkUrl` and friends take the blocklist as an argument; a client that has none passes an empty set and gets a verdict computed without it. |
 
 `urlhausBlocklist` staying out is deliberate. Bundling it would put a network
-call inside a package whose whole claim is that it makes none. The cost is that
-a bundled verdict and a server verdict can differ, which is a real product
-question — recorded in the roadmap rather than settled here.
+call inside a package whose whole claim is that it makes none. A bundled client
+that wants the list can read it from `https://veriguard.app/api/blocklist` as
+hostname hashes and match them with `hashedHostLookup` from `hostHash`, as the
+browser extension and the MCP server do. Without a copy of the list, a bundled
+verdict can differ from the website's.
 
 ## Layout
 

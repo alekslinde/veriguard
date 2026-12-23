@@ -149,6 +149,22 @@ describe("formatVerdictEmail", () => {
     expect(email.text).toMatch(/did not keep a copy/i);
   });
 
+  it("says a check did not run, but only where nothing was found", () => {
+    const reply = (verdict: "safe" | "likely_scam", blocklistChecked?: boolean) => {
+      const { text, html } = formatVerdictEmail({
+        results: [ident("url", verdict, "https://shop.example/")],
+        emailFlags: [],
+        pixelReport: null,
+        blocklistChecked,
+      });
+      return [text, html].map((part) => /One check did not run/.test(part));
+    };
+    expect(reply("safe", false)).toEqual([true, true]);
+    expect(reply("safe", true)).toEqual([false, false]);
+    expect(reply("safe")).toEqual([false, false]);
+    expect(reply("likely_scam", false)).toEqual([false, false]);
+  });
+
   it("ends with a report CTA linking to a prefilled form when siteUrl is given", () => {
     const email = formatVerdictEmail({
       results: [ident("email", "likely_scam", "scammer@evil.tk"), ident("url", "likely_scam", "https://evil.tk/login")],

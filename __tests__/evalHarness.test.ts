@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { toPrediction, validateCase } from "@/eval/schema";
 import { computeMetrics, wilson, type Outcome } from "@/eval/metrics";
+import { findRegressions } from "@/eval/baseline";
 import { checkThresholds } from "@/eval/report";
 import { loadCorpus } from "@/eval/corpus";
 import { join } from "node:path";
@@ -194,6 +195,27 @@ describe("checkThresholds", () => {
   it("treats a null threshold as ungated", () => {
     const m = computeMetrics([outcome("scam", "clean")]);
     expect(checkThresholds("CA", m, { recall: null, fpr: 0.02, coverage: null })).toEqual([]);
+  });
+});
+
+describe("findRegressions", () => {
+  const caught = outcome("scam", "flagged");
+  const missed = outcome("scam", "clean");
+  const wronged = outcome("benign", "flagged");
+  const fresh = outcome("scam", "clean");
+  const baseline = {
+    generatedAt: "2026-08-29",
+    suspiciousAs: "flagged",
+    predictions: { [caught.case.id]: "clean", [missed.case.id]: "flagged", [wronged.case.id]: "clean" },
+  };
+
+  it("names only the cases that were right and no longer are", () => {
+    const found = findRegressions(baseline, [caught, missed, wronged, fresh], "flagged");
+    expect(found?.map((r) => r.outcome)).toEqual([missed, wronged]);
+  });
+
+  it("answers null, not an empty list, when the policies differ", () => {
+    expect(findRegressions(baseline, [missed], "clean")).toBeNull();
   });
 });
 

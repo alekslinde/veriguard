@@ -4,6 +4,8 @@ A no-nonsense scam detector. Paste a suspicious link, text message, phishing ema
 
 Detection is region-aware: local government domains, banks, phone number formats, and the scams actually in circulation, with full coverage for Australia, the UK, US, New Zealand and Ireland.
 
+*Last reviewed: 2026-12-23.*
+
 ---
 
 ## What it does
@@ -15,7 +17,7 @@ There's no input-type picker to fuss with. **The app works out what you gave it*
 
 Under the hood it runs:
 
-- **Links** — checks URLs against a live malware/phishing blocklist ([URLhaus](https://urlhaus.abuse.ch), from abuse.ch), URL-shortener expansion, suspicious TLDs, IP-address hosting, typosquatted brand domains, and phishing keywords. Defanged links (`hxxp://evil[.]tk`) and schemeless ones (`evil.tk/login`) are recognised too, so sharing a link safely doesn't cost you the check.
+- **Links** — checks URLs against a live malware/phishing blocklist ([URLhaus](https://urlhaus.abuse.ch), from abuse.ch), URL-shortener expansion, suspicious TLDs, IP-address hosting, typosquatted brand domains, and phishing keywords. Defanged links (`hxxp://evil[.]tk`) and schemeless ones (`evil.tk/login`) are recognised too, so sharing a link safely doesn't cost you the check. The blocklist needs an abuse.ch Auth-Key (see [Running locally](#running-locally)), and it does not match on hosts that serve files for anyone, such as `github.com` or `drive.google.com` ([`lib/sharedHosts.ts`](lib/sharedHosts.ts)).
 - **Text messages** — urgency language, reward bait, requests for sensitive info, embedded suspicious links, and government-agency impersonation.
 - **Emails** — all the message checks plus sender-domain analysis, generic greetings, and **email authentication** (SPF / DKIM / DMARC) parsed straight from the raw headers. Forwarded emails are unwrapped back to the original scam, and **tracking pixels** are detected and flagged — both in the app pipeline around the scorer.
 - **Phone numbers** — line-type detection (mobile / fixed / VoIP / premium / free-call), region-specific premium-rate ranges, wangiri (one-ring) and premium-rate country risk, and spoofing-risk notes.
@@ -88,10 +90,14 @@ The schema is created automatically on first run — no migration runner (small 
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### URLhaus blocklist (`URLHAUS_AUTH_KEY`)
+
+The blocklist export needs a free Auth-Key from [auth.abuse.ch](https://auth.abuse.ch), set as `URLHAUS_AUTH_KEY` in `.env.local`. Without it checks still run, without this one signal, and a clean result says so.
+
 ### Cross-origin access (`CORS_ALLOWED_ORIGINS`)
 
-`/api/check` is the only route that answers cross-origin requests, and only from
-origins named in `CORS_ALLOWED_ORIGINS` (comma-separated). The site's own origin
+`/api/check` and `/api/blocklist` are the only routes that answer cross-origin
+requests, and only from origins named in `CORS_ALLOWED_ORIGINS` (comma-separated). The site's own origin
 is always allowed and does not need listing.
 
 **Leave it unset unless a non-web client exists.** Empty is the safe default and
@@ -153,7 +159,7 @@ The educational modules — [`threatRadar.ts`](lib/threatRadar.ts) and [`scamCal
 
 The only outbound calls are to fixed, trusted infrastructure — the URLhaus blocklist (abuse.ch) and HEAD requests to a whitelist of known URL-shortener hosts to expand short links. Neither involves sending the content you paste off-device for analysis.
 
-**That promise is enforced, not just stated.** [`__tests__/privacyInvariant.test.ts`](__tests__/privacyInvariant.test.ts) runs the real engine over real scam inputs with the network intercepted and fails the build if any host from the submitted content is contacted; a lint rule bans Node's network modules from the detector entirely, covering the DNS and socket paths the test can't see. The engine takes its network transport as an argument, so with none supplied it cannot reach the network at all.
+**That promise is enforced, not just stated.** [`__tests__/privacyInvariant.test.ts`](__tests__/privacyInvariant.test.ts) runs the real engine over real scam inputs with the network intercepted and fails the build if any host from the submitted content, other than an allowlisted URL shortener, is contacted; a lint rule bans Node's network modules from the detector entirely, covering the DNS and socket paths the test can't see. The engine takes its network transport as an argument, so with none supplied it cannot reach the network at all.
 
 Because the logic is heuristic and transparent, it's intentionally open source — obscuring the keyword lists wouldn't stop sophisticated scammers (who already know what triggers spam filters), but it would make it harder for the community to contribute improvements.
 
