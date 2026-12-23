@@ -1,6 +1,6 @@
 # Scam calendar — maintenance
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-23.*
 
 The scam calendar (`lib/scamCalendar.ts`) teaches people what's *likely* at this
 time of year: tax season, the Christmas parcel rush, romance scams around
@@ -83,7 +83,7 @@ check *now*.
    An `UNVERIFIED` citation still needs a look: ask for the site's **root**
    in a browser. If the root answers and the path does not, the page moved
    (Garda, 2026-09-11); if the root refuses too, it is edge protection
-   (Action Fraud). Set `expect: "blocked"` (or `"geofenced"`, for a host that
+   (Report Fraud). Set `expect: "blocked"` (or `"geofenced"`, for a host that
    drops connections from outside its own country) only after opening it in a
    real browser, and write the verification down next to it. A test requires
    that comment, because the flag creates the one thing this archive exists to

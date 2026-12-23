@@ -496,6 +496,27 @@ const AU_SEASONS: ScamSeason[] = [
   },
 ];
 
+// ── Shared by every region but Australia ─────────────────────────────────────
+//
+// The romance script is the same everywhere, so its safety advice lives once.
+// Five copies of it told readers that someone who won't video call is the scam,
+// which reads as "a video call proves they're real" — and it no longer does.
+// Australia keeps its own wording, from its own state warnings.
+
+const ROMANCE_WHY =
+  "Valentine's Day puts dating front of mind, and these scams are patient: a contact made now may not ask for money for months.";
+
+const ROMANCE_LURES = [
+  "Fast-moving affection from someone who always has a reason not to meet",
+  "A quick push to move from the dating app to WhatsApp or Telegram",
+  "A video call that looks real but was faked with AI",
+  "A crypto or investment \"opportunity\" introduced by a new partner",
+  "An emergency needing money before you've ever met",
+];
+
+const ROMANCE_ADVICE =
+  "Don't send money, ID or bank details to anyone you haven't met in person. Dodging video calls is a warning sign, but getting one proves nothing, because those can be faked. Treat any talk of investing as the scam, reverse-image-search their photos, and tell a friend about them.";
+
 // ── United Kingdom ────────────────────────────────────────────────────────────
 //
 // The tax anchor is the Self Assessment deadline (31 January), not a July peak
@@ -507,9 +528,12 @@ const GB = {
   // so CI cannot verify it either way. Verified in a browser 2026-09-11 and it is
   // still the UK's national reporting body. Contrast Garda, which 403'd on a path
   // that had genuinely moved while its root answered — that asymmetry is the tell.
-  actionfraud: { label: "Action Fraud", url: "https://www.actionfraud.police.uk", expect: "blocked" },
+  // Replaced Action Fraud, whose old address now redirects here.
+  reportfraud: { label: "Report Fraud", url: "https://www.reportfraud.police.uk" },
   ncsc: { label: "NCSC", url: "https://www.ncsc.gov.uk/collection/phishing-scams" },
   hmrc: { label: "HMRC", url: "https://www.gov.uk/report-suspicious-emails-websites-phishing" },
+  hmrcwarning: { label: "HMRC scam warning", url: "https://www.gov.uk/government/news/nearly-2000-self-assessment-scams-reported" },
+  energypayment: { label: "GOV.UK", url: "https://www.gov.uk/government/news/100-household-energy-payment-factsheet" },
   takefive: { label: "Take Five", url: "https://takefive-stopfraud.org.uk" },
   citizensadvice: { label: "Citizens Advice", url: "https://www.citizensadvice.org.uk/consumer/scams/check-if-something-might-be-a-scam" },
 } satisfies Record<string, SeasonSource>;
@@ -524,16 +548,18 @@ const GB_SEASONS: ScamSeason[] = [
     lures: [
       "\"You are due a tax rebate — claim before the deadline\"",
       "\"HMRC: outstanding tax, legal action will follow\"",
+      "An email about an unclaimed tax repayment, with an attachment that opens a fake GOV.UK page",
       "Fake HMRC and Government Gateway login pages",
       "\"Your National Insurance number has been compromised\"",
     ],
-    advice: "HMRC never texts or emails a link to claim a refund or to pay. Sign in through GOV.UK yourself, and report suspicious messages to phishing@hmrc.gov.uk.",
-    sources: [GB.hmrc, GB.actionfraud],
-    // Re-checked 2026-09-29: HMRC reachable; Action Fraud still refuses every
-    // automated request and stays flagged `blocked`, re-verified in a browser as
-    // the flag's contract requires. No sweep since 2026-09-11 records a change to
-    // this season. Content unchanged.
-    reviewed: "2026-09-29",
+    advice: "HMRC never emails, texts or phones to tell you about a refund, and never asks for personal or bank details by email or text. Sign in through GOV.UK or the HMRC app yourself. Forward suspicious emails to phishing@hmrc.gov.uk and texts to 60599.",
+    sources: [GB.hmrc, GB.hmrcwarning, GB.reportfraud],
+    // Re-checked 2026-12-23 against HMRC's warning of 17 November 2026, read at
+    // source: the deadline is 31 January 2027, and about 900 of the 1,704 Self
+    // Assessment scams reported in a year were one refund email whose attachment
+    // led to a fake GOV.UK page. That lure is added, and the advice now matches
+    // HMRC's own list of what it never does. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "black-friday",
@@ -548,11 +574,14 @@ const GB_SEASONS: ScamSeason[] = [
       "Prices far below the going rate on hard-to-get items",
     ],
     advice: "Type the retailer's address in yourself rather than tapping an ad or text. Pay by card for the protection it gives, and be wary of a shop that only takes bank transfer.",
-    sources: [GB.takefive, GB.actionfraud],
+    sources: [GB.takefive, GB.reportfraud],
     // Re-checked 2026-09-29: Take Five and Action Fraud both refuse automated
     // requests and are handled by the checker's ladder; Action Fraud carries the
     // `blocked` flag and was re-verified in a browser. No sweep since 2026-09-11
     // records a change to this season. Content unchanged.
+    //
+    // 2026-12-23: Action Fraud's citation replaced by Report Fraud's, which took
+    // over from it. The season itself was not reviewed, so its date stands.
     reviewed: "2026-09-29",
   },
   {
@@ -568,38 +597,36 @@ const GB_SEASONS: ScamSeason[] = [
       "A small \"customs charge\" on an item from abroad",
     ],
     advice: "Couriers don't ask for card details by text to release a parcel. Track it on the courier's own app or site using the reference from the sender.",
-    sources: [GB.actionfraud, GB.ncsc],
-    // Re-checked 2026-09-29: NCSC reachable, Action Fraud blocked-and-flagged as
-    // above. The 2026-09-27 sweep recorded a Royal Mail customs-duty email
-    // campaign, already covered by the customs-charge lure listed above and by
-    // shipped detection, so nothing is added. Content unchanged.
-    reviewed: "2026-09-29",
+    sources: [GB.reportfraud, GB.ncsc],
+    // Re-checked 2026-12-23: the 2026-12-13 and 2026-12-20 sweeps both recorded the
+    // Royal Mail and Evri fee texts returning this December, as listed above.
+    // Content unchanged. Report Fraud refuses automated requests; its home page was
+    // read from an Internet Archive capture dated 20 December 2026.
+    reviewed: "2026-12-23",
   },
   {
     id: "romance",
     title: "Valentine's & romance scams",
     window: { startMonth: 1, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
-    why: "Dating-app sign-ups spike around Valentine's Day, and romance scams are patient — the contact made now is the one asking for money months later.",
-    lures: [
-      "Fast-moving affection from someone who won't video call",
-      "A crypto or investment \"opportunity\" introduced by a new partner",
-      "An emergency needing money before you've ever met",
-    ],
-    advice: "Anyone who won't video call, and anyone who steers the chat towards investing, is following a script. Never send money — and reverse-image-search their photos.",
-    sources: [GB.actionfraud, GB.citizensadvice],
-    // Re-checked 2026-09-29: Citizens Advice reachable, Action Fraud blocked
-    // and flagged as above. No sweep since 2026-09-11 records a change to this
-    // season.
-    // Content unchanged.
-    reviewed: "2026-09-29",
+    why: ROMANCE_WHY,
+    lures: ROMANCE_LURES,
+    advice: ROMANCE_ADVICE,
+    sources: [GB.reportfraud, GB.citizensadvice],
+    // Re-checked 2026-12-23. Report Fraud (May 2026, read from an archive capture)
+    // notes more AI-generated images and messages, and lists dodging video calls as
+    // a warning sign. That a call proves nothing is from the Arizona Attorney
+    // General and the RCMP, cited in the US and CA seasons: the technology does not
+    // stop at a border. The dating-app sign-ups claim had no source and is gone.
+    // Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "winter-energy",
     title: "Winter energy & cost-of-living",
     window: { startMonth: 10, startDay: 1, endMonth: 3, endDay: 31 },
     confidence: "elevated",
-    why: "Winter bills are high and government support schemes are in the news, so both \"you're owed a rebate\" and \"pay now or be cut off\" find willing readers. The Ofgem price cap changes on 1 October, and the announcement is reliably followed within days by a wave of \"allowance\" and \"rebate\" texts riding the coverage.",
+    why: "Winter bills are high and government support schemes are in the news, so both \"you're owed a rebate\" and \"pay now or be cut off\" find willing readers. The Ofgem price cap changes every three months, including 1 October and 1 January, and the announcement is reliably followed within days by a wave of \"allowance\" and \"rebate\" texts riding the coverage.",
     lures: [
       "\"You're eligible for an energy rebate — apply now\"",
       "Fake supplier disconnection notices",
@@ -609,14 +636,16 @@ const GB_SEASONS: ScamSeason[] = [
       "\"You are eligible for an energy support allowance of £350 — claim at …\"",
       "\"Claim your bill rebate\" in the days after a price-cap announcement",
     ],
-    advice: "Government support is applied automatically or through GOV.UK — never a link asking for your bank details. The DWP writes by letter or through your Universal Credit journal; it doesn't text you an eligibility form. Check any bill by logging in to your supplier directly. A price-cap change in the news is not a reason to trust a text about it — that is precisely when these arrive.",
-    sources: [GB.takefive, GB.citizensadvice],
-    // Re-checked 2026-09-29: Citizens Advice reachable, Take Five handled by the
-    // checker's ladder. Reviewed deliberately just before the window opens on 1
-    // October, which is also when the price-cap wave this season describes
-    // arrives. No sweep since 2026-09-06 records a change to it, and the quarterly
-    // cap change remains the documented trigger. Content unchanged.
-    reviewed: "2026-09-29",
+    advice: "Never enter bank details from a link in a text or email. One real scheme does ask for them this winter: from 4 January 2027 councils in England are paying a £100 Household Energy Payment. If you pay council tax by Direct Debit it should arrive on its own. If not, your council should write to you, so go to its website by typing the address yourself. There is no rush, because if you give no details by 1 March it normally goes to your council tax account instead. The DWP writes by letter or through your Universal Credit journal; it doesn't text you an eligibility form. Check any bill by logging in to your supplier directly. A price-cap change in the news is not a reason to trust a text about it — that is precisely when these arrive.",
+    sources: [GB.energypayment, GB.takefive, GB.citizensadvice],
+    // Re-checked 2026-12-23. The advice said government support never asks for bank
+    // details, which stopped being true: the GOV.UK factsheet says councils ask
+    // households without a Direct Debit for theirs, and the guidance to councils has
+    // them do it by letter in December and January. No warning about a fake version
+    // was found, so it is in the advice and not in the lures. REMOVE that passage
+    // after the scheme closes on 31 May 2027. Ofgem confirms the cap also changes on
+    // 1 January. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "summer-holiday",
@@ -631,7 +660,7 @@ const GB_SEASONS: ScamSeason[] = [
       "Cloned travel-agent websites",
     ],
     advice: "Book with an ATOL/ABTA-protected provider and pay by card. If a listing pushes you to pay by transfer or off-platform, walk away.",
-    sources: [GB.actionfraud, GB.citizensadvice],
+    sources: [GB.reportfraud, GB.citizensadvice],
     // Re-checked 2026-09-29: Citizens Advice reachable, Action Fraud blocked
     // and flagged as above. No sweep since 2026-09-11 records a change to this
     // season.
@@ -643,6 +672,9 @@ const GB_SEASONS: ScamSeason[] = [
     // spike. Both are detected — DVLA payment-failure phrasing shipped from the
     // 2026-09-13 sweep, and TV Licensing is already an authority and
     // no-link-sender entry — so this is a surface decision, not a coverage gap.
+    //
+    // 2026-12-23: Action Fraud's citation replaced by Report Fraud's, which took
+    // over from it. The season itself was not reviewed, so its date stands.
     reviewed: "2026-09-29",
   },
 ];
@@ -655,7 +687,10 @@ const GB_SEASONS: ScamSeason[] = [
 const US = {
   ftc: { label: "FTC", url: "https://consumer.ftc.gov/scams" },
   irs: { label: "IRS", url: "https://www.irs.gov/newsroom/tax-scams-consumer-alerts" },
-  uspis: { label: "USPIS", url: "https://www.uspis.gov/news" },
+  idahoag: { label: "Idaho Attorney General", url: "https://www.ag.idaho.gov/newsroom/attorney-general-labrador-warns-idahoans-about-tariff-rebate-text-scam/" },
+  uspis: { label: "USPIS", url: "https://www.uspis.gov/news/scam-article/smishing-package-tracking-text-scams" },
+  healthcare: { label: "HealthCare.gov", url: "https://www.healthcare.gov/quick-guide/dates-and-deadlines/" },
+  azag: { label: "Arizona Attorney General", url: "https://www.azag.gov/valentines-day-romance-scams" },
   cisa: { label: "CISA", url: "https://www.cisa.gov/secure-our-world" },
   studentaid: { label: "Federal Student Aid", url: "https://studentaid.gov/announcements-events/scams" },
 } satisfies Record<string, SeasonSource>;
@@ -671,16 +706,19 @@ const US_SEASONS: ScamSeason[] = [
       "\"Your tax refund is pending — verify your details\"",
       "\"IRS final notice: back taxes owed, arrest warrant issued\"",
       "Fake IRS and state tax login pages",
+      "A QR code to \"verify\" your IRS account",
+      "\"Your $2,000 tariff rebate is ready — respond now to receive it\"",
       "\"Verify your identity to release your refund\"",
       "\"Tax Resolution Oversight Department — final notice\"",
     ],
-    advice: "The IRS makes first contact by mail, never by text or email, and never threatens arrest. Don't click — check your account at IRS.gov by typing it in yourself. An official-sounding department you've never heard of is a made-up name, not a real office.",
-    sources: [US.irs, US.ftc],
-    // Re-checked 2026-09-29: both citations reachable. Adds the invented "Tax
-    // Resolution Oversight Department" letterhead shipped from the 2026-08-23
-    // sweep — a fake IRS sub-agency, so it belongs with the existing IRS lures
-    // rather than in a season of its own. Window and confidence unchanged.
-    reviewed: "2026-09-29",
+    advice: "The IRS generally makes first contact by mail, and never threatens arrest. Don't click a link or scan a code — check your account at IRS.gov by typing it in yourself. No real government payment needs you to reply to a text to get it. An official-sounding department you've never heard of is a made-up name, not a real office.",
+    sources: [US.irs, US.idahoag, US.ftc],
+    // Re-checked 2026-12-23. The IRS "Dirty Dozen" for 2026 puts emails and texts
+    // first, now with QR codes, and says it "generally" writes by mail first, so the
+    // advice no longer says always. The tariff-rebate text comes from the 2026-11-08
+    // sweep and the Idaho Attorney General. The IRS had not announced a 2027 opening
+    // date. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "black-friday",
@@ -712,35 +750,35 @@ const US_SEASONS: ScamSeason[] = [
       "\"A small redelivery fee is required\"",
       "\"Customs charge unpaid — package on hold\"",
     ],
-    advice: "The Postal Service doesn't text you for a fee or address unless you signed up for tracking. Check with the carrier's official site using the number from the sender.",
+    advice: "The Postal Service only texts you if you asked it to track that package, never charges for tracking, and never includes a link. Check with the carrier's official site using the number from the sender.",
     sources: [US.uspis, US.ftc],
-    // Re-checked 2026-09-29: both citations reachable, no sweep since 2026-08-10
-    // records a change to this season. Content unchanged.
-    reviewed: "2026-09-29",
+    // Re-checked 2026-12-23 against the Postal Inspection Service's page on package
+    // texts, now cited in place of its news index. It says a genuine tracking text
+    // has no link, which is the clearest check there is, so the advice leads with
+    // it. The 2026-12-20 sweep found the same lures running this December.
+    reviewed: "2026-12-23",
   },
   {
     id: "romance",
     title: "Valentine's & romance scams",
     window: { startMonth: 1, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
-    why: "Dating-app sign-ups spike around Valentine's Day, and romance scams are patient — the contact made now is the one asking for money months later.",
-    lures: [
-      "Fast-moving affection from someone who won't video call",
-      "A crypto or investment \"opportunity\" introduced by a new partner",
-      "An emergency needing money before you've ever met",
-    ],
-    advice: "Anyone who won't video call, and anyone who moves the chat toward investing, is running a script. Never send money — and reverse-image-search their photos.",
-    sources: [US.ftc],
-    // Re-checked 2026-09-29: citation reachable, no sweep since 2026-08-10
-    // records a change to this season. Content unchanged.
-    reviewed: "2026-09-29",
+    why: ROMANCE_WHY,
+    lures: ROMANCE_LURES,
+    advice: ROMANCE_ADVICE,
+    sources: [US.ftc, US.azag],
+    // Re-checked 2026-12-23. The Arizona Attorney General (12 February 2026) says
+    // "even video calls are no longer proof of identity", which made the old advice
+    // unsafe, since it treated a video call as the test. The dating-app sign-ups
+    // claim had no source and is gone. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "open-enrollment",
     title: "Health insurance open enrollment",
-    window: { startMonth: 11, startDay: 1, endMonth: 1, endDay: 15 },
+    window: { startMonth: 11, startDay: 1, endMonth: 1, endDay: 31 },
     confidence: "elevated",
-    why: "ACA open enrollment fills late fall with genuine plan messages, so fake \"navigators\" and bogus low-cost plans blend into the noise.",
+    why: "ACA open enrollment fills late fall and early winter with genuine plan messages, so fake \"navigators\" and bogus low-cost plans blend into the noise.",
     lures: [
       "\"Limited-time health plan — enroll now for $0 premium\"",
       "Robocalls offering to sign you up over the phone",
@@ -748,12 +786,13 @@ const US_SEASONS: ScamSeason[] = [
       "Fake marketplace and insurer login pages",
     ],
     advice: "Enroll only through HealthCare.gov or your state marketplace, typed in yourself. Real plans don't cold-call you for payment or your Social Security number.",
-    sources: [US.ftc, US.cisa],
-    // Re-checked 2026-09-29: both citations reachable. The Medicare Part D cap
-    // lure has been carried as deferred across several sweeps for want of SMS
-    // evidence, so nothing is added here — the existing Medicare verification
-    // lure already covers the shape a reader would meet.
-    reviewed: "2026-09-29",
+    sources: [US.healthcare, US.ftc, US.cisa],
+    // Re-checked 2026-12-23. HealthCare.gov now says enrollment "ends January 31
+    // this year", so the window closes on 31 January instead of the 15th. That is
+    // an extension for 2027 coverage: the same page still lists 15 January as the
+    // usual date, so CHECK IT AGAIN before November 2027. States with their own
+    // marketplace set their own dates. Lures unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "disaster-relief",
@@ -819,6 +858,7 @@ const CA = {
   cafc: { label: "Anti-Fraud Centre", url: "https://antifraudcentre-centreantifraude.ca" },
   cra: { label: "CRA", url: "https://www.canada.ca/en/revenue-agency/corporate/security/protect-yourself-against-fraud.html" },
   competition: { label: "Competition Bureau", url: "https://competition-bureau.canada.ca/en/fraud-and-scams" },
+  rcmp: { label: "RCMP", url: "https://rcmp.ca/en/bc/richmond/news/2026/11/4358985" },
   getcybersafe: { label: "Get Cyber Safe", url: "https://www.getcybersafe.gc.ca" },
 } satisfies Record<string, SeasonSource>;
 
@@ -835,13 +875,13 @@ const CA_SEASONS: ScamSeason[] = [
       "Fake CRA My Account login pages",
       "\"Your SIN has been suspended\"",
     ],
-    advice: "The CRA never demands payment by e-Transfer, gift card or crypto, and never threatens arrest. Sign in to My Account by typing canada.ca yourself.",
+    advice: "The CRA never sends a refund by e-Transfer or text, never takes gift cards or crypto, and never threatens arrest. Sign in to My Account by typing canada.ca yourself.",
     sources: [CA.cra, CA.cafc],
-    // Re-checked 2026-09-29: citations reachable. The Canadian sweeps since this
-    // date recorded no new text-side signal — CRA and Anti-Fraud Centre
-    // impersonation stays covered by existing authority and urgency entries.
-    // Content unchanged.
-    reviewed: "2026-09-29",
+    // Re-checked 2026-12-23 against the CRA's "Recognize a scam" page (read from an
+    // archive capture of January 2026), which says it does not send refunds or
+    // payments by e-transfer or text. The advice only covered payments, while the
+    // first lure is a refund. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "black-friday",
@@ -875,26 +915,24 @@ const CA_SEASONS: ScamSeason[] = [
     ],
     advice: "Canada Post doesn't text you for a fee to release a parcel. Track it on the carrier's own site using the number from the sender.",
     sources: [CA.cafc, CA.getcybersafe],
-    // Re-checked 2026-09-29: citations reachable. The Canadian sweeps since this
-    // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    // Re-checked 2026-12-23: the 2026-11-22 sweep re-checked the Canada Post
+    // customs-fee texts, which match the lures above. Content unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "romance",
     title: "Valentine's & romance scams",
     window: { startMonth: 1, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
-    why: "Dating-app sign-ups spike around Valentine's Day, and romance scams are patient — the contact made now is the one asking for money months later.",
-    lures: [
-      "Fast-moving affection from someone who won't video call",
-      "A crypto or investment \"opportunity\" introduced by a new partner",
-      "An emergency needing money before you've ever met",
-    ],
-    advice: "Anyone who won't video call, and anyone who moves the chat toward investing, is running a script. Never send money — and reverse-image-search their photos.",
-    sources: [CA.cafc],
-    // Re-checked 2026-09-29: citations reachable. The Canadian sweeps since this
-    // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    why: ROMANCE_WHY,
+    lures: ROMANCE_LURES,
+    advice: ROMANCE_ADVICE,
+    sources: [CA.cafc, CA.rcmp],
+    // Re-checked 2026-12-23. The Richmond RCMP (November 2026) says AI now produces
+    // "even live video calls", which made the old advice unsafe, since it treated a
+    // video call as the test. The dating-app sign-ups claim had no source and is
+    // gone. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "winter-utility",
@@ -910,9 +948,10 @@ const CA_SEASONS: ScamSeason[] = [
     ],
     advice: "Utilities give written notice and never demand gift cards or crypto. Hang up and call the number on a real bill to check your account.",
     sources: [CA.cafc, CA.competition],
-    // Re-checked 2026-09-29: citations reachable. The Canadian sweeps since this
-    // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    // Re-checked 2026-12-23: no newer warning was found, and Alberta's Utilities
+    // Consumer Advocate describes the same disconnection threats and rebate offers.
+    // Content unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "summer-travel",
@@ -944,6 +983,8 @@ const IE = {
   fraudsmart: { label: "FraudSMART", url: "https://www.fraudsmart.ie" },
   revenue: { label: "Revenue", url: "https://www.revenue.ie/en/online-services/support/security/index.aspx" },
   ccpc: { label: "CCPC", url: "https://www.ccpc.ie/manage-your-money/scams-and-frauds" },
+  ccpcromance: { label: "CCPC", url: "https://www.ccpc.ie/manage-your-money/scams-and-frauds/common-scams/romance-scams" },
+  energydept: { label: "Department of Energy", url: "https://www.gov.ie/en/department-of-climate-energy-and-the-environment/publications/alert-on-scam-phone-calls-text-messages-and-emails/" },
   garda: { label: "Garda", url: "https://www.garda.ie/en/crime/fraud/" },
 } satisfies Record<string, SeasonSource>;
 
@@ -999,26 +1040,24 @@ const IE_SEASONS: ScamSeason[] = [
     ],
     advice: "An Post doesn't text you for a fee by link to release a parcel. Track it on the courier's own site using the reference from the sender.",
     sources: [IE.fraudsmart, IE.garda],
-    // Re-checked 2026-09-29: citations reachable. The Irish sweeps since this
-    // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    // Re-checked 2026-12-23: the 2026-12-13 and 2026-12-20 sweeps both recorded the
+    // An Post and customs-fee texts continuing, as listed above. Content unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "romance",
     title: "Valentine's & romance scams",
     window: { startMonth: 1, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
-    why: "Dating-app sign-ups spike around Valentine's Day, and romance scams are patient — the contact made now is the one asking for money months later.",
-    lures: [
-      "Fast-moving affection from someone who won't video call",
-      "A crypto or investment \"opportunity\" introduced by a new partner",
-      "An emergency needing money before you've ever met",
-    ],
-    advice: "Anyone who won't video call, and anyone who steers the chat towards investing, is following a script. Never send money — and reverse-image-search their photos.",
-    sources: [IE.fraudsmart, IE.garda],
-    // Re-checked 2026-09-29: citations reachable. The Irish sweeps since this
-    // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    why: ROMANCE_WHY,
+    lures: ROMANCE_LURES,
+    advice: ROMANCE_ADVICE,
+    sources: [IE.ccpcromance, IE.fraudsmart, IE.garda],
+    // Re-checked 2026-12-23. The CCPC says to be cautious if someone avoids live
+    // video, and also that a convincing photo or video "does not prove that the
+    // person is genuine". The old advice gave only the first half. The dating-app
+    // sign-ups claim had no source and is gone. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "winter-energy",
@@ -1028,15 +1067,18 @@ const IE_SEASONS: ScamSeason[] = [
     why: "Winter bills are high and support schemes are in the news, so both \"you're owed a credit\" and \"pay now or be cut off\" find willing readers.",
     lures: [
       "\"You're due an energy credit — confirm your bank details\"",
+      "\"You qualify for a reduced electricity bill through the Emergency Benefit Scheme\", from \"GOV IE\"",
       "Fake supplier disconnection notices",
       "\"Electric Ireland/SSE refund pending — verify to release it\"",
       "Fake government cost-of-living payment messages",
     ],
-    advice: "Government supports are applied automatically or through official channels — never a link asking for your bank details. Check any bill by logging in to your supplier directly.",
-    sources: [IE.fraudsmart, IE.ccpc],
-    // Re-checked 2026-09-29: citations reachable. The Irish sweeps since this
-    // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    advice: "Government departments never phone, text or email you out of the blue asking for bank details. Look up any scheme on gov.ie yourself. Check any bill by logging in to your supplier directly.",
+    sources: [IE.energydept, IE.fraudsmart, IE.ccpc],
+    // Re-checked 2026-12-23. The Department of Energy (28 January 2026) warned of
+    // more scam texts about energy grants, and RTÉ (30 January 2026) quoted the
+    // "Emergency Benefit Scheme" text, which borrows the name of a real past scheme.
+    // The advice now uses the Department's own rule. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "summer-holiday",
@@ -1089,6 +1131,8 @@ const NZ = {
   // individuals to Own Your Online — so the BODY changed, not just the URL.
   // Citing "CERT NZ" now names an organisation that no longer publishes.
   cert: { label: "Own Your Online (NCSC)", url: "https://www.ownyouronline.govt.nz/personal/get-protected/" },
+  certromance: { label: "Own Your Online (NCSC)", url: "https://www.ownyouronline.govt.nz/personal/know-the-risks/common-risks-and-threats/romance-or-dating-scams/" },
+  nzcouriers: { label: "New Zealand Couriers", url: "https://help.nzcouriers.co.nz/service-updates/scams-and-fraud-safety" },
   netsafe: { label: "Netsafe", url: "https://netsafe.org.nz/scams/" },
   ird: { label: "Inland Revenue", url: "https://www.ird.govt.nz/managing-my-tax/scams" },
   consumerprotection: { label: "Consumer Protection", url: "https://www.consumerprotection.govt.nz/general-help/scamwatch/" },
@@ -1139,32 +1183,31 @@ const NZ_SEASONS: ScamSeason[] = [
     why: "You're genuinely waiting on parcels, so a \"missed delivery\" or \"customs fee\" text is a guess that pays off far more often than usual.",
     lures: [
       "\"NZ Post: a fee is due to redeliver your parcel\"",
-      "Fake NZ Post and CourierPost tracking pages",
+      "Fake NZ Post, CourierPost and NZ Couriers tracking pages",
       "\"A customs charge is due on your item\"",
       "\"Update your address to receive your parcel\"",
     ],
     advice: "NZ Post doesn't text you for a fee by link to release a parcel. Track it on the courier's own site using the reference from the sender.",
-    sources: [NZ.netsafe, NZ.consumerprotection],
-    // Re-checked 2026-09-29: citations reachable. The New Zealand sweeps since
-    // this date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    sources: [NZ.nzcouriers, NZ.netsafe, NZ.consumerprotection],
+    // Re-checked 2026-12-23. New Zealand Couriers posted a scam alert on 3 December
+    // 2026: a text in its name blames a wrong address and threatens extra charges.
+    // It joins the lures. Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "romance",
     title: "Valentine's & romance scams",
     window: { startMonth: 1, startDay: 20, endMonth: 2, endDay: 28 },
     confidence: "elevated",
-    why: "Dating-app sign-ups spike around Valentine's Day, and romance scams are patient — the contact made now is the one asking for money months later.",
-    lures: [
-      "Fast-moving affection from someone who won't video call",
-      "A crypto or investment \"opportunity\" introduced by a new partner",
-      "An emergency needing money before you've ever met",
-    ],
-    advice: "Anyone who won't video call, and anyone who moves the chat toward investing, is running a script. Never send money — and reverse-image-search their photos.",
-    sources: [NZ.netsafe, NZ.consumerprotection],
-    // Re-checked 2026-09-29: citations reachable. The New Zealand sweeps since
-    // this date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    why: ROMANCE_WHY,
+    lures: ROMANCE_LURES,
+    advice: ROMANCE_ADVICE,
+    sources: [NZ.certromance, NZ.netsafe, NZ.consumerprotection],
+    // Re-checked 2026-12-23. Own Your Online says the photos and videos a scammer
+    // sends may be AI-generated, so the old advice, which treated a video call as
+    // the test, was unsafe. The dating-app sign-ups claim had no source and is gone.
+    // Window unchanged.
+    reviewed: "2026-12-23",
   },
   {
     id: "winter-power",
@@ -1194,15 +1237,16 @@ const NZ_SEASONS: ScamSeason[] = [
       "A holiday rental or bach well below market price, paid by bank transfer",
       "Fake flight and package deals on social media",
       "\"Confirm your booking\" links to fake airline or hotel pages",
+      "\"Your payment didn't go through\" — with a link to pay somewhere else",
       "Cloned travel-agency websites",
     ],
     advice: "Book through a platform you know and pay by credit card, never a direct transfer to a person. If a listing pushes you off-platform to pay, walk away.",
     sources: [NZ.consumerprotection, NZ.netsafe],
-    // Re-checked 2026-09-29: citations reachable. The New Zealand sweeps since
-    // this date recorded no new text-side signal — the reported bank-impersonation
-    // rise is a volume shift; the NZ bank set is already carried in the brand and
-    // typosquat lists. Content unchanged.
-    reviewed: "2026-09-29",
+    // Re-checked 2026-12-23. Netsafe told 1News (29 September 2026) that fake
+    // listings are happening here, and named the sign to watch for: a message that
+    // the payment failed, with a link to another payment page. Added above. Window
+    // unchanged.
+    reviewed: "2026-12-23",
   },
 ];
 
