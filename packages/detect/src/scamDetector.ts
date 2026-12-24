@@ -18,6 +18,7 @@ import { linksStayWithSender, readsAsPasswordNotice } from "./passwordNotice";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
+import { freeMeansAvailable, isEverydayMoneyTalk } from "./everydayMoney";
 import { registryScore, type Channel, type SignalDef } from "./signalRegistry";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -2412,8 +2413,20 @@ export function checkSms(
   const claimIsAlwaysNoun =
     /\bclaims?\b/i.test(text) &&
     (text.match(/\bclaims?\b/gi) ?? []).length === (text.match(CLAIM_AS_NOUN) ?? []).length;
+  // "Never share your PIN or password" is a bank's safety tip when the message
+  // offers nowhere to go. With a link or a number it may be there to reassure.
+  const offersNowhereToGo =
+    !/https?:\/\//i.test(text) && !hasDialableNumber(text) &&
+    extractBareHosts(text, PACK.suspiciousTlds).length === 0;
+  const everydayMoney = isEverydayMoneyTalk(text, !offersNowhereToGo);
+  const freeIsTime = everydayMoney && freeMeansAvailable(text);
   const rewardHits = REWARD_WORDS.filter(
-    (w) => mentions(lower, w) && !(w === "claim" && claimIsAlwaysNoun),
+    (w) =>
+      mentions(lower, w) &&
+      !(w === "claim" && claimIsAlwaysNoun) &&
+      !(w === "free" && freeIsTime) &&
+      // "Cash App" is a payment app, not cash on offer.
+      !(w === "cash" && everydayMoney && !/\bcash\b(?! app\b)/i.test(text)),
   );
   if (rewardHits.length > 0) {
     sig.add("message", `Prize/reward language: "${rewardHits.slice(0, 2).join('", "')}"`, Math.min(rewardHits.length * 12, 40));
@@ -2443,11 +2456,6 @@ export function checkSms(
   // warning ("never share your seed phrase or recovery phrase") keeps the
   // negation and the term in the same fragment.
   const clauses = text.split(/[.!?\n]+|\b(?:but|however|though|although|and then)\b/i);
-  // "Never share your PIN or password" is a bank's safety tip when the message
-  // offers nowhere to go. With a link or a number it may be there to reassure.
-  const offersNowhereToGo =
-    !/https?:\/\//i.test(text) && !hasDialableNumber(text) &&
-    extractBareHosts(text, PACK.suspiciousTlds).length === 0;
   const warnedTerms = new Set(
     [...CREDENTIAL_WARNING_TERMS, ...(offersNowhereToGo ? ["password", "pin"] : [])].filter((term) =>
       clauses.some((c) => NEGATED_ASK.test(c) && mentions(c.toLowerCase(), term)) &&
@@ -2457,10 +2465,24 @@ export function checkSms(
   // A password notice whose every link goes to the site it is about.
   const passwordIsNews = mentions(lower, "password") && isOwnPasswordNotice(text, channel, blocklist, region);
   const requestHits = REQUEST_WORDS.filter(
-    (w) => mentions(lower, w) && !warnedTerms.has(w) && !(passwordIsNews && w === "password"),
+    (w) =>
+      mentions(lower, w) &&
+      !warnedTerms.has(w) &&
+      !(passwordIsNews && w === "password") &&
+      // Between friends a gift card is a present, not a payment being demanded.
+      !(everydayMoney && w === "gift card" && rewardHits.every((hit) => hit === "gift card")),
   );
   const SERVICE = serviceNames(PACK);
-  const genuineAsks = requestHits.filter((w) => !SERVICE.has(w));
+  // A payment app is on both the request and the brand list. Between friends one
+  // mention is one fact: "Interac e-Transfer" is not two asks, and it is not a
+  // company claiming to write to you either (see the brand rule below).
+  const paymentApps = new Set(
+    everydayMoney ? REQUEST_WORDS.filter((w) => BRAND_MENTIONS.substring.includes(w)) : [],
+  );
+  const firstApp = requestHits.find((w) => paymentApps.has(w));
+  const genuineAsks = requestHits.filter(
+    (w) => !SERVICE.has(w) && (!paymentApps.has(w) || w === firstApp),
+  );
   const namedServices = requestHits.filter((w) => SERVICE.has(w));
   if (genuineAsks.length > 0) {
     // A service name alongside a real ask still counts — "confirm your myGovID
@@ -3089,7 +3111,7 @@ export function checkSms(
       !gluedOnlyOnListedBrandSites(lower, glued, brandLabels, PACK.brandSuffixes)
     );
   });
-  if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => containsLoose(lower, b))) {
+  if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => !paymentApps.has(b) && containsLoose(lower, b))) {
     // Deferred for the same reason as the agency mention above: naming a brand
     // is what a genuine message from that brand does. Left scored, it also
     // became the agency mention's corroboration — postal operators sit in BOTH
