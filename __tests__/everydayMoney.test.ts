@@ -37,7 +37,8 @@ describe("scams with the same words keep their score", () => {
     ["AU", 27, "Scratch the gift card and send a photo of it."],
     ["AU", 42, "Get your gift card at https://example.com/a"],
     ["CA", 35, "I sent you $1,800 by mistake instead of $180 for the bike. Please e-transfer the difference back to me tonight."],
-    ["CA", 35, "Your loan of $15,000 is approved with no credit check. To receive it, please send the first insurance payment of $350 by e-transfer."],
+    // 35 before the upfront-fee rule, which reads this one as well.
+    ["CA", 70, "Your loan of $15,000 is approved with no credit check. To receive it, please send the first insurance payment of $350 by e-transfer."],
     ["CA", 80, "Mum, dropped my phone, this is my new number, can you e-transfer 300"],
     ["CA", 85, "You have received an Interac e-Transfer. Deposit it now at http://interac-deposit.top"],
     ["CA", 50, "Interac e-Transfer: $250 is waiting. Call 1 800 555 0199 to accept it."],

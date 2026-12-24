@@ -88,6 +88,10 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "we made 1 your stock group mr rating hotels turn 5 $200 to ".repeat(Math.ceil(n / 59)),
   },
   {
+    label: "repeated openings of an upfront fee",
+    build: (n) => "you have won your loan pay the need $9 avoid unless located the money ".repeat(Math.ceil(n / 70)),
+  },
+  {
     // Every link in a message is checked, so their number must be capped.
     label: "many links to different hosts",
     build: (n) => Array.from({ length: Math.ceil(n / 24) }, (_, i) => `https://h${i}.example.com`).join(" "),
