@@ -94,9 +94,10 @@ src/
   signals/            ← the converted signals: the phone channel; the ClickFix
                         pair and the splice rule across sms, email and custom;
                         the family-impersonation and task-payment gates and
-                        the settlement-redirect, wallet-update, endorsement and
-                        false-alert composites on sms and email; the enrolment-host
-                        rule on url. Everything else is still scored in
+                        the settlement-redirect, wallet-update, endorsement,
+                        false-alert, messaging-hijack and transaction-callback
+                        composites on sms and email; the enrolment-host rule on
+                        url. Everything else is still scored in
                         scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree

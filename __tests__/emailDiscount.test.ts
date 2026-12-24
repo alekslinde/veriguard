@@ -19,30 +19,13 @@ const asEmail = (body: string) =>
   `From: Someone <someone@example.invalid>\nSubject: hi\n\n${body}`;
 
 /**
- * One case per entry in UNDISCOUNTED_COMPOSITES. A composite added to the
- * engine without being listed there scores a tier low on the email path, and
- * this is what fails when that happens.
+ * Composites whose verdict must be the same by SMS and by email.
  *
- * **ClickFix, the splice rule, the family gate and the task-payment gate are no
- * longer here, and their absence is the point.** Each left
- * `UNDISCOUNTED_COMPOSITES` when it moved into the signal registry and declared
- * its own channel weight — so there is no discount applied to it and nothing to
- * restore. ClickFix's case stayed in this table for one commit and still passed,
- * by the new mechanism, which is exactly the kind of row that makes a table lie:
- * anyone auditing this file against that list would have found an entry here with
- * no counterpart there. A converted composite leaves this table as it leaves that
- * list, and `clickFixPinned`, `splicedWordingPinned`,
- * `familyImpersonationPinned` and `taskPaymentPinned` are where their email
- * weights are asserted now.
- *
- * The family gate is worth a line of its own: it was this list's first entry and
- * the incident that turned a single special case into a list. One entry
- * (messaging hijack) stood alone for a while, with the list due to go once it
- * left; the callback-SMS composite (#463) then joined it as a second inline
- * entry rather than a registry conversion — scoped deliberately narrow, next
- * to the crypto-TOAD composite it mirrors, rather than converting an
- * unrelated existing rule in the same change. The list stays until both
- * entries convert.
+ * Each declares its own email weight in the signal registry and is scored outside
+ * the discounted body pass. The exact weights are pinned per signal, in
+ * `clickFixPinned`, `splicedWordingPinned`, `familyImpersonationPinned`,
+ * `taskPaymentPinned` and `lastCompositesPinned`. This asserts what those are for:
+ * the reader's verdict does not change with the channel.
  */
 const composites: Array<[string, string, string]> = [
   [
@@ -54,53 +37,11 @@ const composites: Array<[string, string, string]> = [
     "callback SMS",
     "You have been charged $1,249.00 for an Apple iPhone 17 order. If you did not make this purchase call 1800 954 112 to cancel.",
     // Deliberately pitched at suspicious (30), not likely_scam — see #463's
-    // acceptance criteria. A lower-weighted composite still belongs in this
-    // table: the property under test is "the same tier on both channels",
-    // not "every composite reaches likely_scam".
+    // acceptance criteria. The property under test is "the same tier on both
+    // channels", not "every composite reaches likely_scam".
     "suspicious",
   ],
 ];
-
-describe("the table and the list it claims to mirror", () => {
-  it("has one case per entry, and no case for an entry that has gone", async () => {
-    // The header above says "one case per entry in UNDISCOUNTED_COMPOSITES",
-    // and for one commit that sentence was false: ClickFix left the list and
-    // its case stayed, still passing by a different mechanism. A claim about
-    // another file that nothing checks is a comment, not a rule — this repo has
-    // already paid for that — so the claim is asserted against the source.
-    //
-    // Read as text because the list is deliberately module-private: exporting
-    // it to satisfy a test would widen the engine's API for an internal fact.
-    const { readFileSync } = await import("fs");
-    const src = readFileSync("packages/detect/src/scamDetector.ts", "utf8");
-    const list = src.slice(
-      src.indexOf("const UNDISCOUNTED_COMPOSITES"),
-      src.indexOf("];", src.indexOf("const UNDISCOUNTED_COMPOSITES")),
-    );
-    expect(list, "UNDISCOUNTED_COMPOSITES not found — did it move or get deleted?").toBeTruthy();
-
-    // Entries are bare constant references, one per line; comments are not.
-    const entries = list
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => /^[A-Z][A-Z0-9_]*,$/.test(l))
-      .map((l) => l.replace(/,$/, ""));
-
-    expect(composites).toHaveLength(entries.length);
-    // And the ones that left: an entry here for any of them would be the drift
-    // this asserts. Each declares its own channel weight in the registry now, so
-    // there is no discount applied to it and nothing to restore — their email
-    // weights are asserted in `clickFixPinned` and `splicedWordingPinned`.
-    expect(entries).not.toContain("WIN_CLICKFIX_FLAG");
-    expect(entries).not.toContain("MAC_CLICKFIX_FLAG");
-    expect(entries).not.toContain("SPLICED_WORDING_FLAG");
-    expect(entries).not.toContain("FAMILY_IMPERSONATION_FLAG");
-    expect(entries).not.toContain("TASK_PAYMENT_FLAG");
-    expect(composites.map(([label]) => label).join(" ")).not.toMatch(
-      /clickfix|splic|family|task/i,
-    );
-  });
-});
 
 describe("gated composites survive the email discount", () => {
   it.each(composites)("keeps the %s verdict on the email path", (_label, body, verdict) => {
@@ -113,11 +54,10 @@ describe("gated composites survive the email discount", () => {
     expect(email.verdict).toBe(verdict);
   });
 
-  it.each(composites)("restores the %s row to its full weight, not the total", (_label, body, _verdict) => {
+  it.each(composites)("accounts for the %s row in the email evidence", (_label, body, _verdict) => {
     const email = checkEmail(asEmail(body), undefined, "AU");
     const summed = (email.signals ?? []).reduce((n, s) => n + s.points, 0);
-    // Restoring by lifting the signal's own row keeps the evidence list summing
-    // to the score shown; a separate padding row would render as a blank bullet.
+    // The rows sum to the score shown, and none of them is a blank bullet.
     expect(summed).toBe(email.score);
     expect((email.flags ?? []).every((f) => f.trim().length > 0)).toBe(true);
   });
@@ -169,8 +109,7 @@ describe("keyword signals stay discounted", () => {
 // `merge` then discounted that row at 0.7x along with everything else, even
 // though its weight already IS "something else here confirmed this": a
 // verdict about the rest of the evidence, not the keyword-frequency claim the
-// discount exists to soften. No entry in UNDISCOUNTED_COMPOSITES could have
-// caught this — the corroborator here is "Asks you to call a number", a plain
+// discount exists to soften. The corroborator here is "Asks you to call a number", a plain
 // `sig.add`, not a composite with a row to restore by name.
 describe("a deferred row corroborated by a plain keyword rule survives the email discount", () => {
   const body = "Medibank: you have recieve a refund, please call us to claim it kindly.";
@@ -205,7 +144,7 @@ describe("a deferred row corroborated by a plain keyword rule survives the email
 // scaling off the raw sum would hand the email path points checkSms itself
 // never awarded.
 describe("the discount still respects the SMS sub-pass's own clamp", () => {
-  // Three plain keyword rules, none of them in UNDISCOUNTED_COMPOSITES and
+  // Three plain keyword rules, none of them scored from the registry and
   // none of them `undiscountable` — chosen so nothing here is restored by a
   // separate mechanism, and the only thing under test is whether `merge`
   // scales the discount off checkSms's clamped score (100) or its uncapped
