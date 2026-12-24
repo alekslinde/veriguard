@@ -95,8 +95,8 @@ src/
                         pair and the splice rule across sms, email and custom;
                         the family-impersonation and task-payment gates and
                         the settlement-redirect, wallet-update, endorsement,
-                        false-alert, messaging-hijack, transaction-callback and
-                        coercion-script composites on sms and email; the enrolment-host rule on
+                        false-alert, messaging-hijack, transaction-callback,
+                        coercion-script and investment-tip composites on sms and email; the enrolment-host rule on
                         url. Everything else is still scored in
                         scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
@@ -107,6 +107,7 @@ src/
   organisationHosts.ts ← whether a host belongs to an organisation the region lists
   linkWrappers.ts     ← the real address inside a Proofpoint or Outlook security link
   everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
+  jobOffer.ts         ← whether a job offers a day's pay for next to no work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
   emailHeaders.ts     ← header parsing and SPF/DKIM/DMARC summarising
