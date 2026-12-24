@@ -29,6 +29,7 @@ import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
 import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackSms";
+import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -2036,6 +2037,16 @@ function addCallbackSmsSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, CALLBACK_SMS_SIGNALS);
 }
 
+/** Safe account, sextortion, isolation and refund-to-card scripts. */
+function addCoercionScriptSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, COERCION_SCRIPT_SIGNALS);
+}
+
 /** Signals about the hostname alone. */
 function addEnrolmentHostSignals(
   sig: Signals,
@@ -2578,6 +2589,7 @@ export function checkSms(
     addWalletUpdateSignals(sig, text, PACK, channel);
     addEndorsementSignals(sig, text, PACK, channel);
     addFalseAlertSignals(sig, text, PACK, channel);
+    addCoercionScriptSignals(sig, text, PACK, channel);
   }
 
   // Contains a URL.
@@ -2791,6 +2803,15 @@ export function checkSms(
   // what separates the takeover script from a gate code.
   const WEAK_CODE_ASK =
     /\b(forward|send|share|reply\s+with|text\s+(?:me|us)|give\s+(?:me|us))\b[^.!?]{0,40}\b(?:the\s+|your\s+|that\s+)?(?:security|access|sms)\b[^.!?]{0,20}\bcode\b/i;
+  // "I put your number in by accident, a six digit number went to your phone, what
+  // does it say?" The ask names no code, so CODE_ASK misses it. Needs all three
+  // parts, across sentences: the mistake, a code sent to you, and the ask.
+  const STRAY_CODE = /\b(?:(?:4|5|6|four|five|six)[\s-]?digit|verification|one[\s-]?time|login)\s(?:code|number|pin)\b[^.!?]{0,40}\b(?:to|on)\s+your\s+(?:phone|number|mobile)\b/i;
+  const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|accidentally|mistakenly)\b/i;
+  const READ_IT_OUT = /\b(?:tell|send|text|give|forward)\s+(?:me|it\s+to\s+me)\b|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
+  const strayCodeAsk = clauses.some(
+    (clause) => READ_IT_OUT.test(clause) && !NEGATED_ASK.test(clause) && !DISREGARD_NOTICE.test(clause),
+  ) && STRAY_CODE.test(text) && BY_MISTAKE.test(text);
   const accountContext =
     /\b(account|verify|verification|restore|unlock|suspend|suspended|locked\s+out|log\s?in|sign\s?in|2fa|two[\s-]factor)\b/i.test(text);
   const codeHarvest = clauses
@@ -2799,7 +2820,7 @@ export function checkSms(
       if (CODE_ASK.test(clause) || CODE_RETURN.test(clause)) return true;
       return WEAK_CODE_ASK.test(clause) && accountContext;
     });
-  if (codeHarvest) {
+  if (codeHarvest || strayCodeAsk) {
     sig.add("message", "Asks you to pass on a verification code — no legitimate service ever asks for a code it just sent you. Anyone with that code can take over the account it belongs to, which is how messaging and bank accounts are stolen. Never send it on, even to someone who seems to be a contact.", 45);
   }
 
@@ -3444,6 +3465,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addWalletUpdateSignals(sig, text, PACK, "email");
   addEndorsementSignals(sig, text, PACK, "email");
   addFalseAlertSignals(sig, text, PACK, "email");
+  addCoercionScriptSignals(sig, text, PACK, "email");
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
   addMessagingHijackSignals(sig, text, PACK, "email");

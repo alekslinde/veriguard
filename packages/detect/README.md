@@ -95,8 +95,8 @@ src/
                         pair and the splice rule across sms, email and custom;
                         the family-impersonation and task-payment gates and
                         the settlement-redirect, wallet-update, endorsement,
-                        false-alert, messaging-hijack and transaction-callback
-                        composites on sms and email; the enrolment-host rule on
+                        false-alert, messaging-hijack, transaction-callback and
+                        coercion-script composites on sms and email; the enrolment-host rule on
                         url. Everything else is still scored in
                         scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and

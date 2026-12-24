@@ -145,6 +145,7 @@ import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
+import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
 import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
@@ -600,6 +601,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...ENROLMENT_HOST_SIGNALS,
   ...MESSAGING_HIJACK_SIGNALS,
   ...CALLBACK_SMS_SIGNALS,
+  ...COERCION_SCRIPT_SIGNALS,
 ];
 
 /**
