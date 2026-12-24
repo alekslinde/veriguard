@@ -106,6 +106,7 @@ src/
   senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
   organisationHosts.ts ← whether a host belongs to an organisation the region lists
   linkWrappers.ts     ← the real address inside a Proofpoint or Outlook security link
+  everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
   emailHeaders.ts     ← header parsing and SPF/DKIM/DMARC summarising
