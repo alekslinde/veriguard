@@ -21,8 +21,8 @@
 // Enough to warn alone and not to accuse: an uncle who trades may be real. A bare
 // number, so an email is told the same thing as a text.
 
-import { bodyAfterHeaders } from "../messageBody";
-import type { Context, Hit, SignalDef } from "../signalRegistry";
+import type { Hit, SignalDef } from "../signalRegistry";
+import { said } from "./shared";
 
 export const INVESTMENT_GROUP_FLAG = "Investment group recruitment pattern";
 export const INVESTMENT_MENTOR_FLAG = "Offers to show you how to make quick money from trading";
@@ -54,8 +54,6 @@ const TRADING = /\b(?:trad(?:e|er|ers|ing)|invest(?:ing|ment|or)?|crypto|bitcoin
 
 /** A regulator's or bank's warning describes the same promise. */
 const WARNS = /\b(?:scams?|scammers?|beware|be wary|too good to be true|fraudsters?|criminals)\b/i;
-
-const said = (ctx: Context) => (ctx.channel === "email" ? bodyAfterHeaders(ctx.original) : ctx.original);
 
 export const INVESTMENT_TIP_SIGNALS: readonly SignalDef[] = [
   {

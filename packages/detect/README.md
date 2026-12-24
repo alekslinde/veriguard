@@ -96,8 +96,8 @@ src/
                         the family-impersonation and task-payment gates and
                         the settlement-redirect, wallet-update, endorsement,
                         false-alert, messaging-hijack, transaction-callback,
-                        coercion-script, investment-tip and upfront-fee
-                        composites on sms and email; the enrolment-host rule on
+                        coercion-script, investment-tip, upfront-fee and
+                        pressure-script composites on sms and email; the enrolment-host rule on
                         url. Everything else is still scored in
                         scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and

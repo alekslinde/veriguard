@@ -25,10 +25,10 @@
 // With its link row each reaches likely_scam by text. Before, both scored 15.
 
 import { extractBareHosts } from "../bareHost";
-import { bodyAfterHeaders } from "../messageBody";
 import { isOrganisationHost } from "../organisationHosts";
 import { publicSuffix, registrableLabel } from "../publicSuffix";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
+import { said } from "./shared";
 
 export const ACCOUNT_ALERT_FLAG = "Copies a security alert, but the link is not the company's";
 export const PARKING_FINE_FLAG = "Parking fine demand with a link that is not the council's";
@@ -72,8 +72,6 @@ function hasStrangerLink(text: string, ctx: Context): boolean {
     return !(words.has(registrableLabel(host)) && ctx.pack.brandSuffixes.includes(publicSuffix(host)));
   });
 }
-
-const said = (ctx: Context) => (ctx.channel === "email" ? bodyAfterHeaders(ctx.original) : ctx.original);
 
 export const FALSE_ALERT_SIGNALS: readonly SignalDef[] = [
   {

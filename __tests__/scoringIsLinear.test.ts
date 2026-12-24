@@ -92,6 +92,12 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "you have won your loan pay the need $9 avoid unless located the money ".repeat(Math.ceil(n / 70)),
   },
   {
+    label: "repeated openings of a hurried payment",
+    build: (n) =>
+      "anydesk read your pc is pay supplier i'm in a flat can't show send the i paid upgrade pay with "
+        .repeat(Math.ceil(n / 95)),
+  },
+  {
     // Every link in a message is checked, so their number must be capped.
     label: "many links to different hosts",
     build: (n) => Array.from({ length: Math.ceil(n / 24) }, (_, i) => `https://h${i}.example.com`).join(" "),

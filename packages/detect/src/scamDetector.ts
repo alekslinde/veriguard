@@ -34,6 +34,7 @@ import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackS
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
+import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -2061,6 +2062,16 @@ function addUpfrontFeeSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, UPFRONT_FEE_SIGNALS);
 }
 
+/** Ordinary situations with a hurry in them: see `signals/pressureScripts`. */
+function addPressureScriptSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, PRESSURE_SCRIPT_SIGNALS);
+}
+
 /** Investment groups with stock tips, and mentors promising fast returns. */
 function addInvestmentTipSignals(
   sig: Signals,
@@ -2960,6 +2971,12 @@ export function checkSms(
     addUpfrontFeeSignals(sig, text, PACK, channel);
   }
 
+  // Remote access, the fake boss, the absent landlord, the account upgrade and the
+  // prepaid card — see `signals/pressureScripts`.
+  if (channel !== "email") {
+    addPressureScriptSignals(sig, text, PACK, channel);
+  }
+
   // Investment groups and trading mentors — see `signals/investmentTip`. Skipped
   // on email, where `checkEmail` scores them outside the discounted pass.
   if (channel !== "email") {
@@ -3529,6 +3546,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addTaskPaymentSignals(sig, text, PACK, "email");
   addMessagingHijackSignals(sig, text, PACK, "email");
   addUpfrontFeeSignals(sig, text, PACK, "email");
+  addPressureScriptSignals(sig, text, PACK, "email");
   addInvestmentTipSignals(sig, text, PACK, "email");
   addCallbackSmsSignals(sig, text, PACK, "email");
 

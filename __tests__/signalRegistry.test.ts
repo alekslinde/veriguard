@@ -600,13 +600,22 @@ describe("reads makes overlap and missing inputs visible", () => {
     const modules = readdirSync(dir).filter((f) => f.endsWith(".ts"));
     expect(modules.length).toBeGreaterThan(0);
 
-    for (const file of modules) {
+    const readsIn = (src: string) => [...src.matchAll(/\bctx\.([a-zA-Z]+)/g)].map((m) => m[1]);
+    // shared.ts holds helpers, not signals. `said(ctx)` reads `original` for
+    // whoever calls it, so the caller has to declare it. A helper that read
+    // anything else would need the same treatment below.
+    const HELPERS = "shared.ts";
+    expect(new Set(readsIn(readFileSync(`${dir}/${HELPERS}`, "utf8")))).toEqual(
+      new Set(["channel", "original"]),
+    );
+
+    for (const file of modules.filter((f) => f !== HELPERS)) {
       const src = readFileSync(`${dir}/${file}`, "utf8");
       // `ctx.x`, and the destructured local the family gate uses
       // (`const matches = ctx.matches`) reads as `ctx.matches` too.
       const touched = new Set(
-        [...src.matchAll(/\bctx\.([a-zA-Z]+)/g)]
-          .map((m) => asRead[m[1]])
+        [...readsIn(src), ...(/\bsaid\(ctx\)/.test(src) ? ["original"] : [])]
+          .map((read) => asRead[read])
           .filter((r): r is string => r !== undefined),
       );
       // Ids in this module, so the declaration compared against is this
@@ -839,6 +848,7 @@ describe("a declared channel is a channel some entry point actually scores", () 
     { idPrefix: "coercion.", helper: "addCoercionScriptSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "investment.", helper: "addInvestmentTipSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "upfront.", helper: "addUpfrontFeeSignals", viaVariable: ["sms", "email"] },
+    { idPrefix: "pressure.", helper: "addPressureScriptSignals", viaVariable: ["sms", "email"] },
   ];
 
   // A row per converted signal, or the check does not run on it.
