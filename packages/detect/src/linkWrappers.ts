@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Email security services rewrite every link in a message to pass through their
-// own checker: Proofpoint's urldefense.com and Outlook's Safe Links. The real
+// own checker: Proofpoint's urldefense.com, Outlook's Safe Links and Barracuda's
+// Link Protection. The real
 // address is still written inside, so it can be read without fetching anything.
 //
 // Phishing arrives wrapped (Cloudflare, 30 Jul 2025), and so does all other mail
@@ -10,17 +11,22 @@
 // mail and still say nothing about where the link goes, so the wrapper is
 // removed and the real address is scored.
 
+import { normaliseHost } from "./hostname";
+import { withScheme } from "./urlSanitizer";
+
 /** A wrapper around a wrapper happens when mail crosses two companies. */
 const MAX_LAYERS = 3;
 
-function unwrapOnce(link: string): string | null {
+function unwrapOnce(written: string): string | null {
+  // Copied from an email's source, "&" is written "&amp;".
+  const link = written.replace(/&amp;/gi, "&");
   let url: URL;
   try {
-    url = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
+    url = new URL(withScheme(link));
   } catch {
     return null;
   }
-  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
+  const host = normaliseHost(url.hostname);
   let inner: string | null = null;
 
   if (/^urldefense(?:\.proofpoint)?\.(?:com|us)$/.test(host)) {
@@ -41,6 +47,8 @@ function unwrapOnce(link: string): string | null {
     }
   } else if (host.endsWith(".safelinks.protection.outlook.com")) {
     inner = url.searchParams.get("url");
+  } else if (host === "linkprotect.cudasvc.com") {
+    inner = url.searchParams.get("a");
   }
 
   if (!inner || !/^https?:\/\//i.test(inner)) return null;

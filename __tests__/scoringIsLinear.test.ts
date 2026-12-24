@@ -98,6 +98,20 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
         .repeat(Math.ceil(n / 95)),
   },
   {
+    // Each address inside a link is read too, so the depth must be capped.
+    label: "links nested inside links",
+    build: (n) => "https://a.example/?u=".repeat(Math.ceil(n / 20)),
+  },
+  {
+    label: "a host that is a run of dots, and one inside a link",
+    build: (n) => `https://a${".".repeat(n / 2)}a https://a.example/?u=https://a${".".repeat(n / 2)}a`,
+  },
+  {
+    // Each address a real site forwards to is scored before the site is trusted.
+    label: "an official site forwarding again and again",
+    build: (n) => "https://my.gov.au/x?a=https://b.example/ ".repeat(Math.ceil(n / 41)),
+  },
+  {
     // Every link in a message is checked, so their number must be capped.
     label: "many links to different hosts",
     build: (n) => Array.from({ length: Math.ceil(n / 24) }, (_, i) => `https://h${i}.example.com`).join(" "),

@@ -23,6 +23,8 @@
 // deliberately: the web app passes fetch, and a bundled client either routes
 // expansion through our API or goes without it.
 
+import { withScheme } from "./urlSanitizer";
+
 const EXPAND_TIMEOUT_MS = 3_000;
 const MAX_HOPS = 3;
 const CACHE_TTL_MS = 60 * 60 * 1_000; // 1 hour
@@ -83,8 +85,8 @@ const cache = new Map<string, { result: ExpandResult; expiresAt: number }>();
 
 export function isShortened(url: string): boolean {
   try {
-    const u = new URL(url.startsWith("http") ? url : `https://${url}`);
-    return SHORTENER_HOSTS.has(u.hostname.toLowerCase());
+    const u = new URL(withScheme(url));
+    return SHORTENER_HOSTS.has(u.hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, ""));
   } catch {
     return false;
   }

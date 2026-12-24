@@ -47,12 +47,23 @@ import { stripTrailingPunctuation } from "./urlSanitizer";
 // Anything outside that stays unmatched. A missed scam URL degrades to the
 // message-level analysis that already runs; a false positive puts a scary URL
 // card on an innocent message, so the asymmetry favours caution.
+const OTHER_COUNTRY_TLDS = [
+  "ae", "br", "de", "es", "fr", "id", "in", "it", "jp", "ke", "kr", "mx", "ng",
+  "nl", "ph", "pl", "se", "sg", "th", "vn", "za",
+];
 const BARE_HOST_TLDS = new Set([
   // Mainstream TLDs that legitimate brands use and scams impersonate.
   "com", "net", "org", "co", "io", "app", "info", "biz", "me", "tv", "cc",
   // Country codes for the covered regions.
   "au", "uk", "nz", "ie", "ca", "us",
+  ...OTHER_COUNTRY_TLDS,
 ]);
+
+/**
+ * Country codes that are also English words, or that people write after a full
+ * stop: "log.in/out", "do.it/now". A short word in front is taken for prose.
+ */
+const WORD_COUNTRY_TLDS = new Set(["in", "it", "id"]);
 
 // Excluded from the no-corroboration shortcut below despite appearing in
 // suspiciousTlds: as bare tokens these read as ordinary words far more often
@@ -130,7 +141,7 @@ const PROSE_LEFT_LABELS = new Set([
 const HOST_LABEL_CHAR = "a-z0-9\\u0370-\\u03FF\\u0400-\\u04FF\\u0500-\\u052F";
 
 const BARE_HOST_GLOBAL = new RegExp(
-  `(?<![\\w@./\\\\-])((?:[${HOST_LABEL_CHAR}](?:[${HOST_LABEL_CHAR}-]*[${HOST_LABEL_CHAR}])?\\.)+[a-z]{2,24})(/[^\\s<>"']*)?`,
+  `(?<![\\w@./\\\\-])((?:[${HOST_LABEL_CHAR}](?:[${HOST_LABEL_CHAR}-]*[${HOST_LABEL_CHAR}])?\\.)+[a-z]{2,24})(:\\d{2,5})?(/[^\\s<>"']*|\\?[\\w.-]{1,40}=[^\\s<>"']*)?`,
   "gi",
 );
 
@@ -157,7 +168,7 @@ function isBareHostMatch(
   text: string,
   flagged: ReadonlySet<string>,
 ): boolean {
-  const [whole, hostname] = match;
+  const [whole, hostname, port, path] = match;
   const labels = hostname.toLowerCase().split(".");
   const tld = labels[labels.length - 1];
 
@@ -176,12 +187,11 @@ function isBareHostMatch(
   if (/^[A-Z][a-z]/.test(rawTld)) return false;
 
   // Prose connective on the left ("in.live", "or.online"). Only ever skips
-  // the BARE form — a path or a www. prefix means a host was meant, and both
-  // are checked below.
+  // the BARE form — a path, a port or a www. prefix means a host was meant.
   if (
     labels.length === 2 &&
     PROSE_LEFT_LABELS.has(labels[0]) &&
-    !match[2] &&
+    !path && !port &&
     !/^www\./i.test(hostname)
   ) return false;
 
@@ -211,11 +221,11 @@ function isBareHostMatch(
   //   · two labels only — a subdomain is host structure, not prose;
   //   · left label a plain word — no hyphen or digit, so "secure-billing.top
   //     now" and "mygov-verify.tk please" stay;
-  //   · no path and no www. — either means a host was meant, per above.
+  //   · no path, port or www. — any of them means a host was meant, per above.
   if (
     labels.length === 2 &&
     /^[a-z]+$/.test(labels[0]) &&
-    !match[2] &&
+    !path && !port &&
     !/^www\./i.test(hostname) &&
     // Prose continues: whitespace then a letter. A following digit,
     // punctuation or end-of-input is not a sentence carrying on.
@@ -224,6 +234,10 @@ function isBareHostMatch(
 
   const isFlaggedTld = flagged.has(tld);
   if (!BARE_HOST_TLDS.has(tld) && !isFlaggedTld) return false;
+
+  if (WORD_COUNTRY_TLDS.has(tld) && labels.length === 2 && /^[a-z]{1,6}$/.test(labels[0])) return false;
+  // "99.kr/month" and "the 5.th/6.th" are amounts and dates.
+  if (labels.length === 2 && /^\d+$/.test(labels[0]) && OTHER_COUNTRY_TLDS.includes(tld) && !isFlaggedTld) return false;
 
   // A mainstream TLD on its own is usually a mention, not a link — "send me
   // the notes.org file", "our team is dev.io". Requiring a path or a www.
@@ -236,7 +250,7 @@ function isBareHostMatch(
   // domains but common as prose, so they need the same corroboration as a
   // mainstream TLD rather than the abuse-prone shortcut.
   const needsCorroboration = !isFlaggedTld || AMBIGUOUS_BARE_TLDS.has(tld);
-  const hasPath = Boolean(match[2]);
+  const hasPath = Boolean(path);
   const hasWww = /^www\./i.test(hostname);
   if (needsCorroboration && !hasPath && !hasWww) return false;
   // A single label plus TLD is the minimum for a real host; "e.g" and "No.5"

@@ -14,7 +14,8 @@ import { extractBareHosts } from "./bareHost";
 import { isOfficialHost } from "./organisationHosts";
 import { registrableDomain, registrableLabel } from "./publicSuffix";
 import type { RegionPack } from "./regions";
-import { stripTrailingPunctuation } from "./urlSanitizer";
+import { unwrapSecurityLink } from "./linkWrappers";
+import { stripTrailingPunctuation, withScheme } from "./urlSanitizer";
 
 const withoutUrls = (text: string) => text.replace(/https?:\/\/\S+/gi, " ");
 
@@ -74,7 +75,7 @@ export function linksStayWithSender(
   return [...urls, ...extractBareHosts(rest, pack.suspiciousTlds), ...mailDomains].every((raw) => {
     const link = stripTrailingPunctuation(raw);
     try {
-      const { hostname } = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
+      const { hostname } = new URL(withScheme(unwrapSecurityLink(link) ?? link));
       return registrableDomain(hostname) === own;
     } catch {
       return false;

@@ -25,9 +25,12 @@
 // With its link row each reaches likely_scam by text. Before, both scored 15.
 
 import { extractBareHosts } from "../bareHost";
+import { normaliseHost } from "../hostname";
+import { unwrapSecurityLink } from "../linkWrappers";
 import { isOrganisationHost } from "../organisationHosts";
 import { publicSuffix, registrableLabel } from "../publicSuffix";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
+import { withScheme } from "../urlSanitizer";
 import { said } from "./shared";
 
 export const ACCOUNT_ALERT_FLAG = "Copies a security alert, but the link is not the company's";
@@ -64,7 +67,7 @@ function hasStrangerLink(text: string, ctx: Context): boolean {
   return links.some((link) => {
     let host: string;
     try {
-      host = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`).hostname.replace(/\.+$/, "");
+      host = normaliseHost(new URL(withScheme(unwrapSecurityLink(link) ?? link)).hostname);
     } catch {
       return true;
     }

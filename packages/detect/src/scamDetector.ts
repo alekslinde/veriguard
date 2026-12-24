@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseEmailHeaders, analyseEmailIdentities, domainOf } from "./emailHeaders";
-import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount, stripTrailingPunctuation } from "./urlSanitizer";
+import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount, stripTrailingPunctuation, withScheme } from "./urlSanitizer";
 import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
 import { stem } from "./stemGuess";
@@ -13,6 +13,7 @@ import { BRAND_OWN_SITES, SQUAT_SPELLINGS } from "./regions/brandOwnSites";
 import { detectType } from "./detectType";
 import { claimsToBe } from "./senderClaim";
 import { isOfficialHost, isOrganisationHost } from "./organisationHosts";
+import { normaliseHost } from "./hostname";
 import { unwrapSecurityLink } from "./linkWrappers";
 import { linksStayWithSender, readsAsPasswordNotice } from "./passwordNotice";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
@@ -816,22 +817,97 @@ const GLOBAL_BRANDS: ReadonlySet<string> = new Set(BASE_SIGNALS.typosquatBrands)
 /**
  * A query parameter carrying a whole second URL — the open-redirect shape.
  *
- * One pattern for the three rules that ask, because they must agree: checkUrl
- * scores it, and the two own-domain exemptions (allLinksOnLegitDomains,
- * pointsOnlyAtNamedBrand) refuse to vouch for a link carrying it, since on a
- * real host the destination is the parameter rather than the host.
+ * checkUrl scores it for hiding where the link goes, whatever is inside. What
+ * is inside is judged separately: see linksInside.
  */
 const NESTED_URL_PARAM = /[?&](url|u|redirect|dest|destination|target|continue|next)=https?(:|%3a)/i;
+
+/** Where another address starts inside a link: a second scheme, or "next=//host". */
+const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\\/]{2}[\w-])/i;
+
+/** Where the reader came from, not where the link goes. */
+const CAME_FROM_PARAM = /([?&](?:ref|referr?er|utm_\w{1,20})=)[^&#\s]*/gi;
+
+/** Each hop may encode the address again. This many layers are read. */
+const ENCODED_LAYERS = 3;
+
+/** Most sites inside one link that are scored, from its front and its back. */
+const MAX_SITES_INSIDE = 40;
+
+/** The reader's own computer or private network, where a sign-in may return to. */
+const isOwnNetwork = (hostname: string): boolean =>
+  /^(?:0\.0\.0\.0|(?:127|10)(?:\.\d+){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d+){2})$/.test(hostname);
+
+/**
+ * The addresses written inside a link, one per site: google.com/url?q=…, a
+ * sign-in page's returnUrl, a mail tracker's /L0/https:%2F%2F….
+ *
+ * Looked for anywhere in the link rather than in a named parameter. Each site
+ * names it differently, and a harmless address in front would hide the next.
+ */
+function linksInside(link: string): string[] {
+  const bySite = new Map<string, string>();
+  let text = link;
+  for (let layer = 0; layer < ENCODED_LAYERS; layer++) {
+    // The first piece is the link itself.
+    for (const piece of text.replace(CAME_FROM_PARAM, "$1").split(ADDRESS_INSIDE).slice(1)) {
+      const [written] = piece.split(/[&\s"'<>]/, 1);
+      const address = /^h/i.test(written) ? written : `https:${written}`;
+      try {
+        const { hostname } = new URL(address);
+        if (!isOwnNetwork(hostname)) bySite.set(hostname, address);
+      } catch {
+        // Not an address after all.
+      }
+    }
+    // Decoded here because decodeURIComponent throws on one stray "%".
+    const decoded = text.replace(/%([0-7][\da-f])/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+    if (decoded === text) break;
+    text = decoded;
+  }
+  const found = [...bySite.values()];
+  if (found.length <= MAX_SITES_INSIDE) return found;
+  return [...found.slice(0, MAX_SITES_INSIDE / 2), ...found.slice(-MAX_SITES_INSIDE / 2)];
+}
+
+/**
+ * Whether a link on somebody's own site hands the reader on to a stranger's.
+ *
+ * Most addresses inside a genuine link do not. Amazon's tracking links name
+ * amazon.com, a myGov sign-in returns to the ATO, and "openid.ns" names a
+ * standard. So it has to be an unlisted site, in a parameter that forwards or
+ * worth a warning by itself. An address that is there but cannot be read is not
+ * vouched for.
+ */
+function sendsElsewhere(url: URL, pack: RegionPack, blocklist?: HostLookup): boolean {
+  const forwards = NESTED_URL_PARAM.test(url.search);
+  const inside = linksInside(url.href);
+  if (inside.length === 0) return forwards;
+  const own = registrableDomain(url.hostname);
+  const owner = ownerOf(url.href, pack);
+  return inside
+    .filter((link) => {
+      const { hostname } = new URL(link);
+      return registrableDomain(hostname) !== own && !isOrganisationHost(hostname, pack);
+    })
+    .some((link) => forwards || scoreSiteOf(link, owner, blocklist, pack.code).score >= INSIDE_WORTH_A_WARNING);
+}
 
 // ────────────────────────────────────────────────────────────────────────────
 // URL checker
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * "purchase" and "steeplechase" end in a US bank's name, so purchasealerts.com
- * scored 45 as a Chase squat. A second "chase" in the host still counts.
+ * Words with a bank's name in them: purchasealerts.com scored 45 as a Chase
+ * squat, and anzacday.org.au as an ANZ one. A second "chase" or "anz" in the
+ * host still counts, and so does ANZ before a word of its own: "anzaccount",
+ * "anzacc", "anzaction", "anzacards".
  */
-const withoutPurchase = (host: string) => host.replace(/(?:pur|steeple)chase/g, "");
+const withoutLookalikeWords = (host: string) =>
+  host.replace(
+    /(?:pur|steeple)chase|anzac(?!count|cess|cept|ct|ti[ov]|ademy|cred|c(?![a-z])|c?ards?(?![a-z])|ash(?![a-z]))/g,
+    "",
+  );
 
 /**
  * A link as found in a message, made ready for `new URL()`: trimmed of the
@@ -855,9 +931,59 @@ function parseableLink(raw: string): string {
   const written = raw.trim();
   const trimmed = stripTrailingPunctuation(written);
   const link = trimmed === "" || trimmed.endsWith("://") ? written : trimmed;
-  return link.startsWith("http") ? link : `https://${link}`;
+  return withScheme(link);
 }
 
+/**
+ * An address inside a link is judged by its site alone, and has to earn a
+ * warning by itself. Plain http or the word "login" is not enough.
+ */
+const INSIDE_WORTH_A_WARNING = 30;
+
+/** Survey, help-desk, careers and sign-in services. Each customer has a subdomain with its name. */
+const CUSTOMER_PAGES = new Set([
+  "freshdesk.com", "myworkdayjobs.com", "okta.com", "qualtrics.com", "service-now.com", "surveymonkey.com", "zendesk.com",
+]);
+
+/** What a copy adds to a company's name: "paypal-secure-login.com". */
+const LURE_IN_NAME = /log-?in|sign-?in|verif|secur|confirm|validat|unlock|updat|refund|rebate|claim|billing|payment|redeliver|suspend/;
+
+/**
+ * The site an address inside a link is on. `owner` is whose link it is: see
+ * ownerOf. Their own name there is no sign of a copy, unless something else is
+ * wrong with it too.
+ *
+ * An organisation can go by another name at a service it uses. Australia Post's
+ * auspost.com.au leads to australiapost.zendesk.com.
+ */
+function scoreSiteOf(link: string, owner: string, blocklist?: HostLookup, region?: RegionInput): CheckResult {
+  const host = normaliseHost(new URL(link).hostname);
+  const site = `https://${host}/`;
+  if (!owner || LURE_IN_NAME.test(registrableLabel(host))) return scoreLink(site, blocklist, region);
+  const names = CUSTOMER_PAGES.has(registrableDomain(host)) ? [owner, host.split(".")[0]] : [owner];
+  const nameless = scoreLink(site, blocklist, region, undefined, names);
+  return nameless.score >= INSIDE_WORTH_A_WARNING ? scoreLink(site, blocklist, region) : nameless;
+}
+
+/**
+ * The name a listed organisation's site goes by, or "". Its links lead to other
+ * sites with that name: qantas.com to qantasloyalty.com, or to its own page at a
+ * survey company.
+ */
+function ownerOf(link: string, pack: RegionPack): string {
+  try {
+    const host = normaliseHost(new URL(parseableLink(link)).hostname);
+    return isOrganisationHost(host, pack) ? registrableLabel(host) : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Score a link, and any address written inside it. The result is the worse of
+ * the two, not their sum: a scam link sent through a real site's redirect is
+ * exactly as bad as the scam link.
+ */
 export function checkUrl(
   raw: string,
   blocklist?: HostLookup,
@@ -875,6 +1001,35 @@ export function checkUrl(
    * is correct for anyone who has not normalised first.
    */
   original?: string,
+): CheckResult {
+  const pack = resolveRegionPack(region);
+  const outer = scoreLink(raw, blocklist, region, original);
+  const address = unwrapSecurityLink(raw) ?? raw;
+  const inside = linksInside(address);
+  const owner = inside.length ? ownerOf(address, pack) : "";
+  let worst: { link: string; result: CheckResult } | undefined;
+  for (const link of inside) {
+    const result = scoreSiteOf(link, owner, blocklist, region);
+    if (!worst || result.score > worst.result.score) worst = { link, result };
+  }
+  if (!worst || worst.result.score < INSIDE_WORTH_A_WARNING || worst.result.score <= outer.score) return outer;
+
+  // The inner rows keep their points, so the evidence still adds up to the score.
+  const sig = new Signals();
+  sig.add("link", `Has another address inside it, and may take you there: ${defang(worst.link).slice(0, 80)}`);
+  for (const row of worst.result.signals ?? []) if (row.source !== "score") sig.add(row.source, row.text, row.points);
+  for (const row of outer.signals ?? []) if (row.source !== "score") sig.add(row.source, row.text);
+  return scoreToResult(worst.result.score, sig, "URL", pack.coverage, pack.reportingBody);
+}
+
+/** One link, without looking at any address inside it. */
+function scoreLink(
+  raw: string,
+  blocklist?: HostLookup,
+  region?: RegionInput,
+  original?: string,
+  /** Brands that may appear in the domain name: see scoreSiteOf. */
+  own: readonly string[] = [],
 ): CheckResult {
   const PACK = resolveRegionPack(region);
   const {
@@ -919,14 +1074,17 @@ export function checkUrl(
   // allowlist. Callers that route through normaliseForAnalysis were already
   // covered; the ones that hand checkUrl a raw regex match were not, so the
   // protection depended on which path the string arrived by.
-  const hostname = urlObj.hostname.toLowerCase().replace(/\.+$/, "");
+  const hostname = normaliseHost(urlObj.hostname);
   const fullUrl = input.toLowerCase();
 
   // Known-legitimate domains for this region — strong positive signal. Routed
   // through the coverage gate because the allowlist is itself regional: under
   // partial coverage the list is thin, so a miss here means "not on our short
   // list", not "not legitimate".
-  if (LEGIT_AU_DOMAINS.some((d) => hostname === d || hostname.endsWith("." + d))) {
+  //
+  // Not when the link hands the reader on to a site that is not on the list.
+  const isLegit = (host: string) => LEGIT_AU_DOMAINS.some((d) => host === d || host.endsWith("." + d));
+  if (isLegit(hostname) && linksInside(input).every((link) => isLegit(new URL(link).hostname))) {
     return downgradeForCoverage(
       {
         verdict: "safe",
@@ -1013,7 +1171,7 @@ export function checkUrl(
   // UK brand sites as likely_scam. Without (1) being narrow, the UK's most
   // common suffix silently disabled brand scoring altogether.
   const onTrustedSuffix = PACK.trustedHostSuffixes.some((s) => hostname.endsWith(s));
-  if (!onTrustedSuffix && !BRAND_OWN_SITES.has(registrableDomain(hostname))) {
+  if (!onTrustedSuffix && !isLegit(hostname) && !BRAND_OWN_SITES.has(registrableDomain(hostname))) {
     // The registrable label: the name the brand would own, ignoring subdomains
     // and the public suffix. "www.barclays.co.uk" → "barclays";
     // "barclays-secure.co.uk" → "barclays-secure"; "login.barclays.com.evil.top"
@@ -1086,13 +1244,13 @@ export function checkUrl(
     // than the registrable label, which is exactly what the check tests.
     for (const brand of TYPOSQUAT_BRANDS.substring) {
       // The brand owning the whole label is the real site, not a squat.
-      if (withoutPurchase(hostname).includes(brand) && !brandOwnsLabel(brand)) {
+      if (withoutLookalikeWords(hostname).includes(brand) && !brandOwnsLabel(brand) && !own.includes(brand)) {
         sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
       }
     }
     for (const brand of TYPOSQUAT_BRANDS.word) {
       const alreadyScored = TYPOSQUAT_BRANDS.substring.some((b) => b.includes(brand) && hostname.includes(b));
-      if (labelWords.includes(brand) && !brandOwnsLabel(brand) && !alreadyScored) {
+      if (labelWords.includes(brand) && !brandOwnsLabel(brand) && !own.includes(brand) && !alreadyScored) {
         sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
       }
     }
@@ -1422,8 +1580,9 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
  */
 function allLinksOnLegitDomains(
   urls: string[] | null,
-  pack: { legitDomains: string[]; authorityOwnDomains: string[]; governmentHostSuffixes: string[] },
+  pack: RegionPack,
   namedAuthorities: string[],
+  blocklist?: HostLookup,
 ): boolean {
   if (!urls || urls.length === 0) return false;
   const allowed = [...pack.legitDomains, ...pack.authorityOwnDomains];
@@ -1432,7 +1591,7 @@ function allLinksOnLegitDomains(
     try {
       // Read as checkUrl reads it, or "(https://my.gov.au)" fails the allowlist
       // on the host "my.gov.au)".
-      link = new URL(parseableLink(u));
+      link = new URL(parseableLink(unwrapSecurityLink(u) ?? u));
     } catch {
       return false;
     }
@@ -1451,7 +1610,7 @@ function allLinksOnLegitDomains(
     // harness scores the worst card. So that half is guarded by
     // urlTrailingDot.test.ts, not by the relation. Do not read a green
     // metamorphic run as coverage of the scam direction.
-    const host = link.hostname.toLowerCase().replace(/\.+$/, "");
+    const host = normaliseHost(link.hostname);
     const onAllowlist = allowed.some((d) => {
       const domain = d.toLowerCase();
       return host === domain || host.endsWith("." + domain);
@@ -1465,14 +1624,11 @@ function allLinksOnLegitDomains(
     });
     if (!onAllowlist && !inGovEstate) return false;
 
-    // An allowlisted or government host carrying a nested URL is an open
-    // redirect: the real destination is the parameter, not the host. checkUrl
-    // already scores this shape as suspicious (see carriesNestedUrl), so
-    // honouring it here would let gov.ie/redirect?url=revenue-ie.top launder
+    // An allowlisted or government host that forwards to a stranger's is an
+    // open redirect: the real destination is the parameter, not the host.
+    // Honouring it here would let gov.ie/redirect?url=revenue-ie.top launder
     // the exemption.
-    if (NESTED_URL_PARAM.test(link.search)) {
-      return false;
-    }
+    if (sendsElsewhere(link, pack, blocklist)) return false;
 
     // The link must not CONTRADICT any agency the message names in its prose.
     // Testing only "is this domain allowlisted" let an impersonation launder
@@ -1570,18 +1726,23 @@ const MAX_LINKS_CHECKED = 20;
  */
 function linksToCheck(urls: string[]): string[] {
   const byHost = new Map<string, string>([["", urls[0]]]);
+  // A second link on a host seen already matters only if it forwards elsewhere.
+  const forwarding: string[] = [];
   for (const raw of urls.slice(1)) {
     const link = raw.split(/["'<>]/, 1)[0];
     try {
       // A wrapper's host says nothing about which link this is.
-      const host = new URL(unwrapSecurityLink(link) ?? link).hostname;
-      if (!byHost.has(host)) byHost.set(host, link);
+      const url = new URL(unwrapSecurityLink(link) ?? link);
+      if (!byHost.has(url.hostname)) byHost.set(url.hostname, link);
+      else if (linksInside(link).length > 0) forwarding.push(link);
     } catch {
       // Markup debris, not a link.
     }
   }
   const links = [...byHost.values()];
-  if (links.length <= MAX_LINKS_CHECKED) return links;
+  if (links.length <= MAX_LINKS_CHECKED) {
+    return [...links, ...forwarding.slice(0, MAX_LINKS_CHECKED - links.length)];
+  }
   return [...links.slice(0, MAX_LINKS_CHECKED / 2), ...links.slice(-MAX_LINKS_CHECKED / 2)];
 }
 
@@ -1711,7 +1872,7 @@ function pointsOnlyAtNamedBrand(
   text: string,
   prose: string,
   urls: string[],
-  pack: Pick<RegionPack, "brandMentions" | "brandSuffixes" | "suspiciousTlds">,
+  pack: RegionPack,
 ): boolean {
   const rest = text.replace(/https?:\/\/\S+/gi, " ");
   if (urls.length === 0 || hasDialableNumber(rest)) return false;
@@ -1733,14 +1894,14 @@ function pointsOnlyAtNamedBrand(
     const token = stripTrailingPunctuation(raw.trim());
     let link: URL;
     try {
-      link = new URL(/^https?:\/\//i.test(token) ? token : `https://${token}`);
+      link = new URL(withScheme(unwrapSecurityLink(token) ?? token));
     } catch {
       return false;
     }
-    if (NESTED_URL_PARAM.test(link.search)) return false;
+    if (sendsElsewhere(link, pack)) return false;
 
     // Root dot stripped, as allLinksOnLegitDomains does and for its reason.
-    const host = link.hostname.toLowerCase().replace(/\.+$/, "");
+    const host = normaliseHost(link.hostname);
     const owner = registrableLabel(host);
     const ownSite =
       BRAND_OWN_SITES.has(registrableDomain(host)) ||
@@ -3019,7 +3180,7 @@ export function checkSms(
     authorityIn(proseOnly, proseOnlyCased, a),
   );
   const linksAreOfficial =
-    channel === "sms" && allLinksOnLegitDomains(urlMatch, PACK, namedAuthorities);
+    channel === "sms" && allLinksOnLegitDomains(urlMatch, PACK, namedAuthorities, blocklist);
   if (
     PACK.authorityMentions.some((a) => authorityIn(lower, text, a)) &&
     !isOwnDomainSender(channel, options?.senderDomain, PACK) &&
@@ -3964,6 +4125,8 @@ export interface AnalyzedIdentifier {
 }
 
 const MAX_CARDS = 5;
+/** Link cards shown per message, the worst ones first. */
+const MAX_LINK_CARDS = 3;
 const URL_GLOBAL = /https?:\/\/[^\s<>"']+/gi;
 
 // Schemeless hostnames — where a host ends in prose — live in `bareHost.ts`,
@@ -3984,8 +4147,12 @@ export const UNEXPANDED_SHORTENER_NOTE = "Shortened URL — destination could no
 
 // Expands a shortened URL and merges the destination analysis into the base result.
 // If expansion fails or times out, the base result is returned unchanged.
-async function applyExpansion(url: string, base: CheckResult, blocklist?: HostLookup, region?: RegionInput, fetcher?: ExpandFetch): Promise<CheckResult> {
-  if (!isShortened(url)) return base;
+async function applyExpansion(link: string, base: CheckResult, blocklist?: HostLookup, region?: RegionInput, fetcher?: ExpandFetch): Promise<CheckResult> {
+  // A company's mail filter wraps short links like any other, and a redirect can
+  // carry one.
+  const address = unwrapSecurityLink(link) ?? link;
+  const url = [address, ...linksInside(address)].find(isShortened);
+  if (url === undefined) return base;
 
   const { expandedUrl, rawExpandedUrl, hops } = await expandUrl(url, fetcher);
   if (!expandedUrl) {
@@ -4091,7 +4258,19 @@ export async function analyzeContent(content: string, blocklist?: HostLookup, re
   // previously produced no URL card at all. See extractBareHosts.
   const schemed = (text.match(URL_GLOBAL) || []).map((u) => stripTrailingPunctuation(u));
   const bare = extractBareHosts(text, resolveRegionPack(region).suspiciousTlds);
-  const urls = Array.from(new Set([...schemed, ...bare])).slice(0, 3);
+  const distinct = Array.from(new Set([...schemed, ...bare]));
+  const candidates =
+    distinct.length <= MAX_LINKS_CHECKED
+      ? distinct
+      : [...distinct.slice(0, MAX_LINKS_CHECKED / 2), ...distinct.slice(-MAX_LINKS_CHECKED / 2)];
+  // The worst few, not the first few: three harmless links in front hid the
+  // fourth. Sorting is stable, so links that score the same keep their order.
+  const urls = candidates
+    // `u` as well as the normalised form: normalisation punycodes a non-ASCII
+    // hostname, and the homoglyph check needs the characters it destroys.
+    .map((u) => ({ u, base: checkUrl(normaliseForAnalysis(u), blocklist, region, u) }))
+    .sort((a, b) => b.base.score - a.base.score)
+    .slice(0, MAX_LINK_CARDS);
 
   // Overall "message" assessment, by detected type.
   if (type === "email") {
@@ -4118,12 +4297,8 @@ export async function analyzeContent(content: string, blocklist?: HostLookup, re
 
   // A card per embedded URL (normalised first to close percent-encoding tricks).
   // Expansion runs for each URL that resolves to a known shortener host.
-  for (const u of urls) {
-    const normalised = normaliseForAnalysis(u);
-    // `u` as well as the normalised form: normalisation punycodes a non-ASCII
-    // hostname, and the homoglyph check needs the characters it destroys.
-    const base = checkUrl(normalised, blocklist, region, u);
-    const result = await applyExpansion(normalised, base, blocklist, region, options?.fetcher);
+  for (const { u, base } of urls) {
+    const result = await applyExpansion(normaliseForAnalysis(u), base, blocklist, region, options?.fetcher);
     out.push({ kind: "url", value: u, result });
   }
 
