@@ -142,6 +142,7 @@ import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
+import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
@@ -604,6 +605,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...CALLBACK_SMS_SIGNALS,
   ...COERCION_SCRIPT_SIGNALS,
   ...INVESTMENT_TIP_SIGNALS,
+  ...UPFRONT_FEE_SIGNALS,
 ];
 
 /**

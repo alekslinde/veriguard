@@ -33,6 +33,7 @@ import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackSms";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
+import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -2050,6 +2051,16 @@ function addCoercionScriptSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, COERCION_SCRIPT_SIGNALS);
 }
 
+/** A payment demanded before a prize or loan, or to avoid removal. */
+function addUpfrontFeeSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, UPFRONT_FEE_SIGNALS);
+}
+
 /** Investment groups with stock tips, and mentors promising fast returns. */
 function addInvestmentTipSignals(
   sig: Signals,
@@ -2921,11 +2932,19 @@ export function checkSms(
   // neither pattern can backtrack across the message.
   const recoveredClaim =
     /\b(?:funds?|money|losses|payment|deposit)\b(?:[^.!?]|\.(?=\d)){0,40}\b(?:have|has)\s+been\s+recovered\b/i.test(text) ||
-    /\bwe\s+(?:have\s+)?recovered\b(?:[^.!?]|\.(?=\d)){0,40}(?:[$£€]|\d)/i.test(text);
+    /\bwe\s+(?:have\s+)?recovered\b(?:[^.!?]|\.(?=\d)){0,40}(?:[$£€]|\d)/i.test(text) ||
+    // "We have located the money you lost", "your lost funds have been traced".
+    /\b(?:located|traced|found|recovered|retrieved)\s+(?:all\s+)?(?:the|your)\s+(?:lost\s+|stolen\s+)?(?:money|funds|savings|investment|crypto)\b[^.!?]{0,20}\b(?:you\s+lost|lost|stolen|taken|scammed)\b/i.test(text) ||
+    /\b(?:lost|stolen)\s+(?:money|funds|savings|investment|crypto)\s+(?:has|have)\s+been\s+(?:located|traced|found|retrieved)\b/i.test(text);
   const releaseFee =
-    /\b(?:release|processing|clearance|recovery|transfer|administration|admin)\s+fees?\b/i.test(text) ||
-    /\bpay\b[^.!?]{0,40}\bto\s+release\b/i.test(text);
-  if (recoveredClaim && releaseFee) {
+    /\b(?:release|processing|clearance|recovery|transfer|administration|admin)\s+(?:fees?|charges?|costs?)\b/i.test(text) ||
+    /\bpay\b[^.!?]{0,40}\bto\s+release\b/i.test(text) ||
+    /\b(?:once|after|when|before|until)\b[^.!?]{0,20}\b(?:pay|cover|settle|send)\b[^.!?]{0,30}\b(?:fees?|charges?|costs?|tax(?:es)?)\b/i.test(text);
+  // Advice about this scam. Not a bare "scammers", which the lure says as well:
+  // "we recovered your money from the scammers".
+  const recoveryAdvice =
+    /\b(?:scammers?|fraudsters?|criminals)\s+(?:may|might|can|will|often|also|say|claim|pretend|pose)\b|\bbeware\b|\bif\s+you(?:['’]re|\s+are)\s+asked\b/i.test(text);
+  if (recoveredClaim && releaseFee && !recoveryAdvice) {
     sig.add(
       "message",
       "Says your lost money has been recovered but needs a fee to release it — recovery fraud. No police force, regulator or bank charges you to return recovered funds. This is the same scammer, or one who bought the victim list, coming back for a second payment.",
@@ -2933,6 +2952,12 @@ export function checkSms(
     );
   } else if (asksFeeForHeldMoney(text)) {
     sig.add("message", HELD_MONEY_FEE_ROW, 35);
+  }
+
+  // Pay first to get a prize or a loan, or to stay in the country — see
+  // `signals/upfrontFee`. Skipped on email like the other registry composites.
+  if (channel !== "email") {
+    addUpfrontFeeSignals(sig, text, PACK, channel);
   }
 
   // Investment groups and trading mentors — see `signals/investmentTip`. Skipped
@@ -3503,6 +3528,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
   addMessagingHijackSignals(sig, text, PACK, "email");
+  addUpfrontFeeSignals(sig, text, PACK, "email");
   addInvestmentTipSignals(sig, text, PACK, "email");
   addCallbackSmsSignals(sig, text, PACK, "email");
 
