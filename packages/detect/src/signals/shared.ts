@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 Aleksandr Linde
+// SPDX-License-Identifier: Apache-2.0
+
+// What the script composites have in common: which words are the sender's own,
+// sentence by sentence, and whether the message is advice about a scam.
+
+import { bodyAfterHeaders } from "../messageBody";
+import type { Context, Hit } from "../signalRegistry";
+
+/** What the sender wrote: an email's body without its headers, or the whole text. */
+export const said = (ctx: Context): string =>
+  ctx.channel === "email" ? bodyAfterHeaders(ctx.original) : ctx.original;
+
+export const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+|\n+/);
+
+/** One message row, or none. */
+export const row = (fires: boolean, text: string): Hit[] => (fires ? [{ text, source: "message" }] : []);
+
+/** Advice about a scam uses the scam's own words. */
+export const WARNS_OF_SCAM =
+  /\b(?:scams?|scammers?|beware|fraudsters?|if (?:you['’]re|you are|someone|anyone) (?:\w+ )?(?:asked|asks|told|tells))\b/i;

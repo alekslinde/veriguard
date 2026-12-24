@@ -27,8 +27,8 @@
 // unsure about. The refund stops at 30: a small shop really might ask, though it
 // should not. All are bare numbers, so the email discount never applies.
 
-import { bodyAfterHeaders } from "../messageBody";
-import type { Context, Hit, SignalDef } from "../signalRegistry";
+import type { SignalDef } from "../signalRegistry";
+import { row, said, sentences } from "./shared";
 
 export const SAFE_ACCOUNT_FLAG = "Asks you to move your money to another account to protect it";
 export const SEXTORTION_FLAG = "Threatens to share a recording of you unless you pay";
@@ -80,10 +80,6 @@ const ASKS_FOR_CARD =
 /** Shops do ask for these, and they are no use for taking money. */
 const PART_OF_CARD = /\b(?:last|final|first) (?:four|six|4|6)\b/i;
 
-const sentences = (text: string) => text.split(/(?<=[.!?])\s+|\n+/);
-
-const said = (ctx: Context) => (ctx.channel === "email" ? bodyAfterHeaders(ctx.original) : ctx.original);
-
 function asksToMoveMoney(text: string): boolean {
   return sentences(text).some((s) => {
     const ask = MOVE_MONEY.exec(s);
@@ -92,8 +88,6 @@ function asksToMoveMoney(text: string): boolean {
     return !NEGATED.test(before) && !BANK_MOVES_IT.test(before);
   });
 }
-
-const row = (fires: boolean, text: string): Hit[] => (fires ? [{ text, source: "message" }] : []);
 
 export const COERCION_SCRIPT_SIGNALS: readonly SignalDef[] = [
   {

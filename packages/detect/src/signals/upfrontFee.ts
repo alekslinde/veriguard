@@ -22,8 +22,8 @@
 // one more row (a link, a deadline, prize wording) makes it a likely scam. A bare
 // number, so the email discount never applies.
 
-import { bodyAfterHeaders } from "../messageBody";
-import type { Context, Hit, SignalDef } from "../signalRegistry";
+import type { SignalDef } from "../signalRegistry";
+import { row, said, sentences, WARNS_OF_SCAM } from "./shared";
 
 export const PRIZE_FEE_FLAG = "Says you won something, but you have to pay to get it";
 export const LOAN_FEE_FLAG = "Offers you a loan or grant, but you have to pay first";
@@ -43,7 +43,6 @@ const DEMANDS = [
 /** No demand, or somebody else's. */
 const NOT_A_DEMAND =
   /\b(?:free|no|without|includ(?:es|ed|ing)|zero) (?:\w+ )?(?:fees?|charges?|costs?|postage|shipping|delivery|payment)\b|\b(?:postage|shipping|delivery|fees?) (?:is|was|are|were) (?:free|included|on us|covered|refunded)\b|\bnothing to pay\b|\b(?:never|not|don['’]?t|won['’]?t|doesn['’]?t|didn['’]?t) (?:\w+ ){0,3}(?:pay|send|charge|ask|need|require)\b|\bwe(?:['’]ll| will)? (?:pay|cover)\b/i;
-const WARNS = /\b(?:scams?|scammers?|beware|fraudsters?|if (?:you['’]re|you are|someone|anyone) (?:\w+ )?(?:asked|asks|told|tells))\b/i;
 
 const WON =
   /\b(?:you(?:['’]ve| have)?|your (?:number|name|entry|ticket|email)) (?:has |have |was |were |is )?(?:been )?(?:won|win|the winner|a winner|drawn|selected|chosen|picked)\b|\byou (?:came|placed|finished) (?:first|second|third|1st|2nd|3rd)\b|\byour (?:prize|winnings)\b/i;
@@ -68,15 +67,9 @@ const UNLESS_PAID = new RegExp(
   "i",
 );
 
-const said = (ctx: Context) => (ctx.channel === "email" ? bodyAfterHeaders(ctx.original) : ctx.original);
-
 /** Sentence by sentence, so "free postage" excuses only the sentence it is in. */
 const demandsPayment = (text: string): boolean =>
-  text
-    .split(/(?<=[.!?])\s+|\n+/)
-    .some((s) => !NOT_A_DEMAND.test(s) && DEMANDS.some((demand) => demand.test(s)));
-
-const row = (fires: boolean, text: string): Hit[] => (fires ? [{ text, source: "message" }] : []);
+  sentences(text).some((s) => !NOT_A_DEMAND.test(s) && DEMANDS.some((demand) => demand.test(s)));
 
 export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
   {
@@ -88,7 +81,7 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = said(ctx);
       return row(
-        WON.test(text) && PRIZE.test(text) && !WARNS.test(text) && demandsPayment(text),
+        WON.test(text) && PRIZE.test(text) && !WARNS_OF_SCAM.test(text) && demandsPayment(text),
         `${PRIZE_FEE_FLAG} — a real prize costs nothing to receive. The small payment is the scam, and it often leads to bigger ones or hands over your card details. If you didn't enter, you didn't win.`,
       );
     },
@@ -102,7 +95,7 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = said(ctx);
       return row(
-        APPROVED.test(text) && PAY_FIRST.test(text) && !WARNS.test(text) && demandsPayment(text),
+        APPROVED.test(text) && PAY_FIRST.test(text) && !WARNS_OF_SCAM.test(text) && demandsPayment(text),
         `${LOAN_FEE_FLAG} — a real lender takes its fees out of the loan or adds them to the repayments. If you pay first, the loan never comes. Look the lender up on your financial regulator's register.`,
       );
     },
@@ -117,7 +110,7 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = said(ctx);
       return row(
-        REMOVAL.test(text) && UNLESS_PAID.test(text) && !WARNS.test(text),
+        REMOVAL.test(text) && UNLESS_PAID.test(text) && !WARNS_OF_SCAM.test(text),
         `${REMOVAL_FEE_FLAG} — immigration offices don't cancel a visa or remove people over an unpaid charge in a message. Fear is the point, so you pay before checking. Log in to your official immigration account, or ask a registered adviser.`,
       );
     },
