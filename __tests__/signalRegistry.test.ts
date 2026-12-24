@@ -834,6 +834,8 @@ describe("a declared channel is a channel some entry point actually scores", () 
     { idPrefix: "endorsement.", helper: "addEndorsementSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "alert.", helper: "addFalseAlertSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "enrolment.", helper: "addEnrolmentHostSignals", viaVariable: [] },
+    { idPrefix: "messaging.", helper: "addMessagingHijackSignals", viaVariable: ["sms", "email"] },
+    { idPrefix: "callback.", helper: "addCallbackSmsSignals", viaVariable: ["sms", "email"] },
   ];
 
   // A row per converted signal, or the check does not run on it.

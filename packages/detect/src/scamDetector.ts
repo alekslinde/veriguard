@@ -28,6 +28,8 @@ import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
 import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
+import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackSms";
+import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
 // through this module's subpath, and the conversion is meant to be
@@ -222,28 +224,6 @@ class Signals {
       this.list.push({ text: "Sub-check contribution", points: weighted, source });
     }
     return weighted;
-  }
-
-  /**
-   * Lift one already-merged row back to its full pre-discount weight.
-   *
-   * Exists for signals that a channel-wide multiplier should not apply to —
-   * `UNDISCOUNTED_COMPOSITES` and its two remaining entries, the messaging-hijack
-   * gate and the callback-SMS composite. Deliberately narrow: it raises a single row it can identify by its
-   * opening text, never the total, so the evidence list still sums to the score
-   * the reader is shown.
-   *
-   * **This method is on its way out, and identifying a row by its prose is the
-   * reason.** A signal converted to the registry declares its own per-channel
-   * weight, so there is no discount to undo and nothing to look up by prefix;
-   * each conversion removes an entry from that list, and the list and this
-   * method go when the last one does — which is now one conversion away. The
-   * examples this comment has cited in turn, the family-impersonation floor and
-   * then the task-payment gate, are both among those conversions.
-   */
-  restore(prefix: string, points: number): void {
-    const row = this.list.find((s) => s.text.startsWith(prefix));
-    if (row && row.points < points) row.points = points;
   }
 
   /**
@@ -1872,13 +1852,6 @@ export interface MessageCheckOptions {
   senderDomain?: string;
 }
 
-/** Opening words of the messaging-hijack composite, shared so checkEmail can find it. */
-const MESSAGING_HIJACK_FLAG =
-  "Claims a messaging account has been flagged or restricted";
-
-/** Opening words of the callback-SMS composite, shared so checkEmail can find it. */
-const CALLBACK_SMS_FLAG = "Fake transaction callback scam";
-
 /**
  * Entries that name a service rather than request something.
  *
@@ -2041,6 +2014,26 @@ function addFalseAlertSignals(
   channel: Channel,
 ): void {
   addMatcherCompositeSignals(sig, text, pack, channel, FALSE_ALERT_SIGNALS);
+}
+
+/** A messaging-app account said to be flagged or restricted (D3 / #227). */
+function addMessagingHijackSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, MESSAGING_HIJACK_SIGNALS);
+}
+
+/** The fake-transaction callback (D1 / #463). */
+function addCallbackSmsSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, CALLBACK_SMS_SIGNALS);
 }
 
 /** Signals about the hostname alone. */
@@ -2810,33 +2803,11 @@ export function checkSms(
     sig.add("message", "Asks you to pass on a verification code — no legitimate service ever asks for a code it just sent you. Anyone with that code can take over the account it belongs to, which is how messaging and bank accounts are stolen. Never send it on, even to someone who seems to be a contact.", 45);
   }
 
-  // Messaging-app account-status lures (D3 / #227). The takeover script opens
-  // by claiming the account is in trouble, then steers to a QR link or a code.
-  // Signal and WhatsApp do not send account-status notices by SMS, email or
-  // any third-party channel at all — everything they tell you appears inside
-  // the app — so naming one of them alongside a suspension claim is
-  // self-identifying. Scored below the code ask: on its own it is a pretext,
-  // and it is the code or QR step that does the damage.
-  //
-  // "signal" is a very common noun — reception, traffic lights, wifi — so it
-  // only counts in the app sense: followed by an account word, or capitalised
-  // mid-sentence as a proper noun. Matched bare it read "poor signal in the
-  // tunnel so my phone data was restricted" and "the traffic signal at the
-  // intersection is under review" as account lures, both scoring 30 on
-  // completely ordinary SMS. WhatsApp and Telegram have no such ambiguity.
-  const STATUS = "(?:flagged|restricted|suspended|locked|limited|deactivated|under\\s+review)";
-  // WhatsApp and Telegram are unambiguous, so they match case-insensitively.
-  const UNAMBIGUOUS_APP = "(?:whatsapp|telegram)";
-  // "signal" only counts in the app sense: qualified by an account noun, or
-  // capitalised where a proper noun is the only reading. Matched bare and
-  // case-insensitively it read ordinary reception and traffic talk as lures.
-  const SIGNAL_APP = "(?:[Ss]ignal\\s+(?:account|messenger|app)|Signal(?=\\s+(?:has|is|was|account)))";
-  const messagingAppStatusLure =
-    new RegExp(`\\b${UNAMBIGUOUS_APP}\\b[^.!?]{0,70}\\b(?:has\\s+been\\s+)?${STATUS}\\b`, "i").test(text) ||
-    new RegExp(`\\b${SIGNAL_APP}\\b[^.!?]{0,70}\\b(?:has\\s+been\\s+)?${STATUS}\\b`).test(text) ||
-    new RegExp(`\\b${STATUS}\\b[^.!?]{0,40}\\b(?:${UNAMBIGUOUS_APP}|signal)\\s+account\\b`, "i").test(text);
-  if (messagingAppStatusLure) {
-    sig.add("message", MESSAGING_HIJACK_FLAG + " — Signal, WhatsApp and Telegram never send account notices by SMS or email. Anything they need to tell you appears inside the app itself, so a message like this arriving any other way is the scam.", 30);
+  // Messaging-app account-status lures — see `signals/messagingHijack`. Skipped
+  // on email for the reason the task-payment gate is: the merge would discount a
+  // weight the signal declared.
+  if (channel !== "email") {
+    addMessagingHijackSignals(sig, text, PACK, channel);
   }
 
   // Withdrawal-gate lure — fake gambling platforms, "scambling" (D1 / #225 /
@@ -3137,84 +3108,12 @@ export function checkSms(
     }
   }
 
-  // Callback-SMS composite (D1 / #463 / Scamwatch "fake purchase callback
-  // scams" alert; Which? 13 May/1 Jun/26 Aug/21 Sep 2026; Kent Fraud Alert
-  // System, May 2026). The fake-purchase / unrecognised-transaction callback:
-  // a text claims a payment, order, direct debit, standing order or credit
-  // application has gone through, invites the reader to disown it, and gives
-  // a number to ring "to cancel" or "if this wasn't you". The person who
-  // answers is the scammer, posing as the bank or retailer fraud team. The
-  // email form of this has been covered since #102 (the TOAD composite,
-  // below); this is the SMS form, which measured safe(0) on 7 of 12 lures
-  // before this rule existed — the 2026-09-27 sweep recorded it as already
-  // reaching suspicious, but that was never measured against the engine.
-  //
-  // All four conditions must hold. Each alone is ordinary: receipts state
-  // transactions, helplines give numbers, and genuine fraud alerts ask "was
-  // this you?" — so the gate needs every one of the four at once, with no
-  // link and no own-channel protective wording, to separate the lure from
-  // ordinary bank, retailer and utility SMS. See
-  // __tests__/fixtures/callbackSms.ts for the corpus this was measured
-  // against, including the adversarial benign cases (a subscription renewal,
-  // a gym-membership reminder, a flight booking) that forced the completed-
-  // transaction requirement below.
-  const callbackTxnAsserted =
-    // A completed transaction: "has been charged/debited/placed/…", not a
-    // future one — "payment is due", "will be debited" without "today", are
-    // upcoming bills, not the lure's claim that money has already moved.
-    /\b(has been|have been|was|is)\s+(charged|debited|authorised|authorized|placed|processed|set up|approved)\b/i.test(text) ||
-    /\bwill be debited\b.{0,20}today\b/i.test(text) ||
-    /\b(a )?new (direct debit|standing order)\b.{0,40}(has been )?set up\b/i.test(text) ||
-    // The bare-participle form ("Payment of $220.00 processed for invoice
-    // #4471") that the auxiliary-verb branch above misses.
-    /\b(payment|purchase|order|transaction)\b.{0,10}\bof\b.{0,20}\bprocessed\b/i.test(text);
-  // Requires real disown language — "if this wasn't you", "if you did not
-  // authorise this" — not just the bare words "to cancel". A first version of
-  // this gate accepted bare "to cancel" as a stand-in, on the reasoning that
-  // the Norton fixture below ("To cancel call...") has no other disown
-  // wording to detect. That reasoning did not survive contact with real
-  // brands: "Origin Energy: Your direct debit of $142.30 was processed on 14
-  // Oct. If you have any questions, call us on 13 24 61 to cancel or change
-  // your payment plan." — an ordinary utility receipt with zero disown
-  // language — scored likely_scam 50 under it, as did a Netflix renewal, a
-  // gym-membership debit and a charity direct-debit confirmation. "To cancel"
-  // is routine language on any recurring-billing SMS that offers an opt-out;
-  // it carries none of the "was this you?" signal the gate exists to find.
-  //
-  // The cost is real and accepted: the Norton-shaped lure ("$499.99 will be
-  // debited... To cancel call...", no explicit disown clause at all) no
-  // longer fires, because nothing distinguishes it from Origin Energy's
-  // receipt — the two are the same four words apart. A composite that cannot
-  // tell them apart should fire on neither, not on both. See
-  // __tests__/fixtures/callbackSms.ts for the measured corpus, both sides.
-  const callbackDisownClause =
-    /\bif\s+(this\s+(wasn.t|was\s+not)\s+you|you\s+did\s+not\s+(make|place|authori[sz]e)\s+this|you\s+do(n.t)?\s+(not\s+)?recognise\s+this(\s+payment)?|you\s+did\s+not\s+authori[sz]e\s+this)\b/i.test(text);
-  const callbackCallVerb =
-    /\bcall\b.{0,25}\bto\s+(cancel|reverse|stop|dispute)\b/i.test(text) ||
-    /\bto\s+cancel\b.{0,15}\bcall\b/i.test(text) ||
-    /\bcall\b.{0,15}\b(us|now|back|this\s+number)\b/i.test(text) ||
-    /\bcall\b.{0,20}\d/i.test(text);
-  // Own-channel protective wording: a genuine fraud team directs the reader
-  // to their own card, app or online banking, never to a number the message
-  // supplies. Widened from the original two fixed phrases ("official app",
-  // "back of your card") after "Westpac: ... If you did not authorise this,
-  // log into internet banking to check, or call 1300 655 505 to cancel."
-  // scored suspicious 30 despite correctly directing the reader to verify
-  // through their own bank login — the exact behaviour this guard exists to
-  // exempt, just phrased differently than either literal string covered.
-  const callbackProtectiveWording =
-    /\bofficial\s+app\b|\bback\s+of\s+your\s+card\b/i.test(text) ||
-    /\b(log\s?in|log\s+into|logging\s+in)\b.{0,20}\b(internet\s+banking|the\s+app|online\s+banking|your\s+account\s+online)\b/i.test(text);
-  // Declared here rather than reusing the module's later `hasUrl`: that const
-  // is declared further down (by the crypto-TOAD composite), after this gate
-  // runs, so reusing it would be a reference to a binding that does not exist
-  // yet. Same regex, so the two never disagree about what counts as a link.
-  const callbackHasUrl = /https?:\/\/|www\.|\.[a-z]{2,}\//i.test(text);
-  const callbackComposite =
-    callbackTxnAsserted && callbackDisownClause && callbackCallVerb && !callbackHasUrl && !callbackProtectiveWording;
-
-  if (callbackComposite) {
-    sig.add("message", `${CALLBACK_SMS_FLAG} — this claims a payment or order has already gone through and invites you to ring a number to dispute it. The number reaches the scammer, not your bank or the retailer. Don't call it — contact the business directly through their official app or website instead.`, 30);
+  // The fake-transaction callback — see `signals/callbackSms`. Scored here on SMS
+  // and by `checkEmail` on email, but asked about on both: the two call rows
+  // below read the same facts and stand down for it whichever pass scores it.
+  const callbackComposite = isTransactionCallback(text);
+  if (channel !== "email") {
+    addCallbackSmsSignals(sig, text, PACK, channel);
   }
 
   // Asks to call back a number
@@ -3305,55 +3204,6 @@ export function checkSms(
   const score = Math.min(sig.total(), 100);
   return scoreToResult(score, sig, "SMS", PACK.coverage, PACK.reportingBody, looksNonEnglish(text));
 }
-
-/**
- * Signals the email channel's 0.7 discount must not touch.
- *
- * Every entry is a composite whose gate requires two or more independent
- * conditions to hold at once. The discount exists to soften loose keyword hits,
- * whose false-positive rate really does rise with message length; a composite's
- * does not, so discounting one only moves a correct verdict down a tier.
- *
- * Adding a composite to the engine means adding it here. __tests__ asserts each
- * entry survives the email path at its SMS weight, so a forgotten one fails
- * loudly rather than quietly scoring a tier low.
- */
-const UNDISCOUNTED_COMPOSITES: string[] = [
-  MESSAGING_HIJACK_FLAG,
-  // The callback-SMS composite (#463): four independent conditions — a
-  // completed-transaction claim, a disown clause, a call-to-dispute verb
-  // with a dialable number, no link, no own-channel protective wording.
-  // Discounted it scores 21 on a $1,249.00 PayPal lure that measures 30 on
-  // SMS, moving a `suspicious` verdict toward `safe` on the channel the rule
-  // exists to cover (the fake-purchase email form is a SEPARATE, stricter
-  // composite below, #102/TOAD) — the same failure mode this list exists to
-  // catch, not a hypothetical one.
-  CALLBACK_SMS_FLAG,
-  // The ClickFix pair, the splice rule, the family gate and the task-payment
-  // gate are NOT here, and their absence is the point rather than an omission:
-  // each now declares its own channel weight — 50, 25, 45 and 40 — on every
-  // channel it runs on, so the email path never discounts them and has nothing
-  // to restore.
-  //
-  // The splice rule was the entry this list could least afford to lose and the
-  // clearest case for the field that replaced it. It is not a two-condition gate
-  // like the two above; it was here because its gate is *structural*, and
-  // script-mixing inside a word does not become likelier in a longer email.
-  // Discounted it scored 17 — below the 20 the rule is deliberately pitched at —
-  // so an email carrying the evasion read "safe" while the SMS with the same body
-  // read "suspicious", on the channel where homoglyph phishing is commonest. The
-  // declaration says that where the author picks the number; the list said it
-  // somewhere the author was not looking.
-  //
-  // The family gate was this list's FIRST entry and the reason it became a list:
-  // the previous shape covered that one script, and every composite added since
-  // inherited a discount nobody decided to give it. So the entry whose incident
-  // created the list is now the third to leave it by declaring its own weight,
-  // which is the shape of the argument rather than a coincidence worth noting.
-  //
-  // Each composite converted to the registry leaves this list the same way, and
-  // the list is deleted when the last one does.
-];
 
 // ── The SVG-attachment guard ───────────────────────────────────────────────
 //
@@ -3565,17 +3415,16 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   // The registry's share of the body, scored here rather than inside the pass
   // above — which skips it on this channel for exactly this reason.
   //
-  // Its rows do not go through `merge`, so the 0.7 never touches them: each
-  // signal's declared weight for the email channel is the weight that reaches
-  // the score, with nothing to exempt afterwards. That is the whole mechanical
-  // difference between this and `UNDISCOUNTED_COMPOSITES` below, which
-  // discounts a row and then lifts it back by matching its opening text.
+  // The 0.7 is right for keyword rows: a long email has more room to use an
+  // ordinary word. A gate that needs several independent conditions does not get
+  // likelier by chance with length, and discounting one drops its verdict a tier.
+  // These rows never go through `merge`, so each signal's declared email weight is
+  // the weight that reaches the score.
   //
   // Placed immediately after the merge so the evidence keeps the order a reader
   // saw before the conversion: body rows, then the sender and link analysis.
   //
-  // Ordered as `checkSms` scores them — splice, family, settlement, ClickFix,
-  // task payment — so the evidence list reads the same whichever channel the
+  // Ordered as `checkSms` scores them, so the evidence list reads the same whichever channel the
   // text arrived on.
   // The splice rule first is the load-bearing part: it is the row that explains
   // why the keyword rows found nothing.
@@ -3587,10 +3436,8 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   // block had ClickFix and the family gate the other way round, under a comment
   // claiming it matched `checkSms`.
   //
-  // Task payment comes last because that is where `checkSms` scores it: after
-  // the ClickFix call and the recruitment composite, not with the other two gates
-  // at the top of the function. Checked against the call order in `checkSms`
-  // rather than assumed from this list's history.
+  // Task payment, the messaging gate and the callback come last because that is
+  // where `checkSms` scores them.
   addSplicedWordingSignals(sig, text, PACK, "email");
   addFamilyImpersonationSignals(sig, text, PACK, "email");
   addSettlementRedirectSignals(sig, text, PACK, "email");
@@ -3599,32 +3446,8 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addFalseAlertSignals(sig, text, PACK, "email");
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
-
-  // …but not for the gated composites. The 0.7 discount is right for what it
-  // was written for — urgency and reward keywords really are weaker evidence in
-  // a long email, which has more room to say an ordinary word. That reasoning is
-  // about keyword FREQUENCY and does not transfer to a rule already requiring
-  // several independent halves to line up.
-  //
-  // Left alone it demoted them across the verdict boundary, the part that
-  // reaches the reader: the family script 45 → 31, task-payment 40 → 28,
-  // messaging-hijack 60 → 42, each landing on "a bit sus" — advice that reads
-  // as permission to keep reading.
-  //
-  // A list rather than one special case, because the previous shape covered only
-  // the family script and every composite added since silently inherited a
-  // discount nobody decided to give it. The entry test is structural: a gate
-  // requiring two or more independent conditions is not the loose keyword hit
-  // the discount exists to soften. Restored by lifting the signal's OWN row
-  // rather than adding one — flags render straight from signal text, so a
-  // padding row would show the reader a blank bullet.
-  //
-  // One entry left. Each converted composite declares its own channel weight
-  // instead, which is the same statement made where its author picks the number.
-  for (const flag of UNDISCOUNTED_COMPOSITES) {
-    const hit = (smsCheck.signals ?? []).find((x) => x.text.startsWith(flag));
-    if (hit) sig.restore(flag, hit.points);
-  }
+  addMessagingHijackSignals(sig, text, PACK, "email");
+  addCallbackSmsSignals(sig, text, PACK, "email");
 
   // Header-aware sender analysis: parse From / Reply-To / Return-Path and flag
   // display-name masking and From≠Reply-To spoofing.

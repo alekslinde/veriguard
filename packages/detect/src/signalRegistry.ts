@@ -3,7 +3,7 @@
 
 // A signal as a value, not a call site.
 //
-// Scoring today lives inline: 84 `sig.add` sites spread across four
+// Most scoring still lives inline: `sig.add` sites spread across four
 // near-parallel `check*` functions in scamDetector.ts. A signal is therefore not
 // a thing you can hold — it is a few lines in the middle of a large function —
 // and anything that needs to reason about signals *as a set* has to reconstruct
@@ -11,10 +11,8 @@
 //
 //   · **A blanket channel multiplier.** The email path scores the body at 0.7×,
 //     which is right for keyword-frequency signals and wrong for a gated
-//     composite. Keeping it correct needs an exemption list matched by string
-//     prefix, which has reached six entries — and this repo already knows that
-//     shape: an exclusion list growing one entry per incident says the rule is
-//     wrong, not that the list is short.
+//     composite. Keeping it correct took an exemption list matched by string
+//     prefix, which reached six entries before the composites moved here.
 //   · **Restated guards.** Eight defects across three rules, all the same move:
 //     a judgement already exists nearby in guarded form, and new code restates
 //     it locally instead of calling it. The guard was not a callable thing.
@@ -29,7 +27,7 @@
 // a signal declare its channels, its weight and its inputs, and all three defect
 // classes stop being expressible.
 //
-// ## Status: the phone channel and four of five gated composites
+// ## Status: the phone channel and every gated composite that had an exemption
 //
 // Incremental extraction, smallest surface first. Done:
 //
@@ -41,10 +39,9 @@
 //      depends on the rest of the evidence list — which is why the other 3 of
 //      the function's 10 sites stayed in the entry point.
 //
-//   3. The gated composites, in progress. Each entry's signal declares its own
-//      channel weight, and `UNDISCOUNTED_COMPOSITES` loses an entry rather than
-//      gaining one — six entries down to one, with the list, `Signals.restore`
-//      and the table mirroring it all due to go when the last one converts. The
+//   3. The gated composites that needed an exemption from the email discount.
+//      Each now declares its own channel weight, so the exemption list and the
+//      method that lifted discounted rows back are gone. The
 //      ClickFix pair went first as the smallest; the splice rule second, because
 //      it is the one whose scoring shape does NOT fit the default. It finds a
 //      SET and scores it once, where
@@ -58,9 +55,14 @@
 //      an outside capability reaches a signal: it needs `mentions`, the engine's
 //      shared pack-entry matcher, which no signal module can import without a
 //      cycle. It arrives as `Context.matches` — passed, not moved or restated —
-//      and the reasoning is on that field. Task payment went fourth precisely
-//      because it needs no capability at all, which leaves the messaging-hijack
-//      gate as the only remaining place a new question can come from.
+//      and the reasoning is on that field. Task payment went fourth and
+//      needed no capability at all.
+//
+//      Messaging hijack and the callback went last and together, because they
+//      were the list's last two entries. The callback brought one new question:
+//      two rules still scored inline stand down for it, so `supersedes` cannot
+//      name them, and on email they run in a different pass from the row. They
+//      call the gate's own predicate instead. See `signals/callbackSms`.
 //
 //      EVERY conversion so far hit the SAME defect, and none of it was visible
 //      in the code: `checkEmail` merges the whole SMS sub-result at 0.7, so a
@@ -75,8 +77,6 @@
 //
 // Remaining:
 //
-//   3b. The messaging-hijack gate — the last `UNDISCOUNTED_COMPOSITES` entry, so
-//       that list and `Signals.restore` go with it.
 //   4. The remaining single-condition signals, mechanically.
 //   5. Serialise the registry in CI as the signal inventory.
 //
@@ -138,8 +138,10 @@ import type { EmailHeaders } from "./emailHeaders";
 import type { SignalSource } from "./engineTypes";
 import type { PhoneIntel } from "./phoneIntel";
 import type { RegionPack } from "./regions";
+import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
+import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
@@ -596,6 +598,8 @@ export const SIGNALS: readonly SignalDef[] = [
   ...ENDORSEMENT_SIGNALS,
   ...FALSE_ALERT_SIGNALS,
   ...ENROLMENT_HOST_SIGNALS,
+  ...MESSAGING_HIJACK_SIGNALS,
+  ...CALLBACK_SMS_SIGNALS,
 ];
 
 /**
