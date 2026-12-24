@@ -19,6 +19,7 @@ import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
 import { freeMeansAvailable, isEverydayMoneyTalk } from "./everydayMoney";
+import { offersEasyMoneyJob } from "./jobOffer";
 import { registryScore, type Channel, type SignalDef } from "./signalRegistry";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -31,6 +32,7 @@ import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackSms";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
+import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -2048,6 +2050,16 @@ function addCoercionScriptSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, COERCION_SCRIPT_SIGNALS);
 }
 
+/** Investment groups with stock tips, and mentors promising fast returns. */
+function addInvestmentTipSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, INVESTMENT_TIP_SIGNALS);
+}
+
 /** Signals about the hostname alone. */
 function addEnrolmentHostSignals(
   sig: Signals,
@@ -2591,7 +2603,16 @@ export function checkSms(
     /\binvoices?\b|\bpayroll\b|\bpay\s*run\b|\bsuppliers?\b|\bremit(tance)?\b|\bdirect\s+deposit\b|\bsalary\b|\boutstanding\s+(balance|payments?|amounts?)\b/i.test(text);
   const timePressure =
     /\burgent(ly)?\b|\bimmediately\b|\basap\b|\btoday\b|\boverdue\b|\bwithin\s+(24|48)\s+hours\b|\bbefore\s+(monday|tuesday|wednesday|thursday|friday|close\s+of\s+business|cob|end\s+of\s+(the\s+)?day|this\s+pay\s*run|the\s+deadline)\b|\bavoid\s+(late\s+fees?|penalt|delays?|disruption|suspension)/i.test(text);
-  const invoiceRedirect = changedAccount && businessPaymentFrame && timePressure;
+  // "I switched banks, can you update my direct deposit? I'll send the numbers."
+  // A fake employee needs no deadline: payday is one. Staff do write this, so it
+  // needs both the request and the new numbers, and not a question about the HR
+  // portal, which is where a real change is made.
+  const payrollRedirect =
+    changedAccount &&
+    /\b(?:update|change|switch|move)\s+my\s+(?:direct\s+deposit|payroll|salary|wages?|pay)\b/i.test(text) &&
+    /\b(?:routing|account|sort\s+code|bsb|iban|new\s+(?:bank\s+)?details)\b[^.!?]{0,40}\b(?:numbers?|now|below|attached|here|details|is|are)\b/i.test(text) &&
+    !/\b(?:portal|self[- ]service|intranet|workday)\b/i.test(text);
+  const invoiceRedirect = (changedAccount && businessPaymentFrame && timePressure) || payrollRedirect;
 
   if ((changedPaymentDetails && hasBankAsk) || invoiceRedirect) {
     sig.add("message", "Payment details presented as recently changed — this is the signature of redirect fraud, where a scammer intercepts a real invoice or tenancy thread and substitutes their own account. Confirm any change by phoning the organisation on a number you already had, never one from the message.", invoiceRedirect ? 30 : 20);
@@ -2759,8 +2780,11 @@ export function checkSms(
     // counted once — the qualifier must not let the same phrase score twice.
     /\bwork\s+from\s+home\b/i,
   ].filter((re) => re.test(text)).length;
-  if (jobSignals >= 2 || offersUnrealisticPay(text)) {
-    sig.add("message", "Task/job recruitment pattern — a common funnel into 'pig-butchering' investment scams; real employers don't recruit this way", 25);
+  // The easy-money offer is worth more because no real job is described that way,
+  // so an email carrying it still warns after the discount. See `jobOffer`.
+  const easyMoneyJob = offersEasyMoneyJob(text);
+  if (jobSignals >= 2 || offersUnrealisticPay(text) || easyMoneyJob) {
+    sig.add("message", "Task/job recruitment pattern — a common funnel into 'pig-butchering' investment scams; real employers don't recruit this way", easyMoneyJob ? 30 : 25);
   }
 
   // The task-scam payment gate — the step that takes the money (D2 / #226 /
@@ -2911,22 +2935,10 @@ export function checkSms(
     sig.add("message", HELD_MONEY_FEE_ROW, 35);
   }
 
-  // WhatsApp/Telegram investment-group pig-butchering funnel (D5 / #76 / ASIC
-  // 26-063MR). Distinct from jobSignals: this targets the investing aspiration,
-  // not the side-gig one. Require ≥2 signals, or 1 signal plus a crypto term, so
-  // legitimate mentions of investment communities don't trip it on their own.
-  const investmentGroupSignals = [
-    /join\s+(our|the)\s+(trading|stock|investment|crypto)\s+group/i,
-    /exclusive\s+(stock|trading|investment)\s+tips?/i,
-    /(vip|private)\s+(trading|investment|stock)\s+(signal|group|channel)/i,
-    /trading\s+signals?\s+(group|channel|community)/i,
-    /we\s+(made|returned|earned)\s+\$?\d+.*\b(from\s+)?(tips?|trading)/i,
-    /i'?ll?\s+add\s+you\s+(to\s+(our|the)\s+)?(whatsapp|telegram|signal)/i,
-  ].filter((re) => re.test(text)).length;
-  const hasCryptoSignal = ["crypto", "bitcoin", "wallet", "connect wallet", "sign transaction"]
-    .some((w) => lower.includes(w));
-  if (investmentGroupSignals >= 2 || (investmentGroupSignals >= 1 && hasCryptoSignal)) {
-    sig.add("message", "Investment group recruitment pattern — scammers use 'private trading tip' groups as an entry point for pig-butchering investment fraud; real investment groups don't recruit via cold messages", 30);
+  // Investment groups and trading mentors — see `signals/investmentTip`. Skipped
+  // on email, where `checkEmail` scores them outside the discounted pass.
+  if (channel !== "email") {
+    addInvestmentTipSignals(sig, text, PACK, channel);
   }
 
   // Sender mentions a gov agency but is a random number.
@@ -3491,6 +3503,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addClickFixSignals(sig, text, PACK, "email");
   addTaskPaymentSignals(sig, text, PACK, "email");
   addMessagingHijackSignals(sig, text, PACK, "email");
+  addInvestmentTipSignals(sig, text, PACK, "email");
   addCallbackSmsSignals(sig, text, PACK, "email");
 
   // Header-aware sender analysis: parse From / Reply-To / Return-Path and flag

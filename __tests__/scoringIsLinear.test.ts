@@ -82,6 +82,12 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
         .repeat(Math.ceil(n / 105)),
   },
   {
+    // The investment-group and paid-rating patterns. "we made 1…" ran to the end
+    // of the text from every start: 27ms at 25,000 characters, 431ms at 100,000.
+    label: "repeated openings of an investment tip and a paid rating",
+    build: (n) => "we made 1 your stock group mr rating hotels turn 5 $200 to ".repeat(Math.ceil(n / 59)),
+  },
+  {
     // Every link in a message is checked, so their number must be capped.
     label: "many links to different hosts",
     build: (n) => Array.from({ length: Math.ceil(n / 24) }, (_, i) => `https://h${i}.example.com`).join(" "),
