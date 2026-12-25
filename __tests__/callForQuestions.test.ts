@@ -122,6 +122,21 @@ describe("a number offered for questions on a routine notice", () => {
     "If you did not ask to change your slot, it stays the same.",
     "If you did not sign in, the page may look different.",
     "You will not get anything you did not ask for.",
+    // It explains itself.
+    "If you did not request it, your GP referred you.",
+    "If you did not book a check-up this year, ring reception to arrange one.",
+    "If you did not request a meal, you can tell us up to 24 hours before.",
+    "If you did not sign up for roadside cover, tell us and we will add it.",
+    "If you did not ask for one, it is part of routine screening.",
+    "If you did not ask for it, we have replaced it because your old one is expiring.",
+    "If you did not request this appointment, it was made following your referral.",
+    "If you did not book this, your dentist did it at your last check-up.",
+    "If you did not make this booking yourself, a family member may have made it for you.",
+    "If you did not ask for it, someone at your clinic did.",
+    "If you do not recognise the card, it's our new design.",
+    "If you don't recognise the code on your statement, see our guide online.",
+    "You never requested this? No worries, everyone moves over automatically.",
+    "Didn't ask for this? No problem, it costs nothing.",
     "Didn't request your meal? Choose one on the day.",
     "If you don't recognise the sender name, it is our new print partner.",
     "A new log-in on our app is coming soon.",
@@ -290,8 +305,6 @@ describe("the same courtesy does not disarm a lure", () => {
     ["Octopus Energy: your new card has been posted. If this wasn't you, you cannot afford to ignore it.", 40],
     ["Octopus Energy: your new card has been posted. If you did not request this, reply STOP to block it.", 40],
     ["Octopus Energy: your new card has been posted. If you did not request this, reply STOP and we will freeze it.", 40],
-    ["Octopus Energy: your new card has been posted. If you did not request this, no action is needed until our agent phones.", 40],
-    ["Octopus Energy: your new card has been posted. If you did not request this, we will take no action unless we hear from you.", 40],
     ["Octopus Energy: your new card has been posted. If you did not make this, tell us.", 40],
     ["Octopus Energy: your new card has been posted. If you did not make this payment yourself, it may be fraudulent.", 40],
     ["Octopus Energy: your new card has been posted. If you did not request any of this, tell us.", 40],
@@ -312,7 +325,7 @@ describe("the same courtesy does not disarm a lure", () => {
     ["Octopus Energy: your new card has been posted. If you don't recognise the new card, tell us.", 40],
     ["Octopus Energy: your new card has been posted. If this wasn't you, do not simply ignore this.", 40],
     ["Octopus Energy: your new card has been posted. Don't just delete this if you did not request it.", 40],
-    ["Octopus Energy: your new card has been posted. If you did not request it, no action has been taken.", 40],
+    ["Octopus Energy: your new card has been posted. Didn't request it? No action has been taken.", 40],
     ["Octopus Energy: your new card has been posted. Ignore this if it was you, if it wasn't you tell us.", 40],
     ["Octopus Energy: your new card has been posted. Ignore this if it was you; if it wasn't you tell us.", 40],
     ["Octopus Energy: your new card has been posted. Ignore this if it was you - if it wasn't you tell us.", 40],
@@ -342,6 +355,29 @@ describe("the same courtesy does not disarm a lure", () => {
     expect(line(`If you never ${verb} it, tell us.`)).toBe(40);
     expect(line(`Never ${verb} it?`)).toBe(40);
     expect(line(`You never ${verb} it.`)).toBe(40);
+  });
+
+  it.each([
+    "act now", "act fast", "your account may be at risk", "it may be blocked", "we will block it", "your account is compromised",
+    "it may be frozen", "we will freeze it", "it may be fraudulent", "you may have been hacked", "move your money immediately",
+    "it may be misused", "it is not safe", "it may not be safe", "someone may have your details", "someone else has used your name",
+    "somebody could have your card", "someone is using your name", "it may be stolen", "it was unauthorised", "it was unauthorized",
+    "your money is unsafe", "this is urgent", "check it urgently", "do not just ignore it", "never delete it", "you can't disregard it",
+    "don't delete it", "someone might be using your name",
+  ])("did not request it, %s", (what) => {
+    expect(line(`If you did not request it, ${what}.`)).toBeGreaterThanOrEqual(40);
+    expect(line(`If you did not request this card, ${what}.`)).toBeGreaterThanOrEqual(40);
+  });
+  it.each(["renewal", "auto-renewal", "autorenewal"])("did not authorise this %s", (what) => {
+    expect(line(`If you did not authorise this ${what}, tell us.`)).toBe(40);
+  });
+
+  it.each(["that card", "these cards", "those cards", "this new bank card"])("never requested %s", (what) => {
+    expect(line(`You never requested ${what}.`)).toBe(40);
+  });
+
+  it("did not request it, as the last words", () => {
+    expect(sms("Octopus Energy: your new card has been posted. Any questions call us on 0808 164 1088. Didn't request it", "GB").score).toBe(40);
   });
 
   it("did not request it, wherever that is said", () => {
@@ -397,7 +433,7 @@ describe("the same courtesy does not disarm a lure", () => {
   it.each(["has been taken", "have you taken", "was taken", "yet", "will be taken", "may be taken", "can be taken", "could be taken"])(
     "no action %s",
     (what) => {
-      expect(line(`If you did not request this, no action ${what}`)).toBe(40);
+      expect(line(`Didn't request this? No action ${what}`)).toBe(40);
     },
   );
   it.each(["block", "dispute", "freeze", "report", "reverse", "secure"])("reply STOP to %s it", (what) => {

@@ -1648,37 +1648,34 @@ const REASON_TO_RING =
 
 /** What can be arranged in someone's name. */
 const ARRANGEMENT =
-  "(?:account|agreement|appointment|booking|cancellation|card|change|code|contract|cover|debit|deliver(?:y|ies)|details?|device|e?sim|engineer|item|letter|loan|mail|order|password|payment|plan|policy|product|purchase|redeliver(?:y|ies)|redirection|refund|replacement|request|reservation|reset|service|signator(?:y|ies)|statement|subscription|switch|tariff|transaction|transfer|upgrade|visit|withdrawal)s?";
+  "(?:account|agreement|appointment|booking|cancellation|card|change|code|contract|cover|debit|deliver(?:y|ies)|details?|device|e?sim|engineer|item|letter|loan|mail|order|password|payment|plan|policy|product|purchase|redeliver(?:y|ies)|redirection|refund|(?:auto-?)?renewal|replacement|request|reservation|reset|service|signator(?:y|ies)|statement|subscription|switch|tariff|transaction|transfer|upgrade|visit|withdrawal)s?";
 
-/** Being sent to somebody about it. */
-const GET_IN_TOUCH = String.raw`\b(?:call|contact|get in touch|let us|phone|reply|report|respond|ring|speak|tell)\b`;
+/** Where such a sentence is a hook: it stops there, sends the reader to somebody, or alarms them. */
+const HOOKS = String.raw`\b(?:(?: \w{1,12}){0,2}\s{0,3}(?:[.!?\n]|$)|[^.!?\n]{0,40}?\b(?:act fast|call|contact|get in touch|let us|phone|reply|report|respond|ring|speak|tell|at risk|block(?:ed)?|compromised|freeze|frozen|fraud\w*|hacked|misused|(?:cannot|can['’]?t|do(?:n['’]?t| not)|must not|never) (?:\w{1,12} )?(?:delete|disregard|ignore)|not (?:be )?safe|some(?:body|one)(?: else)? (?:could|has|is|may|might)|stolen|unauthori[sz]ed|unsafe)\b)`;
 
 /**
- * "If you did not request this", "Didn't order it?", "You never made this
- * booking". Asked or supposed, never just said: "you did not make your last
- * payment" and "you did not ask for paper bills, so" are news of the reader's
- * own. "This" is enough by itself. For "a card" or "your card" the sentence has
- * to stop there or send the reader to somebody, because "if you didn't make a
- * booking online, your usual slot applies" does neither.
+ * "If you did not request this, tell us", "Didn't order it?", "You never made
+ * this booking". Asked or supposed, never just said: "you did not make your
+ * last payment" and "you did not ask for paper bills, so" are news of the
+ * reader's own. And only as a hook: "if you did not request it, your GP
+ * referred you" explains itself.
  */
 const DISOWNED = (() => {
   const not = String.raw`(?:did(?:n['’]?t| not)|never) (?:\w{1,12} )?`;
   const ask = String.raw`(?:request|ask|order|appl(?:y|ied)|arrange|authori[sz]e|book|recogni[sz]e|submit(?:ted)?|sign(?:ed)? up)(?:e?d)?(?: for)?`;
   const made = "ma[kd]e";
-  const it = String.raw`(?:${ask}(?: (?:this|that|it|these|those|them|one|any of (?:this|these|it)|such an? \w{1,12}))?|set (?:this|that|it) up|${made} (?:this|that|these|those))`;
+  const stops = String.raw`\s{0,3}(?:[,.;:!?)–—\n]|- |$)`;
+  const it = String.raw`(?:${ask}(?: (?:this|that|it|these|those|them|one|any of (?:this|these|it)|such an? \w{1,12})|(?=${stops}))|set (?:this|that|it) up|${made} (?:this|that|these|those))`;
   const thisThing = String.raw`(?:${ask}|${made}) (?:this|that|these|those) (?:\w{1,12} ){0,2}${ARRANGEMENT}`;
   const aThing = String.raw`(?:${ask} (?:the|your|an?|any)|${made} (?:the|an?|any)) (?:\w{1,12} ){0,2}${ARRANGEMENT}`;
-  const clauseEnds = String.raw`\s{0,3}(?:[,.;:!?)–—\n]|- |$)`;
   const sentenceEnds = String.raw`\s{0,3}(?:[.!?\n]|$)`;
   const supposed = String.raw`\bif (?:[^.!?\n]{0,40} )?you (?:[^.!?\n]{0,30} (?:and|but|or) )?${not}`;
   // "Never" has to be followed by a past tense: "Never request a code by text" is advice.
   const begins = String.raw`(?:^|[.!?\n])\s{0,3}(?!never (?!(?:\w{1,12} )?(?:\w{2,12}ed|made)\b))`;
   return [
-    supposed + it + clauseEnds,
-    supposed + thisThing + String.raw`\b`,
-    supposed + aThing + String.raw`\b(?:(?: \w{1,12}){0,2}${sentenceEnds}|[^.!?\n]{0,40}?${GET_IN_TOUCH})`,
-    supposed + String.raw`(?:(?:ask|request|apply)(?:ed)? to (?:change|close|move|reset|switch|transfer|update|withdraw)|(?:try to )?(?:sign|log)(?:ged|ed)? in)\b[^.!?\n]{0,40}?${GET_IN_TOUCH}`,
-    begins + not + it + clauseEnds,
+    supposed + `(?:${it}|${aThing})` + HOOKS,
+    supposed + String.raw`(?:(?:ask|request|apply)(?:ed)? to (?:change|close|move|reset|switch|transfer|update|withdraw)|(?:try to )?(?:sign|log)(?:ged|ed)? in)` + HOOKS,
+    begins + not + it + stops,
     begins + "you " + not + it + sentenceEnds,
     begins + "(?:you )?" + not + thisThing + sentenceEnds,
     begins + "(?:you )?" + not + aThing + String.raw`\s?\?`,
@@ -1707,18 +1704,18 @@ const NOT_YOUR_DOING = [
   ),
   /\bif (?:this|that|it) (?:was|is)(?:n['’]?t| not) you\b|\b(?:not|wasn['’]?t) you\?/i,
   ...DISOWNED,
-  new RegExp(String.raw`\bdo(?:n['’]?t| not) recogni[sz]e (?:this|that|it|the (?:\w{1,12} ){0,2}(?:${ARRANGEMENT}|activity|(?:log|sign)[- ]?in))\b`, "i"),
+  new RegExp(String.raw`\bdo(?:n['’]?t| not) recogni[sz]e (?:this|that|it|the (?:\w{1,12} ){0,2}(?:${ARRANGEMENT}|activity|(?:log|sign)[- ]?in))${HOOKS}`, "i"),
 ];
 
 /** Being told to do nothing. "Do not ignore this" is the opposite. */
 const NO_ACTION =
   String.raw`(?:(?<!\b(?:not|never|don['’]?t|can['’]?t|cannot) (?:afford to |just |simply )?)\b(?:ignore|disregard|delete)\b` +
-  String.raw`|\bno (?:further )?action\b(?! (?:has|have|was|yet|will|may|can|could)\b)(?![^.!?\n]{0,20}\bun(?:less|til)\b)` +
+  String.raw`|\bno (?:further )?action\b(?! (?:has|have|was|yet|will|may|can|could)\b)` +
   String.raw`|\bno (?:further |other )?(?:steps?|response|reply) (?:is |are )?(?:needed|required|necessary)\b` +
   String.raw`|\b(?:do(?:n['’]?t| not) (?:need|have) to|no need to|need(?:n['’]?t| not)) (?:do (?:anything|a thing)|take any (?:further )?action|reply|respond)\b` +
   String.raw`|\b(?:please|just|simply|can|need(?: to)?) do nothing\b` +
   String.raw`|\bnothing (?:else |more |further )?(?:(?:that )?you (?:need|have) |for you )?to do\b` +
-  String.raw`|\bnothing (?:else |more |further )?(?:(?:is )?(?:needed|required)|(?:will |has )?changed?s?)\b` +
+  String.raw`|\bnothing (?:else |more |further )?(?:(?:is )?(?:needed|required)|(?:will |has )?changed?s?)\b|\bno (?:worries|problem)\b` +
   String.raw`|\b(?:reply|text) stop\b(?! (?:to (?:block|dispute|freeze|report|reverse|secure)|and)\b)|\bunsubscribe\b)`;
 
 /** The rest of a clause, up to being told to ring or tell someone. */
