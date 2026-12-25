@@ -211,6 +211,8 @@ describe("a link with another address inside it", () => {
     ["Qantas", "https://www.qantas.com/offers", "to", "https://www.qantasloyalty.com/"],
     ["Qantas ", "https://www.qantas.com/offers", "to", "https://secure.qantasloyalty.com/"],
     ["Telstra ", "https://www.telstra.com.au/x", "to", "https://telstra-careers.zendesk.com/"],
+    ["NAB ", "https://www.nab.com.au/x", "to", "https://www.nabsecurities.com/"],
+    ["Amazon", "https://www.amazon.com.au/x", "to", "https://www.amazonpayments.com/"],
     ["Telstra", "https://www.telstra.com.au/login", "redirect_uri", "https://telstra.okta.com/oauth2/callback"],
     ["Medibank", "https://www.medibank.com.au/feedback", "link", "https://medibank.qualtrics.com/jfe/form/SV_1"],
     ["NAB", "https://www.nab.com.au/x", "to", "https://nab-events.com/"],
@@ -221,6 +223,19 @@ describe("a link with another address inside it", () => {
     expect(checkUrl(`${link}?${param}=${inside}`, undefined, "AU").verdict).toBe("safe");
     // Its name on a stranger's site is still a copy when the link is not its own.
     expect(checkUrl(`https://www.google.com/url?q=${inside}`, undefined, "AU").verdict).toBe("likely_scam");
+  });
+
+  it.each([
+    "appeal", "avenue", "biscuits", "bridge", "centenary", "centre", "cottage", "cove", "dawnservice", "day", "fields", "gallipoli",
+    "health", "hill", "history", "hotel", "house", "legends", "march", "memorial", "museum", "parade", "park", "portal", "reserve",
+    "ride", "road", "spirit", "square", "station", "street", "terrace", "tours", "trek", "walk", "weekend",
+  ])("does not take anzac%s for a copy of the bank", (word) => {
+    expect(checkUrl(`https://anzac${word}.example/`, undefined, "AU").verdict).toBe("safe");
+  });
+
+  it("accepts a card processor's own name", () => {
+    expect(checkUrl("https://www.chase.com/x?returnUrl=https://www.chasepaymentech.com/", undefined, "US").score).toBeLessThan(20);
+    expect(checkUrl("https://www.chase.com/x?returnUrl=https://www.chasepayment.com/", undefined, "US").verdict).toBe("likely_scam");
   });
 
   // Some go by another name at a service they use.
@@ -404,8 +419,16 @@ it.each([
   ["https://anzaccredit.example/", "likely_scam"],
   ["https://anzacash.example/", "likely_scam"],
   ["https://anzaccottage.example/", "safe"],
-  ["https://anzacashmere.example/", "safe"],
-  ["https://anzacarden.example/", "safe"],
+  ["https://anzaccove.example/", "safe"],
+  ["https://nationalanzaccentre.example/", "safe"],
+  ["https://anzac-parade-dental.example/", "safe"],
+  ["https://anzacsmemorial.example/", "safe"],
+  ["https://anzac100.example/", "safe"],
+  ["https://anzaccardservices.example/", "likely_scam"],
+  ["https://anzaccustomercare.example/", "likely_scam"],
+  ["https://anzacashback.example/", "likely_scam"],
+  ["https://anzac-card-verify.com/", "likely_scam"],
+  ["https://anzacday-login.com/", "likely_scam"],
   ["https://www.anzacterraceps.example/", "safe"],
   ["https://anzacavenuemedical.example/", "safe"],
   ["https://anzaccentenary.example/", "safe"],

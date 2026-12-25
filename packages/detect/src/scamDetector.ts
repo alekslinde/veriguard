@@ -897,17 +897,23 @@ function sendsElsewhere(url: URL, pack: RegionPack, blocklist?: HostLookup): boo
 // URL checker
 // ────────────────────────────────────────────────────────────────────────────
 
+/** What a copy adds to a company's name: "paypal-secure-login.com". A bank's "securities" are its own. */
+const LURE_IN_NAME =
+  /log-?in|sign-?in|verif|secur(?!ities)|confirm|validat|unlock|updat|refund|rebate|claim|billing|payment(?!s|ech)|redeliver|suspend/;
+
+/** What Anzac sites and streets are called. ANZ's own words, as in "anzaccards", are not here. */
+const ANZAC =
+  /anzac(?![a-z])|anzacs?(?=appeal|ave|biscuit|bridge|cent(?:enary|re)|cottage|cove|dawn|day|field|gallipoli|health|hill|history|hotel|house|legend|march|memorial|museum|parade|park|portal|reserve|ride|road|spirit|square|station|street|terrace|tour|trek|walk|weekend)/g;
+
 /**
  * Words with a bank's name in them: purchasealerts.com scored 45 as a Chase
  * squat, and anzacday.org.au as an ANZ one. A second "chase" or "anz" in the
- * host still counts, and so does ANZ before a word of its own: "anzaccount",
- * "anzacc", "anzaction", "anzacards".
+ * host still counts.
  */
-const withoutLookalikeWords = (host: string) =>
-  host.replace(
-    /(?:pur|steeple)chase|anzac(?!count|cess|cept|ct|ti[ov]|ademy|cred|c(?![a-z])|c?ards?(?![a-z])|ash(?![a-z]))/g,
-    "",
-  );
+function withoutLookalikeWords(host: string): string {
+  const rest = host.replace(/(?:pur|steeple)chase/g, "");
+  return LURE_IN_NAME.test(host) ? rest : rest.replace(ANZAC, "");
+}
 
 /**
  * A link as found in a message, made ready for `new URL()`: trimmed of the
@@ -944,9 +950,6 @@ const INSIDE_WORTH_A_WARNING = 30;
 const CUSTOMER_PAGES = new Set([
   "freshdesk.com", "myworkdayjobs.com", "okta.com", "qualtrics.com", "service-now.com", "surveymonkey.com", "zendesk.com",
 ]);
-
-/** What a copy adds to a company's name: "paypal-secure-login.com". */
-const LURE_IN_NAME = /log-?in|sign-?in|verif|secur|confirm|validat|unlock|updat|refund|rebate|claim|billing|payment|redeliver|suspend/;
 
 /**
  * The site an address inside a link is on. `owner` is whose link it is: see
