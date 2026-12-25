@@ -299,6 +299,8 @@ describe("scrubPii — the forms people and links write them in", () => {
     ["Account number: 12345678 GBP", "Account number: [account number removed] GBP"],
     ["Account num 12345678", "Account num [account number removed]"],
     ["Acct # 12345678", "Acct # [account number removed]"],
+    ["Account: 12345678 25000 USD", "Account: [account number removed] 25000 USD"],
+    ["Account: 12345678 - 500 GBP due", "Account: [account number removed] - 500 GBP due"],
     ["My account number is 12345678 AUD account", "My account number is [account number removed] AUD account"],
     ["12-05-26 account 00012345", "[bank account removed]"],
     ["31-04-23 12345678", "[bank account removed]"],
@@ -351,6 +353,8 @@ describe("scrubPii — the forms people and links write them in", () => {
     "Your account: 250000 points expire today",
     "Your account: 2500000 points expire today",
     "Account: 1000000 NGN credited",
+    "Account: 250 000 points",
+    "Account: 1 250 000 points",
     "Account: 1000000NGN credited",
     "Account: 250000.00 credited",
     "Account: 250000,00 credited",
@@ -465,7 +469,7 @@ describe("scrubPii — who an email was sent to", () => {
   // Whatever a mail program shows as the name
   it.each([
     "Kim Example (Dept for Education)", "Kim Example (Unit 4)", "Kim Example - L3", "Kim @ Acme", "J.de Example",
-    "Our Lady School", "kim", "The Example Family",
+    "Our Lady School", "kim", "The Example Family", "Contact Centre", "Pay Example",
   ])('takes "%s" for one of the people it was sent to', (name) => {
     expect(scrubPii(`Sent: Monday\nTo: Sam <sam@example.com>,\n ${name} <kim@example.com>\nHi`)).toBe(
       "Sent: Monday\nTo: [recipient removed]\nHi",
@@ -474,9 +478,26 @@ describe("scrubPii — who an email was sent to", () => {
 
   it.each([
     "al", "and", "bin", "binti", "da", "de", "del", "della", "den", "der", "des", "di", "do", "dos", "du", "el", "ibn", "la", "le",
-    "of", "van", "von", "y", "zu", "&",
+    "of", "ter", "van", "von", "y", "zu", "&",
   ])('takes "Kim %s Example" for a name', (particle) => {
     expect(scrubPii(`Sent: Monday\nTo: Sam;\n Kim ${particle} Example\nHi`)).toBe("Sent: Monday\nTo: [recipient removed]\nHi");
+  });
+
+  // Words of a letter, inside an address
+  it.each(["kim@me.com", "kim@act.gov.au", "kim@email.com", "kim@pay.example", "kim@example.me", "kim.act@example.com", "act_now@example.com"])(
+    'takes "%s" for an address',
+    (address) => {
+      expect(scrubPii(`Sent: Monday\nTo: Sam;\n Kim <${address}>,\n Lee <lee@example.com>\nHi`)).toBe(
+        "Sent: Monday\nTo: [recipient removed]\nHi",
+      );
+    },
+  );
+
+  it.each([
+    "van den Berg, Klaas; Els Bakker", "de Souza, Maria", "d'Angelo Marco", "Kim Lee - External; Jo Bloggs", "Kim Lee [C]",
+    "Example, Kim | Acme", "Kim Example (she/her)", "Jan van 't Example",
+  ])('takes "%s" for names', (names) => {
+    expect(scrubPii(`Sent: Monday\nTo: Sam;\n${names}\nHi`)).toBe("Sent: Monday\nTo: [recipient removed]\nHi");
   });
 
   it("takes a surname that starts like a letter's word for a name", () => {
@@ -485,7 +506,8 @@ describe("scrubPii — who an email was sent to", () => {
 
   it.each([
     "You", "Your", "We", "My", "Me", "Please", "Dear", "Contact", "Reply", "Send", "Write", "Email", "Call", "Click", "Pay",
-    "Verify", "Act", "Final", "Urgent", "Notice", "Immediately", "Greetings",
+    "Verify", "Act", "Final", "Urgent", "Notice", "Immediately", "Greetings", "Account", "Attention", "Beneficiary", "Kindly",
+    "Suspended",
   ])('takes a line with "%s" for part of a letter', (word) => {
     const letter = `${word} Barrister Example <help@evil.example>,\nreply to x`;
     expect(scrubPii(`Date: Tuesday\nTo: Dear Friend,\n${letter}`)).toBe(
@@ -493,8 +515,16 @@ describe("scrubPii — who an email was sent to", () => {
     );
   });
 
+  // After an address and a comma, only a line that has an address too is excused
+  it("keeps a letter that starts right after an address and a comma", () => {
+    expect(scrubPii("Date: Tuesday\nTo: Sam <sam@example.com>,\nFINAL NOTICE,\nPay Today")).toBe(
+      "Date: Tuesday\nTo: [recipient removed]\nFINAL NOTICE,\nPay Today",
+    );
+  });
+
   it("covers text whose address is already redacted", () => {
     expect(scrubPii("To: Sam Example <[email removed]>")).toBe("To: [recipient removed]");
+    expect(scrubPii("To: Sam <[email removed]>,\nPay Example <[email removed]>")).toBe("To: [recipient removed]");
   });
 
   it.each([

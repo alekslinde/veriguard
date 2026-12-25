@@ -188,21 +188,23 @@ const ABOVE = `${LINE}${HEADER}${COLON}[^\\n]{0,300}\\n(?:[> \\t]{0,8}\\n){1,2}`
 
 const ADDRESS = "(?:(?:\\[?mailto:)?[^\\s<>,;:@]{1,80}@[^\\s<>,;@]{1,80}|\\[[a-z ]{1,30} removed\\])";
 /** Whatever a mail program shows as somebody's name, with their address after it. */
-const ADDRESSEE = `[^\\n<>,;]{0,80}?<?${ADDRESS}>?`;
+const ADDRESSEE = `[^\\n<>,;:]{0,80}?<?${ADDRESS}>?`;
 /** A name by itself. Its capitals tell it from "Final notice," or "pay today,". */
-const PROPER = `["'(\u2018\u201C]?[\\p{Lu}\\p{Lo}][^\\s,;<>@\\d$£€!?:]{0,40}`;
-const PERSON = `${PROPER}(?: (?:${PROPER}|al|and|bin|binti|da|de|del|della|den|der|des|di|do|dos|du|el|ibn|la|le|of|van|von|y|zu|&)){0,8}`;
+const PROPER = `["'([\u2018\u201C]?(?:[dl]['\u2019])?[\\p{Lu}\\p{Lo}][^\\s,;<>@\\d$£€!?:]{0,40}`;
+const PARTICLE = "(?:al|and|bin|binti|da|de|del|della|den|der|des|di|do|dos|du|el|ibn|la|le|of|ter|van|von|y|zu|['\u2019]t|&)";
+const PERSON = `(?:${PARTICLE} ){0,3}${PROPER}(?: (?:${PROPER}|${PARTICLE}|[-|]|\\([^()\\n]{1,30}\\))){0,8}`;
 const PEOPLE = `(?:${ADDRESSEE}|${PERSON})(?:[,;][ \\t]{0,3}(?:${ADDRESSEE}|${PERSON})){0,20}[,;]?(?: ?<)?[ \\t]{0,3}$`;
 /** Words of a letter. "Contact Barrister Example <…>," is what the scam wants done. */
-const LETTER = `(?=[^\\n]{0,300}(?<![\\p{L}\\p{N}[])(?:${anyCase("you|your|we|my|me|please|dear|contact|reply|send|write|email|call|click|pay|verify|act|final|urgent|notice|immediately|greetings")})(?![\\p{L}\\p{N}@]))`;
+const LETTER = `(?=[^\\n]{0,300}(?<![\\p{L}\\p{N}[@.+_-])(?:${anyCase("you|your|we|my|me|please|dear|account|attention|beneficiary|contact|reply|send|write|email|call|click|kindly|pay|verify|act|final|urgent|notice|immediately|greetings|suspended")})(?![\\p{L}\\p{N}@]|[.+_-][\\p{L}\\p{N}]))`;
 /**
  * A list of recipients that goes on below. Its last comma announces that, or
  * the next line has the address of a name that was split. A list that ended
- * with a bare address is over.
+ * with a bare address is over. That line must not read like a letter's, unless
+ * it has an address and so did the one before: "Pay Lee <…>" is a person there.
  */
 const RUN_ON =
-  `(?:(?:(?<=[,;<][ \\t]{0,3})\\n|\\n(?<!${ADDRESS}[ \\t]{0,3}\\n)(?=[^\\n]{0,300}<[^>\\n]{0,200}(?:@|removed\\])))` +
-  `[> \\t]{0,8}(?!${LETTER})${PEOPLE}){0,20}`;
+  `(?:(?:(?<=[,;<][ \\t]{0,3})\\n|\\n(?<!${ADDRESS}[ \\t]{0,3}\\n)(?=[^\\n]{0,300}<[^>\\n]{0,200}(?:@|removed\\])))[> \\t]{0,8}` +
+  `(?:(?<=${ADDRESS}>?[,;][ \\t]{0,3}\\n[> \\t]{0,8})(?=[^\\n]{0,300}(?:@|removed\\]))|(?!${LETTER}))${PEOPLE}){0,20}`;
 /** "To: reschedule, pay at dhl-fee.example/pay" is the scam's own instruction. */
 const NO_LINK = `(?![^\\n]{0,700}(?:://|\\[scam link|\\b${anyCase("www")}\\.|\\w\\.[A-Za-z]{2,24}/))`;
 
@@ -276,7 +278,7 @@ const RULES: PiiRule[] = [
   // date, or what the account holds: "Your account: 250000 points".
   {
     pattern: new RegExp(
-      `(?:(?<=\\b${ACCOUNT} ?(?:number|no|num|#)\\.?(?: is)?[: -]{0,3})|(?<=\\b${ACCOUNT}:\\s{0,3})(?!\\d[\\d -]{4,22} ${UNIT}\\b))` +
+      `(?:(?<=\\b${ACCOUNT} ?(?:number|no|num|#)\\.?(?: is)?[: -]{0,3})|(?<=\\b${ACCOUNT}:\\s{0,3})(?!(?:\\d{6,12}|\\d{1,3}(?: \\d{3}){1,3}) ${UNIT}\\b))` +
         "(?!20\\d\\d-\\d\\d-\\d\\d\\b)\\d(?:[ -]?\\d){5,11}(?![\\w-]|[.,]\\d)",
       "gi",
     ),
