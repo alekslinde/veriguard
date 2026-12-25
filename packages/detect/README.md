@@ -106,7 +106,8 @@ src/
                         and any forwarding or quoting wrapper
   senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
   organisationHosts.ts ← whether a host belongs to an organisation the region lists
-  linkWrappers.ts     ← the real address inside a Proofpoint or Outlook security link
+  hostname.ts         ← one spelling of a hostname, so that "Evil.tk." and "evil.tk" compare equal
+  linkWrappers.ts     ← the real address inside a Proofpoint, Outlook or Barracuda security link
   everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
   jobOffer.ts         ← whether a job offers a day's pay for next to no work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it

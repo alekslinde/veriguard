@@ -19,6 +19,7 @@
 // The list is generated and committed (see scripts/generate-psl.mjs); nothing
 // here touches the network.
 
+import { normaliseHost } from "./hostname";
 import { PSL_RULES, PSL_WILDCARDS, PSL_EXCEPTIONS } from "./publicSuffixList";
 
 const labelCount = (rule: string) => rule.split(".").length;
@@ -53,7 +54,7 @@ const MAX_CANDIDATE_LABELS = [
  * case falls out of rule 4 rather than needing ~1,500 entries to restate it.
  */
 export function publicSuffix(hostname: string): string {
-  const labels = hostname.toLowerCase().replace(/\.+$/, "").split(".");
+  const labels = normaliseHost(hostname).split(".");
   if (labels.length <= 1) return labels.join(".");
 
   // No candidate longer than the deepest rule can match one, so the walks
@@ -94,7 +95,7 @@ export function publicSuffix(hostname: string): string {
  * is no registrant to name.
  */
 export function registrableDomain(hostname: string): string {
-  const host = hostname.toLowerCase().replace(/\.+$/, "");
+  const host = normaliseHost(hostname);
   const suffix = publicSuffix(host);
   if (host === suffix) return "";
 

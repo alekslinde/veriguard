@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Aleksandr Linde
 // SPDX-License-Identifier: Apache-2.0
 
+import { normaliseHost } from "./hostname";
 import { decodeHostname } from "./punycode";
 
 // URL sanitization for safe handling of untrusted/suspicious links.
@@ -93,13 +94,26 @@ export function isDefanged(text: string): boolean {
   return refang(text) !== text;
 }
 
+/**
+ * A link `new URL()` can read: trimmed, and given a scheme if it has none.
+ *
+ * In any case, because phones capitalise the first letter of a message and send
+ * "Https://". Slashes are not required: "https:/evil.tk" names a host too, and
+ * so does "http//evil.tk", typed without its colon. A bare "http" is not a
+ * scheme, since "httpbin.org" and "http:8080" are hosts.
+ */
+export const withScheme = (link: string): string => {
+  const trimmed = link.trim();
+  if (/^https?:(?!\d)/i.test(trimmed)) return trimmed;
+  return trimmed.replace(/^(?:(https?)[;.]?\/\/)?/i, (_, scheme = "https") => `${scheme}://`);
+};
+
 // ── Strip tracking parameters ────────────────────────────────────────────────
 // Returns the URL with all known tracking/analytics query params removed.
 // Falls back to the original string if parsing fails.
 export function stripTrackingParams(raw: string): string {
-  const input = raw.trim().startsWith("http") ? raw.trim() : `https://${raw.trim()}`;
   try {
-    const u = new URL(input);
+    const u = new URL(withScheme(raw));
     for (const key of [...u.searchParams.keys()]) {
       if (TRACKING_PARAMS.has(key.toLowerCase())) {
         u.searchParams.delete(key);
@@ -107,7 +121,7 @@ export function stripTrackingParams(raw: string): string {
     }
     // Preserve the original protocol if the input didn't have one
     const result = u.toString();
-    return raw.trim().startsWith("http") ? result : result.replace(/^https?:\/\//, "");
+    return withScheme(raw) === raw.trim() ? result : result.replace(/^https?:\/\//, "");
   } catch {
     return raw;
   }
@@ -150,8 +164,8 @@ export function stripTrackingParams(raw: string): string {
 // A mixed-script hostname is a signal to raise, not a string to rewrite, and
 // that belongs in the scorer rather than here.
 
-/** Invisible characters: zero-width, joiners, BOM, soft hyphen, Mongolian vowel separator. */
-const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u2060-\u2064\u206A-\u206F\uFEFF]/g;
+/** Invisible characters: zero-width, joiners, text-direction marks, BOM, soft hyphen, Mongolian vowel separator. */
+const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/g;
 
 /** Dash-like characters NFKC leaves as themselves, folded to ASCII hyphen. */
 const DASHES = /[\u2010-\u2015\u2212\u2043]/g;
@@ -378,9 +392,8 @@ export function mixedScriptWords(
 //   - Decode percent-encoding in the host (e.g. %61to.gov.au → ato.gov.au)
 //   - Collapse repeated slashes in the path
 export function normaliseForAnalysis(raw: string): string {
-  const input = raw.trim().startsWith("http") ? raw.trim() : `https://${raw.trim()}`;
   try {
-    const u = new URL(input);
+    const u = new URL(withScheme(raw));
     // Trailing dot is a valid FQDN form ("ato.gov.au.") that resolves to the
     // same host, but it survives URL parsing into `hostname` and defeats every
     // endsWith() comparison downstream. Left in place it cuts both ways: a
@@ -388,7 +401,7 @@ export function normaliseForAnalysis(raw: string): string {
     // real "ato.gov.au./mytax" misses the legit-domain allowlist and scores 0
     // with no flags at all. Stripped here so both compare against the host the
     // browser will actually visit.
-    u.hostname = decodeURIComponent(u.hostname).toLowerCase().replace(/\.+$/, "");
+    u.hostname = normaliseHost(decodeURIComponent(u.hostname));
     u.pathname = u.pathname.replace(/\/+/g, "/");
     return u.toString();
   } catch {
