@@ -57,7 +57,8 @@ const IMPERSONATED_BRANDS = [
   "cbus", "amp super", "mlc super",
   // Energy retailers (D3 / #121). Matched against the From display name only,
   // which is a far narrower surface than free text — short entries like "agl"
-  // are safe here in a way they are not in the SMS/URL checkers.
+  // are safe here in a way they are not in the SMS/URL checkers. They do occur
+  // inside people's names: add those to IN_NAMES below.
   "agl", "origin energy", "energy australia", "energyaustralia",
   "alinta energy", "alintaenergy",
   // AU crypto exchanges (D6 / #123)
@@ -65,6 +66,20 @@ const IMPERSONATED_BRANDS = [
 ];
 
 import { registrableDomain } from "./publicSuffix";
+
+/**
+ * People's names have these in them: "Renato" has ATO, "Franz" ANZ, "Annabel"
+ * NAB, "Aglaia" AGL and "Appleby" Apple. They have to be a word of their own,
+ * or start one that only a company would write, like "AppleSupport".
+ */
+const IN_NAMES = new Set(["ato", "anz", "nab", "agl", "apple"]);
+const COMPANY_WORD =
+  "account|alert|app|assess|assist|australia|auth|bank|bill|card|care|cash|claim|connect|corp|customer|debt|energy|fraud|gov|group|help|i?cloud|inc(?!h)|info|internet|invoice|lodg|login|message|mobile|noti[cf]|official|online|pay|plus|portal|purchase|rebate|receipt|refund|return|reward|secur|service|store|subscri|support|tax|team|token|trad|update|verif|wallet";
+const CLAIMS = IMPERSONATED_BRANDS.map((brand) => {
+  // "Nabid" is a name too.
+  const company = brand === "apple" ? `id|music|tv|${COMPANY_WORD}` : COMPANY_WORD;
+  return { brand, pattern: new RegExp(IN_NAMES.has(brand) ? `(?:^|\\P{L})(?:my|secure|team)?${brand}(?!(?!${company})\\p{L})` : brand, "u") };
+});
 
 /**
  * Do two domains belong to the same organisation?
@@ -285,9 +300,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   const returnDom = domainOf(returnPath);
 
   // Brand the visible name lays claim to (if any) — reused by several checks.
-  const brand = fromDisplay
-    ? IMPERSONATED_BRANDS.find((b) => fromDisplay.includes(b))
-    : undefined;
+  const brand = CLAIMS.find(({ pattern }) => pattern.test(fromDisplay))?.brand;
 
   // True only when the display name claims a brand the real sending domain
   // doesn't belong to — i.e. genuine impersonation. The domain must NOT contain
