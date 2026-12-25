@@ -14,11 +14,23 @@
 
 import { parseEmailHeaders, analyseEmailIdentities, EmailHeaders } from "@veriguard/detect/emailHeaders";
 import { analyseEmailTracking, EmailTrackingReport } from "@/lib/emailTracking";
-import { unwrapForwarded, ForwardSource, UnwrapOptions } from "@/lib/forwardedEmail";
+import { unwrapForwarded, shownAs, ForwardSource, UnwrapOptions } from "@/lib/forwardedEmail";
+import { decodeWords, headerValue, splitHeadersBody } from "@/lib/mime";
 
 export interface EmailSourceAnalysis {
   // How the original was located inside the (possibly forwarded) input.
   source: ForwardSource;
+  // Who wrote the original, as the reader is shown them: their address, or
+  // their name where an email that was passed on has no address for them. ""
+  // where the text is not an email.
+  sender: string;
+  // Who passed the original on to the reader, if anybody. For the reader only:
+  // it is somebody they know as often as not, so no report may carry it.
+  forwardedBy: string[];
+  // Whether the text is an email or quotes one. It may be one with no sender to
+  // name: an answer pasted from below its headers, with the reader's own
+  // message underneath.
+  isEmail: boolean;
   // The unwrapped original message source (headers + body), fed to every step.
   original: string;
   // Parsed headers of the original (From/Reply-To/auth/…).
@@ -33,11 +45,13 @@ export interface EmailSourceAnalysis {
 // Pass `{ forwarded: true }` when the input is someone forwarding a suspect
 // email to us, so nothing about the forwarder is analysed — see UnwrapOptions.
 export function analyseEmailSource(raw: string, opts: UnwrapOptions = {}): EmailSourceAnalysis {
-  const { raw: original, markup, source } = unwrapForwarded(raw, opts);
+  const { raw: original, markup, source, forwardedBy, isEmail } = unwrapForwarded(raw, opts);
   const headers = parseEmailHeaders(original);
   const identityFlags = headers.fromAddress ? analyseEmailIdentities(headers).flags : [];
   // The original's decoded HTML is read here and nowhere else: it is where
   // pixels and beacons live, and only tracking analysis looks for them.
   const tracking = analyseEmailTracking(markup ? `${original}\n\n${markup}` : original);
-  return { source, original, headers, identityFlags, tracking };
+  const wasQuoted = source === "inline" || source === "attachment";
+  const sender = wasQuoted ? shownAs(decodeWords(headerValue(splitHeadersBody(original).headerBlock, "from"))) : headers.fromAddress;
+  return { source, sender, forwardedBy, isEmail, original, headers, identityFlags, tracking };
 }

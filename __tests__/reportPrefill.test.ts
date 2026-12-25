@@ -38,6 +38,12 @@ describe("buildReportQuery", () => {
     expect(q.get("scamUrl")).toBeNull();
   });
 
+  it("leaves out a sender it has no address for", () => {
+    expect(buildReportQuery({ type: "email", scamEmail: "sender", scamUrl: "https://evil.tk/login" })).toBe(
+      "type=email&scamUrl=https%3A%2F%2Fevil.tk%2Flogin",
+    );
+  });
+
   it("has no field for the message body — the email is never carried in the link", () => {
     // Guards the privacy promise the same reply email makes: we analysed the
     // forward and kept no copy, so no part of it may travel in the CTA URL.

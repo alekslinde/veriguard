@@ -422,9 +422,10 @@ export function defangText(text: string): string {
 }
 
 // ── Defang email addresses ────────────────────────────────────────────────────
-// user@domain.com → user[@]domain[.]com
+// user@domain.com → user[@]domain[.]com. A name shown in its place keeps the
+// dots that end a word: "Example Pty. Ltd."
 export function defangEmail(email: string): string {
-  return email.replace("@", "[@]").replace(/\./g, "[.]");
+  return email.replace("@", "[@]").replace(/\.(?=\S)/g, "[.]");
 }
 
 // ── Defang phone numbers ──────────────────────────────────────────────────────
@@ -511,14 +512,23 @@ export function stripTrailingPunctuation(url: string): string {
   return url.slice(0, end);
 }
 
+/**
+ * The lines of an email that say who it was sent to, in the languages mail
+ * programs write them in. A list of people may go on over further lines.
+ */
+const RECIPIENTS =
+  /^[>* \t]{0,8}(?:to|b?cc|cci|(?:delivered|envelope|x-original|x-forwarded)-to|à|pour|destinataire|copie à|an|kopie(?: \(cc\))?|para|destinatario|c[oó]pia|a|aan|ontvanger)\*?[ \t]?:(?:[^\n]*[,;][ \t]*\n)*[^\n]*(?:\n[ \t]+[^\n]*)*/gim;
+
 // ── Extract scam identifiers from free text ───────────────────────────────────
 // Pulls out the first URL, the first email address, and (only if the entire
 // trimmed string is a phone number) the phone number.  Intentionally conservative
 // — in-text phone extraction produces too many false positives.
+//
+// Who an email was sent to is the reader, so an address there is not the scam's.
 export function extractIdentifiers(text: string): { scamUrl: string; scamEmail: string; scamPhone: string } {
   const t = text.trim();
   const urlMatch   = t.match(/https?:\/\/[^\s<>"']+/i);
-  const emailMatch = t.match(EMAIL_IN_TEXT);
+  const emailMatch = t.replace(RECIPIENTS, "").match(EMAIL_IN_TEXT);
   const isPhone    = /^[\+\d][\d\s\-().]{5,25}[\d]$/.test(t);
   return {
     scamUrl:   urlMatch   ? stripTrailingPunctuation(urlMatch[0]) : "",

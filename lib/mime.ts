@@ -21,6 +21,23 @@ export function headerValue(headerBlock: string, name: string): string {
   return unfolded.match(re)?.[1].trim() ?? "";
 }
 
+// Decode the "=?utf-8?B?UmU6IFJlZnVuZA==?=" form (RFC 2047) a header takes when
+// it is not plain ASCII. A word it cannot decode is left as it is.
+export function decodeWords(value: string): string {
+  return value
+    .replace(/\?=\s+=\?/g, "?==?")
+    .replace(/=\?([\w-]{1,40})\?([bq])\?([^?\s]{0,1000})\?=/gi, (word, charset: string, encoding: string, text: string) => {
+      try {
+        const bytes = /b/i.test(encoding)
+          ? atob(text)
+          : text.replace(/_/g, " ").replace(/=([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+        return new TextDecoder(charset).decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+      } catch {
+        return word;
+      }
+    });
+}
+
 // Split a raw email into its header block and body at the first blank line,
 // accounting for the CRLF-or-LF separator length.
 export function splitHeadersBody(raw: string): { headerBlock: string; body: string } {

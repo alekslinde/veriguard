@@ -192,6 +192,11 @@ describe("defangEmail", () => {
     expect(defangEmail("user.name@sub.evil.co.uk")).toBe("user[.]name[@]sub[.]evil[.]co[.]uk");
   });
 
+  it("leaves the full stops in a name shown in an address's place", () => {
+    expect(defangEmail("Example Pty. Ltd.")).toBe("Example Pty. Ltd.");
+    expect(defangEmail("Example.com Pty. Ltd.")).toBe("Example[.]com Pty. Ltd.");
+  });
+
   it("only replaces the first @ (preserves shape for malformed addresses)", () => {
     const result = defangEmail("a@b@c.com");
     expect(result).toBe("a[@]b@c[.]com");
@@ -265,6 +270,39 @@ describe("extractIdentifiers", () => {
     expect(extractIdentifiers("reply to ...scammer@evil.com").scamEmail).toBe("scammer@evil.com");
     expect(extractIdentifiers("-_ops@evil.com").scamEmail).toBe("_ops@evil.com");
     expect(extractIdentifiers("x .. @evil.com and real@evil.com").scamEmail).toBe("real@evil.com");
+  });
+
+  // The report form offers this address as the scammer's.
+  describe("an address the email was sent to", () => {
+    const scamEmail = (text: string) => extractIdentifiers(text).scamEmail;
+
+    it.each([
+      "To", "Cc", "Bcc", "CCI", "Delivered-To", "Envelope-To", "X-Original-To", "X-Forwarded-To", "À", "Pour", "Destinataire", "Copie à", "An", "Kopie", "Kopie (CC)",
+      "Para", "Destinatario", "Copia", "Cópia", "A", "Aan", "Ontvanger",
+    ])("is not the scam's: %s", (label) => {
+      for (const line of [`${label}: Sam <sam@example.com>`, `> *${label}:* sam@example.com`, `${label} : sam@example.com`]) {
+        expect(scamEmail(`From: Refund Team\n${line}\nSubject: Refund\n\nWrite to help@refund.example`)).toBe("help@refund.example");
+        expect(scamEmail(line)).toBe("");
+      }
+    });
+
+    it("is not the scam's in a list over several lines", () => {
+      for (const list of ["Sam <sam@example.com>,\nKim <kim@example.com>;\nlee@example.com", "Sam\n <sam@example.com>,\n\tKim <kim@example.com>"])
+        expect(scamEmail(`To: ${list}\nWrite to help@refund.example`)).toBe("help@refund.example");
+    });
+
+    it("is the scam's anywhere else", () => {
+      expect(scamEmail("Reply-To: help@refund.example")).toBe("help@refund.example");
+      expect(scamEmail("Send your ID to: help@refund.example")).toBe("help@refund.example");
+      expect(scamEmail("Hi Sam, to: help@refund.example")).toBe("help@refund.example");
+    });
+
+    it.each(["To: a,\n", "To: ", "To:,", "To: a\n b\n", " b\n", "To: a, ", ">", "* ", "\n"])("takes no time to look for: %j", (unit) => {
+      const text = `To: ${unit.repeat(Math.ceil(200_000 / unit.length))}`;
+      const start = performance.now();
+      extractIdentifiers(text);
+      expect(performance.now() - start).toBeLessThan(1000);
+    });
   });
 
   it("extracts a phone number when the entire content is a phone number", () => {

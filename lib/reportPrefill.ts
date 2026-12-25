@@ -83,7 +83,8 @@ export function buildReportQuery(prefill: ReportPrefill): string {
   if (prefill.type && SCAM_TYPES.includes(prefill.type)) params.set("type", prefill.type);
   for (const key of ["scamUrl", "scamEmail", "scamReplyTo", "scamPhone"] as const) {
     const value = clean(prefill[key]);
-    if (value) params.set(key, value);
+    // The engine calls the sender of an email "sender" when it has no address for them.
+    if (value && (key !== "scamEmail" || value.includes("@"))) params.set(key, value);
   }
   // Added LAST, and only when there is something for it to label.
   //

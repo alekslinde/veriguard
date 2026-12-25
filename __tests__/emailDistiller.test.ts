@@ -132,6 +132,22 @@ describe("distillEmailContent", () => {
     expect(out).toContain("Just some pasted scam text");
   });
 
+  it("keeps the first paragraph of text without headers", () => {
+    for (const text of [
+      "Dear customer, your account is locked.\n\nCall 0800 123 or lose it.",
+      "Hi team,\nDate: 12 May\nAmount: $500\n\nPay now",
+      "Subject to change\n\nPay now",
+    ])
+      expect(distillEmailContent(text)).toBe(text);
+  });
+
+  it("reads the headers a paste starts with, whether or not it has them all", () => {
+    expect(distillEmailContent("Subject: Refund\nFrom: Refund Team\n\nPay now")).toBe("From: Refund Team\nSubject: Refund\n\nPay now");
+    expect(distillEmailContent("Subject : Refund\nPay now")).toBe("Subject: Refund\n\nPay now");
+    const replyTo = "From: Refund Team\nReply-To: x@evil.example\nSubject: Refund\n\nPay now";
+    expect(distillEmailContent(replyTo)).toBe(replyTo);
+  });
+
   it("decodes base64 text parts", () => {
     const b64 = [
       "From: x@evil.tk",
@@ -143,5 +159,10 @@ describe("distillEmailContent", () => {
     ].join("\n");
     const out = distillEmailContent(b64);
     expect(out).toContain("Pay the invoice now please.");
+  });
+
+  it("decodes a base64 part pasted without the headers above it", () => {
+    const part = `Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: base64\n\n${Buffer.from("Pay now").toString("base64")}`;
+    expect(distillEmailContent(part)).toBe("Pay now");
   });
 });

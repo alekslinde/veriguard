@@ -538,6 +538,8 @@ describe("scrubPii — who an email was sent to", () => {
     "At 01:00 the ATO wrote: pay now",
     "On 1 June 2026 at 09:00, Australia Post wrote: pay now",
     "On 1 June 2026 at 09:00, the pop-up wrote:\nPay now",
+    "On 1 June 2026, Australia Post wrote:\nPay now",
+    "On Mon, 1 Jun 2026, Australia Post wrote: pay now",
     "To: claim your prize <click here> now",
     "From: Alerts\nTo: pay, visit https://evil.example",
     "From: DHL\nTo: reschedule delivery pay $2.99 at dhl-fee.example/pay",
@@ -564,6 +566,12 @@ describe("scrubPii — who an email was sent to", () => {
     ["On Tue, 21 Jun 2026 at 01:00, Sam\nExample <sam@example.com> wrote:", "On Tue, 21 Jun 2026 at 01:00, [name removed] <[email removed]> wrote:"],
     ["On Tue, 21 Jun 2026 at 01:00, sam <sam@example.com> wrote:", "On Tue, 21 Jun 2026 at 01:00, [name removed] <[email removed]> wrote:"],
     ["Le mar. 21 juin 2026 à 01:00, Sam Example <sam@example.com> a écrit :", "Le mar. 21 juin 2026 à 01:00, [name removed] <[email removed]> a écrit :"],
+    ["---- On Tue, 21 Jun 2026 01:00:00 +1000 Sam Example <sam@example.com> wrote ----", "---- On Tue, 21 Jun 2026 01:00:00 [name removed] <[email removed]> wrote ----"],
+    ["---- On Tue, 21 Jun 2026 01:00:00 +1000 Sam Example wrote ---", "---- On Tue, 21 Jun 2026 01:00:00 +1000 [name removed] wrote ---"],
+    ["On Tue, 21 Jun 2026, Sam Example <sam@example.com> wrote:", "On Tue, 21 Jun 2026, [name removed] <[email removed]> wrote:"],
+    ["On Tue, 21 Jun 2026, Sam Example wrote:", "On Tue, 21 Jun 2026, [name removed] wrote:"],
+    ["On Tue, 21 Jun 2026, 01:00 Sam Example, <sam@example.com> wrote:", "On Tue, 21 Jun 2026, 01:00 [name removed] <[email removed]> wrote:"],
+    ["On Tue, 21 Jun 2026, at 01:00, Sam Example <sam@example.com> wrote:", "On Tue, 21 Jun 2026, at 01:00, [name removed] <[email removed]> wrote:"],
   ])("removes the name in %j", (text, expected) => {
     expect(scrubPii(text)).toBe(expected);
   });
