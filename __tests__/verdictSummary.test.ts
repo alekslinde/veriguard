@@ -626,6 +626,12 @@ describe("verdict email parity with the results sheet", () => {
     expect(html).toContain("+25");
   });
 
+  it("does not say that nothing matched below the rows that did", () => {
+    const { text, html } = sample();
+    expect(text).not.toMatch(/nothing matched/i);
+    expect(html).not.toMatch(/nothing matched/i);
+  });
+
   it("marks a context row as contributing nothing rather than as zero", () => {
     // "0" reads as a measured value; the em dash reads as "not a contribution",
     // which is what a context row is. Matches the sheet.
