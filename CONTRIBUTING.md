@@ -211,6 +211,11 @@ per locale named by its language tag (next-intl's layout). `en.json` is the
 complete base bundle: add every new key there first. Verdict copy should read plainly for a non-technical,
 possibly-worried reader.
 
+`en-simple.json` holds the plain-language wording of the check results. When you add or
+reword a key shown there, reword it in that file too: short sentences, everyday
+words, the action first. `plainLanguage.test.tsx` checks the reading level and
+that no key was missed.
+
 ---
 
 ## Code of conduct

@@ -5,26 +5,31 @@
 // tested and imported anywhere. The React provider/hook live in lib/lang.tsx.
 //
 // Bundles follow the next-intl layout: one file per locale in messages/
-// (messages/en.json), keyed by a BCP 47 language tag. Regional voice, if it
-// ever returns, is a locale variant (en-AU) overlaying its base language —
-// the standard model — not a separate axis. The retired "aussie" mode and the
-// later "locale:tone" pair both still sit in returning users' localStorage;
-// parseLocale reads them as their base locale.
+// (messages/en.json), keyed by a BCP 47 language tag. A different voice in the
+// same language is a locale variant overlaying its base — the standard model —
+// not a separate axis. The retired "aussie" mode and the later "locale:tone"
+// pair both still sit in returning users' localStorage; parseLocale reads them
+// as their base locale.
+//
+// "en-simple" is that variant for plain language: "simple" is the subtag IANA
+// registers for simplified text. It covers the check results; everything else
+// falls back to en.
 
 import enMessages from "@/messages/en.json";
+import enSimpleMessages from "@/messages/en-simple.json";
 
-export type Locale = "en";
+export type Locale = "en" | "en-simple";
 
 export const DEFAULT_LOCALE: Locale = "en";
 
-// en.json is the base bundle; every key must exist there. It is currently the
-// only bundle, so every lookup resolves here.
+// en.json is the base bundle; every key must exist there.
 export type MessageKey = keyof typeof enMessages;
 
 type Dict = Partial<Record<MessageKey, string>>;
 
 const DICTS: Record<Locale, Dict> = {
   en: enMessages,
+  "en-simple": enSimpleMessages,
 };
 
 function lookup(locale: Locale, key: MessageKey): string | undefined {
@@ -48,7 +53,7 @@ export function translate(
   return str;
 }
 
-const LOCALES: readonly Locale[] = ["en"];
+export const LOCALES = Object.keys(DICTS) as readonly Locale[];
 
 function isLocale(v: unknown): v is Locale {
   return typeof v === "string" && (LOCALES as readonly string[]).includes(v);

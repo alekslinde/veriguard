@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { matchedTactics, TACTIC_IDS , TACTIC_TITLES } from "@/lib/signalTactics";
 import enMessages from "@/messages/en.json";
-import { checkSms, checkUrl } from "@veriguard/detect/scamDetector";
+import { checkPhone, checkSms, checkUrl } from "@veriguard/detect/scamDetector";
 import type { Signal } from "@veriguard/detect/engineTypes";
 
 const sig = (text: string, source: Signal["source"] = "message"): Signal => ({ text, points: 10, source });
@@ -55,6 +55,15 @@ describe("matchedTactics", () => {
     const r = checkSms("Hey, are we still on for lunch tomorrow?");
     expect(matchedTactics(r.signals).size).toBe(0);
   });
+
+  it.each(["+61 412 345 678", "02 9374 4000", "1300 975 707", "1800 595 160"])(
+    "accuses nobody over the kind of number %s is",
+    (number) => {
+      const r = checkPhone(number);
+      expect(r.signals?.length).toBeGreaterThan(0);
+      expect(matchedTactics(r.signals).size).toBe(0);
+    },
+  );
 
   it("never returns an id outside the six the Learn page defines", () => {
     const r = checkUrl("http://auspost-redelivery.tk/verify");

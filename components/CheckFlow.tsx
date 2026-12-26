@@ -23,6 +23,7 @@ import { useBugReport } from "./BugReportProvider";
 import VerdictBadge, { Tactics } from "./VerdictBadge";
 import CoverageNotice, { BlocklistNotice } from "./CoverageNotice";
 import CheckRegionPicker from "./CheckRegionPicker";
+import PlainWordsToggle from "./PlainWordsToggle";
 import { readStoredCheckRegion, writeStoredCheckRegion } from "@/lib/checkRegion";
 import ReportForm from "./ReportForm";
 
@@ -1074,9 +1075,9 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="text-[var(--foreground)]">{tactic.label}</span>
+                      <span className="text-[var(--foreground)]">{t(`pressure.${tactic.id}.label`)}</span>
                       <span className="mt-0.5 block text-[13px] leading-relaxed text-[var(--text-dim)]">
-                        {tactic.explains}
+                        {t(`pressure.${tactic.id}.explains`)}
                       </span>
                     </span>
                   </li>
@@ -1194,10 +1195,13 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
             so the gap below must be the smaller of the two — equal or larger
             and it reads as floating between the two blocks rather than
             introducing the one underneath. */}
-        <p className="mb-2.5 flex items-center gap-2.5 font-[family-name:var(--font-mono-ui)] text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-dim)]">
-          {t("verdict.evidence.heading")}
+        <div className="mb-2.5 flex items-center gap-2.5">
+          <p className="font-[family-name:var(--font-mono-ui)] text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-dim)]">
+            {t("verdict.evidence.heading")}
+          </p>
           <span aria-hidden="true" className="h-px flex-1 bg-[var(--rule)]" />
-        </p>
+          <PlainWordsToggle />
+        </div>
 
         {/* The verdict leads at width; the tactics legend sits alongside as
             support and sticks while the evidence column scrolls. One column

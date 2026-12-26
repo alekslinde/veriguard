@@ -96,29 +96,46 @@ function Evidence({ signals }: { signals: Signal[] }) {
   );
 }
 
-// ── Action steps shown for actionable verdicts ────────────────────────────────
+// ── Action steps ──────────────────────────────────────────────────────────────
 
-function ActionSteps({ verdict, reporting }: { verdict: "suspicious" | "likely_scam"; reporting: ReportingLinkData }) {
+const REPORT_STEP = "verdict.step.reportTo";
+
+// Every verdict says what to do, in steps that need no prior knowledge: "verify
+// independently" helps nobody who doesn't know how. For a scam the money comes
+// first, and the report before the delete, because a report needs the message.
+export const STEPS: Record<CheckResult["verdict"], readonly MessageKey[]> = {
+  likely_scam: [
+    "verdict.step.dontEngage",
+    "verdict.step.callBank",
+    "verdict.step.changePassword",
+    REPORT_STEP,
+    "verdict.step.block",
+  ],
+  suspicious: [
+    "verdict.step.dontEngage",
+    "verdict.step.checkCompany",
+    "verdict.step.checkPerson",
+    "verdict.step.shareNothing",
+  ],
+  unknown: [
+    "verdict.step.dontEngage",
+    "verdict.step.checkCompany",
+    "verdict.step.askSomeone",
+  ],
+  safe: ["verdict.step.safeCheck"],
+};
+
+function ActionSteps({ verdict, reporting }: { verdict: CheckResult["verdict"]; reporting: ReportingLinkData }) {
   const { t } = useLang();
   const heading = t(`verdict.${verdict}.nextSteps` as MessageKey);
   // The report step is a node, not a string: the body name links to its
   // reporting URL where the pack carries one. Plain text elsewhere keeps the
   // list homogeneous — every row is still "one thing to do".
-  const steps: React.ReactNode[] =
-    verdict === "likely_scam"
-      ? [
-          t("verdict.likely_scam.step1"),
-          t("verdict.likely_scam.step2"),
-          t("verdict.likely_scam.step3"),
-          (<>{t("verdict.likely_scam.step4.pre")} <ReportingLink link={reporting} /></>),
-        ]
-      : [
-          t("verdict.suspicious.step1"),
-          t("verdict.suspicious.step2"),
-          t("verdict.suspicious.step3"),
-        ];
+  const steps: React.ReactNode[] = STEPS[verdict].map((key) =>
+    key === REPORT_STEP ? <>{t(key)} <ReportingLink link={reporting} /></> : t(key),
+  );
 
-  const accentCls = verdict === "likely_scam" ? "text-[var(--scam-text)]" : "text-[var(--caution)]";
+  const accentCls = VERDICTS[verdict].text;
 
   // A band of the sheet rather than a card set into it. The steps are what the
   // verdict asks of you, so they carry a section heading on a top rule — an
@@ -430,8 +447,10 @@ export function Tactics({ signals }: { signals: Signal[] }) {
                 {t(`learn.tactics.${id}.title` as MessageKey)}
               </span>
               {/* The label holds its column whether or not it shows, so the
-                  names don't shift left on unmatched rows. */}
+                  names don't shift left on unmatched rows. Hidden from screen
+                  readers there: transparent text is still read out. */}
               <span
+                aria-hidden={!on || undefined}
                 className={`whitespace-nowrap font-[family-name:var(--font-mono-ui)] text-[10px] uppercase tracking-[0.08em] ${
                   on ? "text-[var(--caution)]" : "text-transparent"
                 }`}
@@ -475,7 +494,8 @@ export default function VerdictBadge({
   /** Explicit check region (or null for auto). Decides the reporting advice. */
   region?: string | null;
 }) {
-  const { t } = useLang();
+  const { locale, t } = useLang();
+  const simple = locale === "en-simple";
   const v     = VERDICTS[result.verdict];
   const label = t(`verdict.${result.verdict}.label` as MessageKey);
   const sub   = t(`verdict.${result.verdict}.sub`   as MessageKey);
@@ -521,7 +541,28 @@ export default function VerdictBadge({
         </div>
       </div>
 
-      {signals.length > 0 ? <Evidence signals={signals} /> : null}
+      {/* In plain words the order turns round: what to do comes straight after
+          the verdict. The findings fold up behind one tap, because the engine
+          writes them and they are the hardest text on the sheet. Notices about
+          what we could not check stay open below.
+          -mt-px lays the band's top rule over the header's own. */}
+      {simple ? (
+        <>
+          <div className="-mt-px">
+            <ActionSteps verdict={result.verdict} reporting={reporting} />
+          </div>
+          {signals.length > 0 && (
+            <details className="border-t border-[var(--rule)]">
+              <summary className="cursor-pointer px-5 py-4 text-[14.5px] text-[var(--foreground)]">
+                {t("verdict.evidence.show", { n: signals.filter((s) => s.source !== "score").length })}
+              </summary>
+              <Evidence signals={signals} />
+            </details>
+          )}
+        </>
+      ) : (
+        <Evidence signals={signals} />
+      )}
 
       <RiskScore score={result.score} bar={v.bar} tone={v.text} signals={signals} />
 
@@ -531,9 +572,7 @@ export default function VerdictBadge({
 
       {/* Last band before the footer: the steps are the sheet's closing
           instruction, so everything qualifying the verdict comes above them. */}
-      {(result.verdict === "likely_scam" || result.verdict === "suspicious") && (
-        <ActionSteps verdict={result.verdict} reporting={reporting} />
-      )}
+      {!simple && <ActionSteps verdict={result.verdict} reporting={reporting} />}
     </div>
   );
 }

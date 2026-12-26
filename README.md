@@ -58,7 +58,9 @@ Seen something suspicious? Lodge a report so others can be warned. Submissions a
 A [`/learn`](app/learn/page.tsx) guide covering how to spot scams, how email authentication (SPF/DKIM/DMARC) works, common tactics, what to do if you've been caught, and where to report.
 
 ### Interface language
-The interface ships one neutral English voice. Strings follow the [next-intl](https://next-intl.dev) layout: one bundle per locale in [`messages/`](messages/), named by its language tag. `en.json` is the complete base bundle, and any future locale falls back to it key by key.
+The interface ships one neutral English voice. Strings follow the [next-intl](https://next-intl.dev) layout: one bundle per locale in [`messages/`](messages/), named by its language tag. `en.json` is the complete base bundle, and every other locale falls back to it key by key.
+
+`en-simple.json` is a plain-language version of the check results, with shorter words and the next steps first. "Use simpler words" on the results switches to it, and the choice is saved on the device. The findings themselves come from the engine and read the same in both.
 
 ---
 
