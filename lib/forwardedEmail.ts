@@ -168,7 +168,7 @@ function people(...values: string[]): People {
   // "Example, Sam" is one name, and "Sam Example, Kim Example" are two. An
   // address ends one, and an iPhone prints "Sam Example sam@example.com".
   const listed = text
-    .replace(/[<([][^<([>)\]]*[>)\]]|\s[^\s@,;]+@[^\s@,;]+/g, (part) => (part.includes("@") ? ";" : ""))
+    .replace(/[<([][^<([>)\]]*[>)\]]|\s[^\s@,;]+@[^\s@,;]+/g, (part) => (part.includes("@") ? ";" : " "))
     .split(/;+/)
     .flatMap((part) => [part, ...part.split(/,+/)]);
   const names = listed.filter(isName).flatMap((name) => [name, withoutCompany(name)]).map(nameIn);

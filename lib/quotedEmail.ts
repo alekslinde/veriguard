@@ -33,7 +33,7 @@ export type HeaderName = keyof typeof HEADER_LABELS;
 const NAMES = Object.keys(HEADER_LABELS) as HeaderName[];
 
 const alternatives = (labels: string[]) =>
-  labels.map((label) => label.replace(/[()]/g, "\\$&").replace(/ /g, "[ -]")).join("|");
+  labels.map((label) => label.replace(/[\\()]/g, "\\$&").replace(/ /g, "[ -]")).join("|");
 /** What these headers are called, as alternatives for a regex. */
 export const labelsOf = (...names: HeaderName[]) => alternatives(names.flatMap((name) => HEADER_LABELS[name]));
 
