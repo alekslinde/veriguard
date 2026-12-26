@@ -15,7 +15,8 @@
 // and the chart appears below only when there is something to plot.
 
 import { useEffect, useRef, useState } from "react";
-import { FeedStats, countRecent, smoothPath, axisTicks } from "@/lib/reportStore";
+import type { FeedStats } from "@/lib/reportStore";
+import { countRecent, smoothPath, axisTicks } from "@/lib/feedChart";
 import { useLang, MessageKey } from "@/lib/lang";
 import { fmt, formatDayLabel } from "@/lib/formatters";
 
