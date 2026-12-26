@@ -68,12 +68,17 @@ const PATTERNS: Record<TacticId, RegExp> = {
  * The clamp row is skipped: it is arithmetic about the score, not an
  * observation about the message, and matching it would attribute a tactic to
  * our own ceiling.
+ *
+ * So are findings about a phone number. They say what scammers can do with that
+ * kind of number ("commonly spoofed by scammers impersonating banks"), not what
+ * this caller did, and matching them told people with an ordinary mobile or
+ * helpline number that it was impersonating someone.
  */
 export function matchedTactics(signals: readonly Signal[] | undefined): Set<TacticId> {
   const found = new Set<TacticId>();
   if (!signals?.length) return found;
   for (const s of signals) {
-    if (s.source === "score") continue;
+    if (s.source === "score" || s.source === "phone") continue;
     for (const id of TACTIC_IDS) {
       if (PATTERNS[id].test(s.text)) found.add(id);
     }

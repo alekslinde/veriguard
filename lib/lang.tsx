@@ -24,8 +24,6 @@ export const LANG_STORAGE_KEY = "vg_lang";
 // is later served an older cached bundle that reads only the legacy key.
 export const LEGACY_LANG_STORAGE_KEY = "jcm_lang";
 
-// setLocale has no caller while en is the only bundle; it is what a language
-// picker will call when a second locale ships.
 interface LangCtx {
   locale: Locale;
   setLocale: (locale: Locale) => void;
@@ -67,7 +65,12 @@ export function readStoredLangRaw(storage: Pick<Storage, "getItem"> = localStora
   return storage.getItem(LEGACY_LANG_STORAGE_KEY);
 }
 
+// The choice made on this page when the browser refuses to store it. Without
+// this the button that makes the choice would do nothing at all.
+let unsaved: Locale | null = null;
+
 function getSnapshot(): Locale {
+  if (unsaved) return unsaved;
   // A string, so useSyncExternalStore's identity check holds without caching.
   return parseLocale(readStoredLangRaw());
 }
@@ -77,7 +80,12 @@ function getServerSnapshot(): Locale {
 }
 
 function storeLocale(next: Locale): void {
-  localStorage.setItem(LANG_STORAGE_KEY, next);
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, next);
+    unsaved = null;
+  } catch {
+    unsaved = next;
+  }
   listeners.forEach((l) => l());
 }
 

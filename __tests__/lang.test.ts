@@ -6,6 +6,7 @@ import {
   translate,
   parseLocale,
   DEFAULT_LOCALE,
+  LOCALES,
   type Locale,
   type MessageKey,
 } from "@/lib/i18n";
@@ -15,6 +16,7 @@ import {
   LEGACY_LANG_STORAGE_KEY,
 } from "@/lib/lang";
 import enMessages from "@/messages/en.json";
+import simpleMessages from "@/messages/en-simple.json";
 import { checkUrl } from "@veriguard/detect/scamDetector";
 
 describe("translate", () => {
@@ -23,7 +25,7 @@ describe("translate", () => {
   });
 
   it("resolves every key from the base bundle", () => {
-    // en.json is the only bundle and must answer every key on its own.
+    // en.json is the base bundle and must answer every key on its own.
     // Asserted against the bundle rather than copy literals: the claim is
     // about lookup, not wording.
     expect(translate("en", "check.uploadImage")).toBe(enMessages["check.uploadImage"]);
@@ -101,9 +103,15 @@ describe("parseLocale", () => {
   });
 
   it("round-trips every shipped locale, which is stored as-is", () => {
-    for (const locale of ["en"] as const) {
+    expect(LOCALES).toContain("en-simple");
+    for (const locale of LOCALES) {
       expect(parseLocale(locale)).toBe(locale);
     }
+  });
+
+  it("answers a variant from its own bundle, then from the base", () => {
+    expect(translate("en-simple", "verdict.suspicious.label")).toBe(simpleMessages["verdict.suspicious.label"]);
+    expect(translate("en-simple", "check.report")).toBe(enMessages["check.report"]);
   });
 });
 
@@ -210,8 +218,8 @@ describe("retired regional register", () => {
     }
   });
 
-  it("the shipped message bundle carries none either", () => {
-    const bundle = JSON.stringify(enMessages);
+  it("the shipped message bundles carry none either", () => {
+    const bundle = JSON.stringify([enMessages, simpleMessages]);
     for (const pattern of RETIRED) {
       expect(bundle).not.toMatch(pattern);
     }

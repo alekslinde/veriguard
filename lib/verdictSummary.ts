@@ -205,21 +205,20 @@ const VERDICT_STATUS: Record<Verdict, string> = {
 // The single most important thing for a non-technical reader: what to actually
 // do now. Kept concrete (don't click, don't reply, don't call, verify yourself)
 // and matched to how worried they should be.
+//
+// How to check is the page's own sentence, so the two can't drift apart.
 function actionAdvice(verdict: Verdict): string {
+  const howToCheck = `${enMessages["verdict.step.checkCompany"]}. Never use the contact details in this email.`;
   if (verdict === "safe") {
     return "We didn't find scam signs, so this is likely fine. Even so, only act on it if you're " +
-      "sure who sent it. If anything feels off, contact the company yourself using details from " +
-      "their official website — not the ones in this email.";
+      `sure who sent it. ${enMessages["verdict.step.safeCheck"]}.`;
   }
   if (verdict === "unknown") {
-    return "Until you're sure it's genuine, don't click any links, reply, or share any details. If it " +
-      "claims to be from a company you use, check with them using contact details you find yourself — " +
-      "not the ones in this email.";
+    return "Until you're sure it's genuine, don't click any links, reply, or share any details. " + howToCheck;
   }
   // likely_scam or suspicious — the strong version.
   return "Don't click any links, open attachments, reply, or call any phone numbers in this email, and " +
-    "don't share passwords, card numbers, or personal details. If it claims to be from a company you " +
-    "use, contact them using a phone number or website you find yourself — never the details in the email.";
+    "don't share passwords, card numbers, or personal details. " + howToCheck;
 }
 
 export interface VerdictEmailInput {
