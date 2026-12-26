@@ -485,9 +485,9 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   const partialHeading = partial
     ? `Partial check: this email was ${formatBytes(partial.totalBytes)}, and we checked the first ${formatBytes(partial.receivedBytes)}.`
     : "";
-  // Only when nothing was found: a "not sure" verdict can still list findings
-  // (partial region coverage downgrades to it), and this line would contradict
-  // them.
+  // Whether the reply lists no findings. The verdict doesn't tell: a "not sure"
+  // one can still list some (partial region coverage downgrades to it), and a
+  // line that says there were none would contradict them.
   const foundNothing =
     breakdown.every((b) => b.reasons.length === 0 && b.signals.length === 0) && flagLines.length === 0;
   const partialCaveat =
@@ -523,7 +523,7 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // Not on a partial check: its own caveat says the same about the part we
   // received, and this line would read as covering the whole email.
   const nothingFound =
-    !partial && breakdown.length > 0 && breakdown.every((b) => b.reasons.length === 0) && flagLines.length === 0
+    !partial && breakdown.length > 0 && foundNothing
       ? "We checked the sender's details, the links, and the wording against our scam patterns, " +
         "and nothing matched."
       : "";
