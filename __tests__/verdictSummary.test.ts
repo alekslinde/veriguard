@@ -165,6 +165,26 @@ describe("formatVerdictEmail", () => {
     expect(reply("likely_scam", false)).toEqual([false, false]);
   });
 
+  it("says who had passed the email on, whom nothing keeps from making up its sender", () => {
+    const reply = (forwardedBy?: string[]) => {
+      const { text, html } = formatVerdictEmail({ results: [ident("email", "safe", "service@paypal.com")], emailFlags: [], pixelReport: null, forwardedBy });
+      return [text, html.replace(/&#39;/g, "'")];
+    };
+    for (const part of reply(["desk@evil.example", "Kim <b>Other</b>"])) {
+      expect(part).toContain(`${enMessages["email.analysis.forwardedBy"]} desk[@]evil[.]example, Kim `);
+      expect(part).toContain(enMessages["email.analysis.forwardedNote"]);
+      expect(part).not.toContain("desk@evil");
+    }
+    expect(reply(["Kim <b>Other</b>"])[1]).not.toContain("<b>Other");
+    // A name can be any length, and so can the list.
+    for (const part of reply([`Kim ${"x".repeat(500)}`, ...Array.from({ length: 9 }, (_, i) => `forwarder${i}`)])) {
+      expect(part).not.toContain("x".repeat(80));
+      expect(part).toContain("forwarder3");
+      expect(part).not.toContain("forwarder4");
+    }
+    for (const part of [...reply([]), ...reply()]) expect(part).not.toContain(enMessages["email.analysis.forwardedNote"]);
+  });
+
   it("ends with a report CTA linking to a prefilled form when siteUrl is given", () => {
     const email = formatVerdictEmail({
       results: [ident("email", "likely_scam", "scammer@evil.tk"), ident("url", "likely_scam", "https://evil.tk/login")],

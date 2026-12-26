@@ -8,7 +8,7 @@ import { AnalyzedIdentifier, ScamType } from "@veriguard/detect/scamDetector";
 import { detectType } from "@veriguard/detect/detectType";
 import { extractIdentifiers, defangEmail } from "@veriguard/detect/urlSanitizer";
 import { parseEmailHeaders, summariseAuth } from "@veriguard/detect/emailHeaders";
-import { analyseEmailSource, EmailSourceAnalysis } from "@/lib/emailSource";
+import { analyseEmailSource, listedResults, EmailSourceAnalysis } from "@/lib/emailSource";
 import { distillEmailContent } from "@/lib/emailDistiller";
 import { analysePressureTactics } from "@/lib/pressureTactics";
 import { defangValue, defangFlag, composeVerdictWithEvidence, isClean, overallCoverage, pooledSignals } from "@/lib/verdictSummary";
@@ -860,10 +860,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
         region?: string;
         blocklistChecked?: boolean;
       };
-      // The server scores the paste as it is, so it lists a forwarded email by
-      // whoever passed it on. The verdict is about what they passed on.
-      const passedOn = analysis.source !== "toplevel" && analysis.sender;
-      setResults((data.results ?? []).map((r) => (passedOn && r.kind === "email" ? { ...r, value: passedOn } : r)));
+      setResults(listedResults(analysis, data.results ?? []));
       setBlocklistChecked(data.blocklistChecked !== false);
       // Remember which pack actually ran, so the coverage notice reflects the
       // server's decision rather than being re-derived on the client.
@@ -1006,8 +1003,9 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
         <div className="p-6">
           <ReportForm
             initialType={
-              // A parsed From means this is email source — report it as such so
-              // the sender/reply-to/authentication fields all show.
+              // An email, or text that quotes one, perhaps without a sender to
+              // name. The fields for the sender, reply-to and authentication
+              // show for a report of that type.
               isEmail
                 ? "email"
                 : primary ? kindToType(primary.kind, content) : detectType(content)
@@ -1171,7 +1169,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
                 ) : source === "toplevel" && (
                   <p className="text-sm text-gray-500 pt-1">{t("email.analysis.clean")}</p>
                 )}
-                {!headers.fromAddress && <p className="text-sm text-gray-500 pt-1">{t("email.analysis.nameOnly")}</p>}
+                {!sender.includes("@") && <p className="text-sm text-gray-500 pt-1">{t("email.analysis.nameOnly")}</p>}
                 {forwardedBy.length > 0 && <p className="text-sm text-gray-500 pt-1">{t("email.analysis.forwardedNote")}</p>}
               </div>
             );

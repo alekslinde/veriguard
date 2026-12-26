@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, it, expect } from "vitest";
-import { analyseEmailSource } from "@/lib/emailSource";
+import { analyseEmailSource, listedResults } from "@/lib/emailSource";
+import { analyzeContent } from "@veriguard/detect/scamDetector";
 
 // The forwarder's own wrapper — must never be what we report.
 const FORWARDER = "victim@gmail.com";
@@ -47,5 +48,27 @@ describe("analyseEmailSource", () => {
     const a = analyseEmailSource("just some pasted text, not an email");
     expect(a.headers.fromAddress).toBe("");
     expect(a.identityFlags).toEqual([]);
+  });
+});
+
+describe("listedResults", () => {
+  const listed = async (text: string) =>
+    listedResults(analyseEmailSource(text), await analyzeContent(text, undefined, "AU")).filter((r) => r.kind !== "url").map((r) => [r.kind, r.value]);
+  const QUOTE = "From: Sam Example <sam@example.com>\nSent: Tuesday\nTo: Refund Team <refund@evil.example>\nSubject: Refund\n\nWho is this?";
+
+  it("keeps the sender the server scored, where the page names the same one", async () => {
+    for (const text of [
+      "From: Refund Team <refund@evil.example>\nSubject: Refund\n\nPay now",
+      `From: Refund Team <refund@evil.example>\nTo: sam@example.com\nSubject: Re: Refund\n\nPay now\n\n${QUOTE}`,
+      // Not an email, so the page names nobody.
+      "Subject to a fee of $5\nDate: today\nWrite to refund@evil.example",
+    ])
+      expect(await listed(text)).toEqual([["email", "refund@evil.example"]]);
+  });
+
+  it("gives no verdict on a sender the server didn't score", async () => {
+    expect(await listed(GMAIL_FORWARD)).toEqual([["message", FORWARDER]]);
+    // The first address in this one is the reader's own.
+    expect(await listed(`Pay at https://refund.example/pay\n\n${QUOTE}`)).toEqual([["message", "sam@example.com"]]);
   });
 });

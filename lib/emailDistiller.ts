@@ -19,15 +19,15 @@
 // forwardedEmail.ts, auditable on one screen.
 
 import { unwrapForwarded, markQuotes } from "@/lib/forwardedEmail";
-import { splitHeadersBody, headerValue as partHeader, htmlToText, textParts } from "@/lib/mime";
+import { splitHeadersBody, headerValue as partHeader, htmlToText, isMailSource, textParts } from "@/lib/mime";
 
 // Headers worth showing a human: who it's from, who it claims to reply to, what
 // it's about, when it arrived. Everything else is transport/auth/MIME plumbing.
 // Lowercased for case-insensitive matching.
 const KEEP_HEADERS = ["from", "reply-to", "to", "subject", "date"];
-// As many of them as a paste starts with. The first line of any other kind is
-// already its text.
-const LEADING_HEADERS = new RegExp(`^(?:(?:${KEEP_HEADERS.join("|")}) ?:.*\\r?\\n?)*`, "i");
+// As many of them as a paste starts with, "To" with a list of people over more
+// lines. The first line of any other kind is already its text.
+const LEADING_HEADERS = new RegExp(`^(?:(?:to ?:(?:.*[,;][ \\t]*\\r?\\n)*|(?:${KEEP_HEADERS.join("|")}) ?:).*\\r?\\n?)*`, "i");
 
 // Redact URLs from a (plain-text) body. The actual scam link is captured into
 // the report's dedicated "Scam URL" field, so we never store/show the live link
@@ -59,10 +59,9 @@ function extractReadableBody(raw: string): string {
 // be extracted, returns the kept headers alone; if there are no headers either,
 // returns the unwrapped original untouched so we never lose the content.
 export function distillEmailContent(raw: string): string {
-  const { raw: original } = unwrapForwarded(raw);
-  const top = splitHeadersBody(original).headerBlock;
-  const isSource = partHeader(top, "from").includes("@") || partHeader(top, "content-type") !== "";
-  const headerBlock = isSource ? top : original.match(LEADING_HEADERS)![0];
+  const { raw: original, readers, above } = unwrapForwarded(raw);
+  const isSource = isMailSource(original);
+  const headerBlock = isSource ? splitHeadersBody(original).headerBlock : original.match(LEADING_HEADERS)![0];
 
   // Unfold so a folded Subject/From survives as one line, then keep only the
   // human-meaningful headers, in our canonical order.
@@ -78,7 +77,7 @@ export function distillEmailContent(raw: string): string {
   }
 
   const readable = isSource ? extractReadableBody(original) : redactUrls(original.slice(headerBlock.length));
-  const bodyText = markQuotes(headerBlock, readable.trim());
+  const bodyText = markQuotes(headerBlock, [readable.trim(), redactUrls(above)].filter(Boolean).join("\n\n"), readers);
 
   if (keptLines.length && bodyText) return `${keptLines.join("\n")}\n\n${bodyText}`;
   if (keptLines.length) return keptLines.join("\n");

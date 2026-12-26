@@ -518,17 +518,45 @@ export function stripTrailingPunctuation(url: string): string {
  */
 const RECIPIENTS =
   /^[>* \t]{0,8}(?:to|b?cc|cci|(?:delivered|envelope|x-original|x-forwarded)-to|à|pour|destinataire|copie à|an|kopie(?: \(cc\))?|para|destinatario|c[oó]pia|a|aan|ontvanger)\*?[ \t]?:(?:[^\n]*[,;][ \t]*\n)*[^\n]*(?:\n[ \t]+[^\n]*)*/gim;
+/** An address in a sentence, "send it to claims@evil.example", and not in a list of people. */
+const IN_SENTENCE = /(?:^|\s)\p{Ll}+\s+[^\s<>()[\]"'@]+@/u;
+/** Gmail shows "to me" below whoever wrote to the reader, with the time in between. The reader may have written first. */
+const TO_ME =
+  /<([^\s<>@]{1,64}@[^\s<>@]{1,255})>[^\n]{0,60}\n\s{0,9}(?:\S[^\n]{0,60}\n\s{0,9})?(?:to|à|an|para|a|aan) (?:[^\n]{0,60}, )?(?:me|moi|mich|mí|mim|mij)(?=,|[ \t]*$)/im;
+/** "Dear sam@example.com," */
+const GREETED = /^[>* \t]{0,8}(?:dear|hello|hi|hey|attention|attn)[ \t:,]{1,3}<?[^\s<>@]{1,64}@[^\s<>@]{1,255}/gim;
+
+/**
+ * The text above the message it answers, which starts at "On 21 June 2026, Sam
+ * Example <sam@example.com> wrote:", a line that may be wrapped. All of the
+ * text where it answers none, or has nothing above that.
+ */
+function aboveAnswered(text: string): string {
+  const lines = text.split("\n");
+  const wrote = lines.findIndex(
+    (line, i) =>
+      /[:-]$/.test(line.trimEnd()) &&
+      /wrote|[ée]crit|scritto|escribi[óo]|escreveu|schrieb|schreef/i.test(line) &&
+      (line.includes("@") || lines[i - 1]?.includes("@")),
+  );
+  if (wrote < 0) return text;
+  return lines.slice(0, lines[wrote].includes("@") ? wrote : wrote - 1).join("\n") || text;
+}
 
 // ── Extract scam identifiers from free text ───────────────────────────────────
 // Pulls out the first URL, the first email address, and (only if the entire
 // trimmed string is a phone number) the phone number.  Intentionally conservative
 // — in-text phone extraction produces too many false positives.
 //
-// Who an email was sent to is the reader, so an address there is not the scam's.
+// The address must not be the reader's own: nobody it was sent to, nobody it
+// greets by address, and nobody it answers.
 export function extractIdentifiers(text: string): { scamUrl: string; scamEmail: string; scamPhone: string } {
   const t = text.trim();
   const urlMatch   = t.match(/https?:\/\/[^\s<>"']+/i);
-  const emailMatch = t.replace(RECIPIENTS, "").match(EMAIL_IN_TEXT);
+  const emailMatch = t.match(TO_ME) ?? aboveAnswered(t)
+    .replace(RECIPIENTS, (people) => people.split(/[,;\n]/).filter((part) => IN_SENTENCE.test(part)).join("\n"))
+    .replace(GREETED, "")
+    .match(EMAIL_IN_TEXT);
   const isPhone    = /^[\+\d][\d\s\-().]{5,25}[\d]$/.test(t);
   return {
     scamUrl:   urlMatch   ? stripTrailingPunctuation(urlMatch[0]) : "",
