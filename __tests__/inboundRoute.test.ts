@@ -140,6 +140,34 @@ describe("POST /api/inbound — analysis", () => {
     expect(data.reply.text).not.toMatch(/victim/i);
   });
 
+  it("reads an attached scam that is base64-encoded", async () => {
+    const scam = "Your myGov account is suspended. Confirm your card number now: https://mygov-refund.tk/login within 24 hours.";
+    const raw = [
+      "From: Victim <victim@gmail.com>",
+      "Subject: Fwd: Notice",
+      'Content-Type: multipart/mixed; boundary="B"',
+      "",
+      "--B",
+      "Content-Type: message/rfc822",
+      "",
+      "From: Service <x@evil.example>",
+      "Subject: Notice",
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      Buffer.from(scam).toString("base64"),
+      "--B--",
+    ].join("\r\n");
+    recordTargetRegion.mockClear();
+    const data = await (await POST(inbound({ raw, from: "attached-forwarder@x.com" }))).json();
+    expect(data.source).toBe("attachment");
+    expect(data.reply.subject).toMatch(/Scam alert/);
+    expect(data.reply.text).toContain("mygov-refund[.]tk");
+    // How it presses the reader, and whom it is aimed at, come from the same text.
+    expect(data.reply.text).toContain("HOW THIS MESSAGE PRESSURES YOU");
+    expect((recordTargetRegion.mock.calls[0] as unknown as string[])[1]).toBe("AU");
+  });
+
   it("never reports the forwarder when no original can be located", async () => {
     const raw = [
       "From: Victim <victim@gmail.com>",

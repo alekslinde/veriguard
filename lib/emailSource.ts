@@ -16,7 +16,7 @@ import { parseEmailHeaders, analyseEmailIdentities, EmailHeaders } from "@verigu
 import type { AnalyzedIdentifier } from "@veriguard/detect/scamDetector";
 import { analyseEmailTracking, EmailTrackingReport } from "@/lib/emailTracking";
 import { unwrapForwarded, shownAs, ForwardSource, UnwrapOptions } from "@/lib/forwardedEmail";
-import { decodeWords, headerValue, splitHeadersBody } from "@/lib/mime";
+import { decodeWords, headerValue, htmlToText, splitHeadersBody, startsWithHeader, textParts } from "@/lib/mime";
 
 export interface EmailSourceAnalysis {
   // How the original was located inside the (possibly forwarded) input.
@@ -34,6 +34,8 @@ export interface EmailSourceAnalysis {
   isEmail: boolean;
   // The unwrapped original message source (headers + body), fed to every step.
   original: string;
+  // The original's HTML part, decoded. "" when there is none.
+  markup: string;
   // Parsed headers of the original (From/Reply-To/auth/…).
   headers: EmailHeaders;
   // Sender-spoofing flags (display-name masking, From≠Reply-To, auth fails, …).
@@ -54,13 +56,38 @@ export function analyseEmailSource(raw: string, opts: UnwrapOptions = {}): Email
   const tracking = analyseEmailTracking(markup ? `${original}\n\n${markup}` : original);
   const wasQuoted = source === "inline" || source === "attachment";
   const sender = wasQuoted ? shownAs(decodeWords(headerValue(splitHeadersBody(original).headerBlock, "from"))) : headers.fromAddress;
-  return { source, sender, forwardedBy, isEmail, original, headers, identityFlags, tracking };
+  return { source, sender, forwardedBy, isEmail, original, markup, headers, identityFlags, tracking };
+}
+
+/**
+ * The texts a mail program may show for the original, each below its headers:
+ * the original as it came, its text part decoded, and its HTML part as text.
+ * The two parts are meant to say the same, but nothing makes them, and a reader
+ * sees only one. So each has to be scored. Texts that differ only in their
+ * spacing are listed once.
+ */
+export function readingsOf({ original, markup }: EmailSourceAnalysis): string[] {
+  const hasHeaders = startsWithHeader(original);
+  const headers = hasHeaders ? splitHeadersBody(original).headerBlock : "";
+  const parts = [hasHeaders ? textParts(original).plain : "", markup && htmlToText(markup, "keep")];
+  const readings = [original, ...parts.filter((part) => part.trim()).map((part) => `${headers}\n\n${part}`.trim())];
+  return distinct(readings);
+}
+
+/** The texts without repeats, in order. Spacing doesn't tell two apart. */
+export function distinct(texts: string[]): string[] {
+  const seen = new Set<string>();
+  return texts.filter((text) => {
+    const key = text.replace(/\s+/g, " ").trim();
+    return !seen.has(key) && seen.add(key);
+  });
 }
 
 /**
  * The results of a check, as the page lists them. The server scores a paste as
- * it is, so its verdict on a sender is on whoever sent that. Where the page
- * names somebody else, it says nothing about them, only about the message.
+ * it is and as the email in it, and answers with the worse, so its verdict on a
+ * sender may be on whoever sent the paste. Where the page names somebody else, it
+ * says nothing about them, only about the message.
  */
 export function listedResults({ isEmail, sender }: EmailSourceAnalysis, results: AnalyzedIdentifier[]): AnalyzedIdentifier[] {
   return results.map((r) => (r.kind === "email" && isEmail && r.value !== sender ? { ...r, kind: "message" } : r));
