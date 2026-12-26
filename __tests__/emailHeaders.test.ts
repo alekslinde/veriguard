@@ -3,6 +3,7 @@
 
 import { describe, it, expect } from "vitest";
 import { parseEmailHeaders, analyseEmailIdentities, summariseAuth, domainOf } from "@veriguard/detect/emailHeaders";
+import { checkEmail } from "@veriguard/detect/scamDetector";
 
 describe("domainOf", () => {
   it("returns the lowercased domain after the last @", () => {
@@ -327,6 +328,63 @@ describe("analyseEmailIdentities", () => {
     // display masking + dmarc=none + unrelated DKIM + non-English locale
     expect(r.flags.length).toBeGreaterThanOrEqual(4);
     expect(r.score).toBeGreaterThan(80);
+  });
+});
+
+// Measured 2026-12-25: of 72 names of people and clubs with one of the short
+// brands in them, 71 were said to be masking who sent the email.
+describe("a brand inside a person's name", () => {
+  const claim = (fromDisplay: string) => analyseEmailIdentities({ fromDisplay, fromAddress: "x@example.org" }).score;
+
+  it.each([
+    "Franz Example", "Constanza Example", "Anzhelika Example", "Tanzania Tours", "Bonanza Books",
+    "Annabel Example", "Nabil Example", "Nabid Example", "Nabinchandra Example", "Nabincha Example", "Barnaby Example", "Unable to deliver",
+    "Renato Example", "Sato Example", "Atomic Books", "Tomato Club",
+    "Aglaia Example", "Aglaura Example", "Raglan Example", "Eagle Books",
+    "Kim Appleby", "Appleton Example", "Mapplethorpe Example", "Pineapple Club",
+    "Olga Shestakova", "Chesta Example", "Kim McBusby",
+    // In capitals too, where one is no sign of a company.
+    "FRANZ EXAMPLE", "RENATO EXAMPLE", "ANNABEL EXAMPLE", "KIM APPLEBY", "OLGA SHESTAKOVA", "Kim McNAB", "KIM MCNAB", "NABIL EXAMPLE", "ANZAC Appeal", "ATOS",
+  ])("is not a claim to be the company: %s", (name) => {
+    expect(claim(name)).toBe(0);
+  });
+
+  it.each([
+    "ANZ", "ANZ Bank", "anz-security", "ANZ_Alert", "ANZ1", "1ANZ", "Kim (ANZ)", "NAB", "ATO", "ATO.gov.au", "The ATO", "AGL", "Apple", "Apple's Support",
+    "MyANZ", "MyNAB", "myATO", "myGovID", "myGovernment", "OptusNet", "HESTASuper", "PayPalSupport", "TeamMicrosoft",
+    "your anz alert", "myanz", "secureato", "teamnab", "noreplyato",
+  ])("still is one: %s", (name) => {
+    expect(claim(name)).toBe(40);
+  });
+
+  it.each([
+    "ANZaccount", "NABalerts", "ANZassist", "NABAustralia", "ANZBank", "AGLbill", "ANZcard", "AppleCare", "NABConnect", "NABcustomer", "AGLEnergy",
+    "NABfraud", "ATOgov", "ANZgroup", "NABhelp", "ATOinfo", "NABmessage", "ATOnotice", "ATOnotification", "NABofficial", "ANZonline", "ApplePay",
+    "ANZPlus", "ATOrefund", "NABrewards", "NABsecurity", "ANZservices", "AppleStore", "AppleSupport", "ATOtax", "NABteam", "nabtrade", "ATOupdate",
+    "ANZverify", "AppleID", "AppleMusic", "AppleTV",
+    "NABApp", "ATOAssessment", "ANZauth", "AppleCash", "ATOclaims", "ANZCorp", "ATOdebt", "AppleCloud", "AppleiCloud", "AppleInc", "ANZInternet",
+    "AppleInvoice", "ATOlodgement", "NABLogin", "ANZmobile", "ATOPortal", "ApplePurchase", "ATOrebate", "AppleReceipt", "ATOReturn", "AppleSubscription",
+    "NABtoken", "AppleWallet", "SecureNAB", "TeamANZ",
+    "ATOmail", "NABeStatement", "NABStatements", "ANZnoreply", "NABSMS", "ANZProtect", "ANZDigital", "ATOoffice", "NABpoints", "CbusSuper", "HESTAsuper", "atoau", "anzdirect",
+    "ANZaccess", "NABadmin", "NABclient", "ATOdept", "NABmoney", "AnzNetBank", "Nabsmart", "Atoreimbursement", "Anzfastpay",
+  ])("still is one, run together with a company's word: %s", (name) => {
+    // Its capitals may tell, and without them the word has to.
+    for (const written of [name, name.toLowerCase()]) expect(claim(written)).toBe(40);
+  });
+
+  it.each(["TheATO", "OfficialANZ", "iApple", "ANZFalcon", "ANZfalcon", "ATOAU", "NABxyz", "xyzNAB", "CbusFalcon", "HESTAxyz"])("still is one, told apart by its capitals: %s", (name) => {
+    expect(claim(name)).toBe(40);
+  });
+
+  // Letters of other scripts that show as nothing, or as a gap.
+  it.each(["\u3164", "\u115f", "\uffa0"])("still is one, next to the invisible letter %j", (letter) => {
+    for (const name of [`ANZ${letter}Support`, `NAB${letter}`, `${letter}ATO`, `anz${letter}falcon`]) expect(claim(name)).toBe(40);
+  });
+
+  it("does not make an ordinary email suspicious", () => {
+    const result = checkEmail("From: Franz Example <franz@example.org>\nSubject: Dinner\n\nSee you at seven.");
+    expect(result.verdict).toBe("safe");
+    expect(result.score).toBe(0);
   });
 });
 

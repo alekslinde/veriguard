@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Aleksandr Linde
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { labelsOf } from "@/lib/quotedEmail";
+
 // Redacts structured PII from free-text descriptions before public exposure.
 // Covers patterns with reliable regex shapes. A name is removed where an
 // email's own layout marks it; anywhere else, names and street addresses
@@ -178,9 +180,10 @@ const anyCase = (words: string) =>
   words.replace(/\p{Ll}/gu, (letter) => `[${letter}${letter.toUpperCase()}]`);
 const LINE = "^[> \\t*]{0,8}";
 const COLON = " ?:\\*?[ \\t]{0,3}";
-const COPIED_TO = anyCase("cc|bcc|cci");
-const SENT_TO = `(?:${anyCase("to|à|an|para|a|aan")}|${COPIED_TO})`;
-const HEADER = `(?:${SENT_TO}|${anyCase("from|reply-to|sent|date|subject|de|envoyé|objet|von|gesendet|datum|betreff|enviado|fecha|asunto|assunto|da|inviato|data|oggetto|van|verzonden|onderwerp")})`;
+const COPIED_TO = anyCase(`${labelsOf("Cc")}|bcc|cci`);
+const SENT_TO = `(?:${anyCase(labelsOf("To"))}|${COPIED_TO})`;
+/** "Quoted from" is what a report calls the author of a quoted message. */
+const HEADER = `(?:${SENT_TO}|${anyCase(`quoted from|${labelsOf("From", "Reply-To", "Date", "Subject")}`)})`;
 
 const BLANKS = "(?:[> \\t]{0,8}\\n){0,2}";
 /** A header line with a blank one under it, as rich text turns into plain. */
@@ -208,11 +211,14 @@ const RUN_ON =
 /** "To: reschedule, pay at dhl-fee.example/pay" is the scam's own instruction. */
 const NO_LINK = `(?![^\\n]{0,700}(?:://|\\[scam link|\\b${anyCase("www")}\\.|\\w\\.[A-Za-z]{2,24}/))`;
 
-// "On <date> at <time>, <name>", up to the name. The time may carry a zone.
+// "On <date> at <time>, <name>", up to the name. The time may carry a zone, and
+// Zoho puts dashes on both sides of the line. Alpine leaves out the time.
 const QUOTED_AT =
-  "(?<=^[> \\t]{0,8}(?:on|le) [^\\n]{4,80}\\d[:.h]\\d\\d(?: ?[ap]\\.?m\\.?)?(?: (?:(?:gmt|utc)(?:[+-]\\d{1,4})?|[+-]\\d{4}))?,? )(?![ap]\\.?m\\b|gmt|utc)";
+  "(?<=^[> \\t-]{0,8}(?:(?:on|le) [^\\n]{4,80}\\d[:.h]\\d\\d(?: ?[ap]\\.?m\\.?)?(?: (?:(?:gmt|utc)(?:[+-]\\d{1,4})?|[+-]\\d{4}))?,?" +
+  "|on [a-z]{3}, \\d{1,2} [a-z]{3} \\d{4},(?! \\d| at )) )(?![ap]\\.?m\\b|gmt|utc)";
 // Mail programs wrap the line at 76 characters, wherever that falls.
 const WRAP = "\\s{0,2}(?:> ?){0,3}";
+const WROTE = "(?:wrote|a écrit) ?(?::|--)";
 const QUOTED_NAME = "[^\\s<](?:[^\\n<]{0,80}\\n(?:> ?){0,3})?[^\\n<]{0,80}[^\\s<]";
 
 // Order decides the label where two shapes start at the same place.
@@ -236,11 +242,11 @@ const RULES: PiiRule[] = [
   // their own quoted reply. Without the address, "wrote:" has to end the line
   // and the name to have a capital: "On 1 June at 09:00, it wrote: pay now".
   {
-    pattern: new RegExp(`${QUOTED_AT}${QUOTED_NAME}(?=${WRAP}<[^>]{3,200}>${WRAP}(?:wrote|a écrit) ?:)`, "gim"),
+    pattern: new RegExp(`${QUOTED_AT}${QUOTED_NAME}(?=${WRAP}<[^>]{3,200}>${WRAP}${WROTE})`, "gim"),
     label: "[name removed]",
   },
   {
-    pattern: new RegExp(`${QUOTED_AT}${QUOTED_NAME}(?=${WRAP}(?:wrote|a écrit) ?:[ \\t]*$)`, "gim"),
+    pattern: new RegExp(`${QUOTED_AT}${QUOTED_NAME}(?=${WRAP}${WROTE}[ \\t-]*$)`, "gim"),
     label: "[name removed]",
     accept: (name) => /^["\u201C]?\p{Lu}/u.test(name),
   },

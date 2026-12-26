@@ -240,6 +240,11 @@ export interface VerdictEmailInput {
   senderAddress?: string;
   replyToAddress?: string;
   /**
+   * Who had passed the email on before it reached the person asking us. Any of
+   * them could have typed the sender's name above, so the reply says who they are.
+   */
+  forwardedBy?: string[];
+  /**
    * Persuasion techniques the message uses. Reported beside the verdict, never
    * folded into it — a legitimate sale and a scam pull the same levers, and the
    * separation is what lets this be said without calling a shop a scam.
@@ -332,7 +337,7 @@ function escapeHtml(s: string): string {
 // Build the verdict reply. When there are no scored identifiers but sender flags
 // exist (header-only forward), the headline is driven by the flags' presence.
 export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
-  const { results, emailFlags, pixelReport, trackingFindings = [], siteUrl, senderAddress, replyToAddress, pressure, partial, blocklistChecked } = input;
+  const { results, emailFlags, pixelReport, trackingFindings = [], siteUrl, senderAddress, replyToAddress, forwardedBy = [], pressure, partial, blocklistChecked } = input;
 
   // One shared severity decision — same rule the Check UI uses — so a header-
   // only forward still gets a meaningful headline and the two never disagree.
@@ -448,7 +453,14 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
         "If anything about the message feels wrong, " +
         "treat it as suspicious."
       : "";
-  const caveats = [coverageNote, blocklistNote].filter(Boolean);
+
+  // The same words as on the page. The names are the senders' own text, so
+  // they are cut short and defanged like the rest of it.
+  const forwarders = forwardedBy.slice(0, 5).map((who) => defangFlag(who.slice(0, 80))).join(", ");
+  const forwardedNote = forwarders
+    ? `${enMessages["email.analysis.forwardedBy"]} ${forwarders}. ${enMessages["email.analysis.forwardedNote"]}`
+    : "";
+  const caveats = [forwardedNote, coverageNote, blocklistNote].filter(Boolean);
 
   // What a cut-off forward covered. Stated right under the verdict, because it
   // qualifies everything after it.

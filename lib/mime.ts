@@ -21,6 +21,23 @@ export function headerValue(headerBlock: string, name: string): string {
   return unfolded.match(re)?.[1].trim() ?? "";
 }
 
+// Decode the "=?utf-8?B?UmU6IFJlZnVuZA==?=" form (RFC 2047) a header takes when
+// it is not plain ASCII. A word it cannot decode is left as it is.
+export function decodeWords(value: string): string {
+  return value
+    .replace(/\?=\s+=\?/g, "?==?")
+    .replace(/=\?([\w-]{1,40})\?([bq])\?([^?\s]{0,1000})\?=/gi, (word, charset: string, encoding: string, text: string) => {
+      try {
+        const bytes = /b/i.test(encoding)
+          ? atob(text)
+          : text.replace(/_/g, " ").replace(/=([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+        return new TextDecoder(charset).decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+      } catch {
+        return word;
+      }
+    });
+}
+
 // Split a raw email into its header block and body at the first blank line,
 // accounting for the CRLF-or-LF separator length.
 export function splitHeadersBody(raw: string): { headerBlock: string; body: string } {
@@ -28,6 +45,39 @@ export function splitHeadersBody(raw: string): { headerBlock: string; body: stri
   if (idx === -1) return { headerBlock: raw, body: "" };
   const sepLen = raw.slice(idx).match(/^\r?\n\r?\n/)?.[0].length ?? 2;
   return { headerBlock: raw.slice(0, idx), body: raw.slice(idx + sepLen) };
+}
+
+// A line of a header block: a header, the rest of one, or the line a mailbox
+// file puts above each message. "https://…" is none of these.
+const HEADER_LINE = /^(?:[\w-]+\s*:(?!\/\/)|[ \t]+\S|From )/;
+
+// Is this the source of an email: its headers, a blank line, and then its text?
+// What people copy from a screen may have a From line too, but with text above
+// it or right below its headers.
+export function isMailSource(raw: string): boolean {
+  const { headerBlock } = splitHeadersBody(raw);
+  if (headerValue(headerBlock, "content-type")) return true;
+  const lines = headerBlock.split(/\r?\n/);
+  return lines.length > 1 && lines.every((line) => HEADER_LINE.test(line)) && headerValue(headerBlock, "from").includes("@");
+}
+
+// The source of an email that stands below other text, and that text: a line
+// somebody typed, or the table Gmail shows above it. A From next to a
+// Content-Type is what tells it from an email another one quotes. Blank lines
+// have to be empty.
+export function sourceBelow(text: string): { above: string; source: string } | null {
+  const lines = text.split("\n");
+  for (let i = 0, start = 0, hasType = false; i <= lines.length; i++) {
+    if (HEADER_LINE.test(lines[i] ?? "")) {
+      hasType ||= /^content-type\s*:/i.test(lines[i]);
+      continue;
+    }
+    if (hasType && !lines[i] && headerValue(lines.slice(start, i).join("\n"), "from").includes("@"))
+      return { above: lines.slice(0, start).join("\n").trim(), source: lines.slice(start).join("\n") };
+    start = i + 1;
+    hasType = false;
+  }
+  return null;
 }
 
 // Strip the boundary parameter out of a Content-Type value, honouring optional
@@ -47,38 +97,43 @@ export function multipartParts(body: string, boundary: string): string[] {
     .filter((p) => p.trim() && p.trim() !== "--");
 }
 
-// Decode quoted-printable: "=3D" → "=", soft line breaks ("=" at end of line)
-// removed, "=XX" hex escapes → their byte. Good enough for the us-ascii/utf-8
-// text bodies real mail clients emit; we decode per-byte then UTF-8 decode.
-function decodeQuotedPrintable(input: string): string {
-  // Soft line breaks: an "=" immediately before CRLF/LF is a wrap, not content.
-  const unwrapped = input.replace(/=\r?\n/g, "");
-  const bytes: number[] = [];
-  for (let i = 0; i < unwrapped.length; i++) {
-    const ch = unwrapped[i];
-    if (ch === "=" && i + 2 < unwrapped.length) {
-      const hex = unwrapped.slice(i + 1, i + 3);
-      if (/^[0-9A-Fa-f]{2}$/.test(hex)) {
-        bytes.push(parseInt(hex, 16));
-        i += 2;
-        continue;
-      }
+// The text in a part's bytes. Most mail is UTF-8, whatever it calls itself, so
+// the charset it names counts only where that fails: Outlook in French or
+// German still writes windows-1252.
+function decodeText(bytes: Uint8Array, charset: string): string {
+  for (const [label, fatal] of [["utf-8", true], [charset, false]] as const) {
+    try {
+      return new TextDecoder(label, { fatal }).decode(bytes);
+    } catch {
+      // Not UTF-8, or a charset nobody knows: try the next.
     }
-    // Push the char's bytes (charCodeAt is fine for the ASCII these bodies use;
-    // any multi-byte UTF-8 already arrived as raw bytes in the source string).
-    bytes.push(ch.charCodeAt(0) & 0xff);
   }
-  try {
-    return new TextDecoder("utf-8").decode(new Uint8Array(bytes));
-  } catch {
-    return unwrapped; // fall back to the soft-unwrapped text
+  return new TextDecoder().decode(bytes);
+}
+
+// Decode quoted-printable: "=3D" → "=", soft line breaks ("=" at end of line)
+// removed, "=XX" hex escapes → their byte.
+function decodeQuotedPrintable(input: string, charset: string): string {
+  // Soft line breaks: an "=" immediately before CRLF/LF is a wrap, not content.
+  // The rest is ASCII, unless someone pasted the text they see below the headers.
+  const encoded = new TextEncoder().encode(input.replace(/=\r?\n/g, ""));
+  const bytes: number[] = [];
+  for (let i = 0; i < encoded.length; i++) {
+    const hex = encoded[i] === 0x3d ? String.fromCharCode(encoded[i + 1], encoded[i + 2]) : "";
+    if (/^[0-9A-Fa-f]{2}$/.test(hex)) {
+      bytes.push(parseInt(hex, 16));
+      i += 2;
+    } else {
+      bytes.push(encoded[i]);
+    }
   }
+  return decodeText(new Uint8Array(bytes), charset);
 }
 
 // Decode a part body according to its Content-Transfer-Encoding header value.
-export function decodeBody(body: string, encoding: string): string {
+export function decodeBody(body: string, encoding: string, charset = ""): string {
   const enc = encoding.trim().toLowerCase();
-  if (enc === "quoted-printable") return decodeQuotedPrintable(body);
+  if (enc === "quoted-printable") return decodeQuotedPrintable(body, charset);
   if (enc === "base64") {
     // Whitespace isn't valid base64 input; strip the MIME line wrapping.
     const clean = body.replace(/\s+/g, "");
@@ -87,8 +142,7 @@ export function decodeBody(body: string, encoding: string): string {
     // decodes; a complete body is always whole groups and never needs it.
     for (const candidate of [clean, clean.slice(0, clean.length - (clean.length % 4))]) {
       try {
-        const bytes = Uint8Array.from(atob(candidate), (c) => c.charCodeAt(0));
-        return new TextDecoder("utf-8").decode(bytes);
+        return decodeText(Uint8Array.from(atob(candidate), (c) => c.charCodeAt(0)), charset);
       } catch {
         // fall through to the next candidate
       }
@@ -233,6 +287,10 @@ export function htmlToText(html: string, links: "redact" | "keep"): string {
   return s.trim();
 }
 
+// A tag or an entity. HTML without one is text that was pasted below an email's
+// headers, where a line break is just that. In a part of its own it is still HTML.
+const MARKUP = /<[/!]|<[a-z]\w*[\s/>]|&#?\w+;/i;
+
 export interface TextParts {
   // First text/plain part (or a bare body with no Content-Type), decoded.
   plain: string;
@@ -256,7 +314,8 @@ export function textParts(raw: string, depth = 0): TextParts {
 
   if (ct.startsWith("multipart/")) {
     const boundary = boundaryOf(ctRaw);
-    if (!boundary) return out;
+    // Outlook shows the headers alone, so people paste the text below them.
+    if (!boundary || !body.includes(`--${boundary}`)) return { ...out, plain: body };
     for (const part of multipartParts(body, boundary)) {
       const inner = textParts(part, depth + 1);
       if (!out.plain) out.plain = inner.plain;
@@ -265,8 +324,10 @@ export function textParts(raw: string, depth = 0): TextParts {
     }
     return out;
   }
-  if (ct.startsWith("text/html")) out.html = decodeBody(body, cte);
-  else if (ct.startsWith("text/plain") || ct === "") out.plain = decodeBody(body, cte);
+  const charset = ct.match(/charset\s*=\s*"?([\w.:-]{1,40})/)?.[1];
+  const text = decodeBody(body, cte, charset);
+  if (ct.startsWith("text/html") && (depth > 0 || MARKUP.test(text))) out.html = text;
+  else if (/^text\/(?:html|plain)|^$/.test(ct)) out.plain = text;
   return out;
 }
 

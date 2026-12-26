@@ -132,6 +132,22 @@ describe("distillEmailContent", () => {
     expect(out).toContain("Just some pasted scam text");
   });
 
+  it("keeps the first paragraph of text without headers", () => {
+    for (const text of [
+      "Dear customer, your account is locked.\n\nCall 0800 123 or lose it.",
+      "Hi team,\nDate: 12 May\nAmount: $500\n\nPay now",
+      "Subject to change\n\nPay now",
+    ])
+      expect(distillEmailContent(text)).toBe(text);
+  });
+
+  it("reads the headers a paste starts with, whether or not it has them all", () => {
+    expect(distillEmailContent("Subject: Refund\nFrom: Refund Team\n\nPay now")).toBe("From: Refund Team\nSubject: Refund\n\nPay now");
+    expect(distillEmailContent("Subject : Refund\nPay now")).toBe("Subject: Refund\n\nPay now");
+    const replyTo = "From: Refund Team\nReply-To: x@evil.example\nSubject: Refund\n\nPay now";
+    expect(distillEmailContent(replyTo)).toBe(replyTo);
+  });
+
   it("decodes base64 text parts", () => {
     const b64 = [
       "From: x@evil.tk",
@@ -143,5 +159,41 @@ describe("distillEmailContent", () => {
     ].join("\n");
     const out = distillEmailContent(b64);
     expect(out).toContain("Pay the invoice now please.");
+  });
+
+  it("reads a part in the charset it names, unless it is UTF-8 after all", () => {
+    const read = (charset: string, encoding: string, body: string) =>
+      distillEmailContent(`From: x@evil.tk\nContent-Type: text/plain; charset=${charset}\nContent-Transfer-Encoding: ${encoding}\n\n${body}`).split("\n\n")[1];
+    const base64 = (text: string, charset: BufferEncoding) => Buffer.from(text, charset).toString("base64");
+    expect(read("iso-8859-1", "quoted-printable", "Votre colis est bloqu=E9")).toBe("Votre colis est bloqué");
+    expect(read('"Windows-1252"; format=flowed', "quoted-printable", "Gewinn: 500 =80")).toBe("Gewinn: 500 €");
+    expect(read("ISO-8859-1", "base64", base64("Gebühr", "latin1"))).toBe("Gebühr");
+    for (const charset of ["iso-8859-1", "us-ascii", "utf-8", "x-unknown"]) {
+      expect(read(charset, "base64", base64("Gebühr", "utf8"))).toBe("Gebühr");
+      expect(read(charset, "quoted-printable", "Geb=C3=BChr")).toBe("Gebühr");
+    }
+    // Neither UTF-8 nor anything we know, or cut off: the rest of it is still there.
+    expect(read("x-unknown", "base64", base64("Gebühr, pay now", "latin1"))).toBe("Geb\ufffdhr, pay now");
+    expect(read("shift_jis", "base64", Buffer.from([0x83, 0x65, 0x83, 0x58, 0x83, 0x67, 0x83]).toString("base64"))).toBe("テスト\ufffd");
+  });
+
+  // Outlook shows them without the text, so people paste that below them.
+  it.each([
+    'multipart/mixed; boundary="000abc"', 'multipart/alternative;\n\tboundary="000abc"', "multipart/mixed", "text/plain", "text/html; charset=utf-8",
+    ...["quoted-printable", "base64"].flatMap((encoding) => ["text/plain; charset=utf-8", "text/html"].map((type) => `${type}\nContent-Transfer-Encoding: ${encoding}`)),
+  ])("keeps the text below headers of an email with %j", (type) => {
+    const text = "Dear customer,\n\nYour café account isn’t safe 🔒\n\nA=B, 1=2, R&D < 3, <help@evil.tk>";
+    expect(distillEmailContent(`Received: from a.example\nFrom: x@evil.tk\nSubject: Refund\nContent-Type: ${type}\n\n${text}`)).toBe(`From: x@evil.tk\nSubject: Refund\n\n${text}`);
+  });
+
+  it("reads the text part of an email whose HTML part has no markup", () => {
+    const parts = (...bodies: string[]) => `From: x@evil.tk\nSubject: Refund\nContent-Type: multipart/mixed; boundary="B"\n\n${bodies.map((body) => `--B\n${body}\n`).join("")}--B--`;
+    expect(distillEmailContent(parts("Content-Type: text/html\n\nHello", "Content-Type: text/plain\n\nPay now"))).toBe("From: x@evil.tk\nSubject: Refund\n\nPay now");
+    expect(distillEmailContent(parts("Content-Type: text/html\n\nPay now"))).toBe("From: x@evil.tk\nSubject: Refund\n\nPay now");
+  });
+
+  it("decodes a base64 part pasted without the headers above it", () => {
+    const part = `Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: base64\n\n${Buffer.from("Pay now").toString("base64")}`;
+    expect(distillEmailContent(part)).toBe("Pay now");
   });
 });

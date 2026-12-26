@@ -8,7 +8,7 @@ import { AnalyzedIdentifier, ScamType } from "@veriguard/detect/scamDetector";
 import { detectType } from "@veriguard/detect/detectType";
 import { extractIdentifiers, defangEmail } from "@veriguard/detect/urlSanitizer";
 import { parseEmailHeaders, summariseAuth } from "@veriguard/detect/emailHeaders";
-import { analyseEmailSource, EmailSourceAnalysis } from "@/lib/emailSource";
+import { analyseEmailSource, listedResults, EmailSourceAnalysis } from "@/lib/emailSource";
 import { distillEmailContent } from "@/lib/emailDistiller";
 import { analysePressureTactics } from "@/lib/pressureTactics";
 import { defangValue, defangFlag, composeVerdictWithEvidence, isClean, overallCoverage, pooledSignals } from "@/lib/verdictSummary";
@@ -524,9 +524,9 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
   // needs (pixel report, tracking findings, sender headers/flags) is derived
   // from this single source of truth.
   const [emailAnalysis, setEmailAnalysis] = useState<EmailSourceAnalysis | null>(null);
-  // The sender card shows only when the content actually parsed as email (a real
-  // From address). The tracking section can show without one.
-  const hasSender = !!emailAnalysis?.headers.fromAddress;
+  // The sender card shows only when the content names whoever sent it. The
+  // tracking section can show without one.
+  const hasSender = !!emailAnalysis?.sender;
   const pixelReport =
     emailAnalysis?.tracking.pixelReport.hasTrackingPixels ? emailAnalysis.tracking.pixelReport : null;
   const trackingReport = emailAnalysis?.tracking ?? null;
@@ -860,7 +860,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
         region?: string;
         blocklistChecked?: boolean;
       };
-      setResults(data.results ?? []);
+      setResults(listedResults(analysis, data.results ?? []));
       setBlocklistChecked(data.blocklistChecked !== false);
       // Remember which pack actually ran, so the coverage notice reflects the
       // server's decision rather than being re-derived on the client.
@@ -982,15 +982,14 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
     // Prefer the unwrapped headers from the shared analysis so a forwarded email
     // prefills the original scammer's From/Reply-To, not the forwarder's.
     const headers = emailAnalysis?.headers ?? parseEmailHeaders(content);
+    const isEmail = emailAnalysis?.isEmail ?? !!headers.fromAddress;
     // For email source, distil the raw forward down to the legible scam content
     // (meaningful headers + decoded body) before prefilling the form — the user
     // shouldn't see, or be asked to submit, the transport/auth header storm,
     // MIME boundaries, or their own mailbox/relay headers. Non-email content
     // (URL/QR/text) is shown as-is. The server distils/scrubs again on submit;
     // this keeps the displayed content honest and matches what gets stored.
-    const reportContent = headers.fromAddress
-      ? distillEmailContent(content)
-      : content;
+    const reportContent = isEmail ? distillEmailContent(content) : content;
     const primary = results[0];
     return (
       <div className="bg-[var(--ink-2)] border border-[var(--rule)] rounded-2xl overflow-hidden">
@@ -1004,16 +1003,18 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
         <div className="p-6">
           <ReportForm
             initialType={
-              // A parsed From address means this is email source — report it as
-              // such so the sender/reply-to/authentication fields all show.
-              headers.fromAddress
+              // An email, or text that quotes one, perhaps without a sender to
+              // name. The fields for the sender, reply-to and authentication
+              // show for a report of that type.
+              isEmail
                 ? "email"
                 : primary ? kindToType(primary.kind, content) : detectType(content)
             }
             initialContent={reportContent}
             initialScamUrl={ids.scamUrl}
             initialScamPhone={ids.scamPhone}
-            initialScamEmail={headers.fromAddress || ids.scamEmail}
+            // Another address in an email is as likely the reader's own.
+            initialScamEmail={isEmail ? headers.fromAddress : ids.scamEmail}
             initialScamReplyTo={headers.replyTo}
             initialAuth={{ spf: headers.spf, dkim: headers.dkim, dkimDomain: headers.dkimDomain, dmarc: headers.dmarc }}
             region={region}
@@ -1093,7 +1094,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
               identifiers. Shown when we found tracking, OR (as reassurance) when
               this was email source that came up clean. Findings carry their own
               copy; the values they surface are already non-clickable text. */}
-          {trackingReport && (trackingReport.hasTracking || hasSender) && (
+          {trackingReport && (trackingReport.hasTracking || emailAnalysis?.headers.fromAddress) && (
             <div className="space-y-2 border-t border-[var(--rule)] px-5 py-5">
               <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                 {t("tracking.heading")}
@@ -1125,7 +1126,7 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
               previously lived only inside the report form. All addresses and
               domains are defanged before display. */}
           {hasSender && emailAnalysis && (() => {
-            const { headers, identityFlags: flags } = emailAnalysis;
+            const { source, sender, headers, identityFlags: flags, forwardedBy } = emailAnalysis;
             const authSummary = summariseAuth(headers);
             return (
               <div className="space-y-2 border-t border-[var(--rule)] px-5 py-5">
@@ -1133,12 +1134,16 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
                   {t("email.analysis.heading")}
                 </div>
                 <dl className="space-y-1 text-sm">
-                  {headers.fromAddress && (
+                  {forwardedBy.length > 0 && (
                     <div className="flex gap-2">
-                      <dt className="shrink-0 text-gray-500">{t("email.analysis.from")}</dt>
-                      <dd className="font-mono text-gray-400 break-all min-w-0">{defangEmail(headers.fromAddress)}</dd>
+                      <dt className="shrink-0 text-gray-500">{t("email.analysis.forwardedBy")}</dt>
+                      <dd className="font-mono text-gray-400 break-all min-w-0">{forwardedBy.map(defangEmail).join(", ")}</dd>
                     </div>
                   )}
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-gray-500">{t("email.analysis.from")}</dt>
+                    <dd className="font-mono text-gray-400 break-all min-w-0">{defangEmail(sender)}</dd>
+                  </div>
                   {headers.replyTo && (
                     <div className="flex gap-2">
                       <dt className="shrink-0 text-gray-500">{t("email.analysis.replyTo")}</dt>
@@ -1161,9 +1166,11 @@ export default function CheckFlow({ initialContent = "", surface = "web", onStep
                       </li>
                     ))}
                   </ul>
-                ) : (
+                ) : source === "toplevel" && (
                   <p className="text-sm text-gray-500 pt-1">{t("email.analysis.clean")}</p>
                 )}
+                {!sender.includes("@") && <p className="text-sm text-gray-500 pt-1">{t("email.analysis.nameOnly")}</p>}
+                {forwardedBy.length > 0 && <p className="text-sm text-gray-500 pt-1">{t("email.analysis.forwardedNote")}</p>}
               </div>
             );
           })()}

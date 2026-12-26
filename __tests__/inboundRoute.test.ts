@@ -84,6 +84,19 @@ describe("POST /api/inbound — analysis", () => {
     expect(data.reply.text).not.toMatch(/http:\/\/ato-refund\.xyz/);
   });
 
+  it("names whoever had passed the email on to the person asking", async () => {
+    const twice = SCAM_FORWARD.replace(
+      "---------- Forwarded message ---------\n",
+      "---------- Forwarded message ---------\nFrom: Pat <pat@friend.example>\nSubject: Fwd: refund\n\nlook\n\n---------- Forwarded message ---------\n",
+    );
+    const reply = async (raw: string) => (await (await POST(inbound({ raw, from: "twice@gmail.com" }))).json()).reply.text;
+    const text = await reply(twice);
+    expect(text).toContain("Forwarded by: pat[@]friend[.]example.");
+    expect(text).toContain("refunds[@]ato-refund[.]xyz");
+    expect(text).not.toContain("victim");
+    expect(await reply(SCAM_FORWARD)).not.toMatch(/Forwarded by|victim/);
+  });
+
   it("surfaces broader tracking mechanisms from an inline forward", async () => {
     // Inline forwards now preserve the quoted headers AND body, so header-level
     // (read-receipt) and body-level (pixel) tracking both survive — not just

@@ -57,7 +57,8 @@ const IMPERSONATED_BRANDS = [
   "cbus", "amp super", "mlc super",
   // Energy retailers (D3 / #121). Matched against the From display name only,
   // which is a far narrower surface than free text — short entries like "agl"
-  // are safe here in a way they are not in the SMS/URL checkers.
+  // are safe here in a way they are not in the SMS/URL checkers. They do occur
+  // inside people's names: add those to IN_NAMES below.
   "agl", "origin energy", "energy australia", "energyaustralia",
   "alinta energy", "alintaenergy",
   // AU crypto exchanges (D6 / #123)
@@ -65,6 +66,29 @@ const IMPERSONATED_BRANDS = [
 ];
 
 import { registrableDomain } from "./publicSuffix";
+
+/**
+ * People's names have these in them: "Renato" has ATO, "Franz" ANZ, "Annabel"
+ * NAB, "Aglaia" AGL, "Shestakova" HESTA, "Appleby" Apple and "McBusby" Cbus.
+ * They have to stand apart, by a gap or by their capitals ("ATOmail",
+ * "iApple"), or start a word that only a company would write ("applesupport").
+ */
+const IN_NAMES = ["ATO", "ANZ", "NAB", "AGL", "HESTA", "Apple", "Cbus"];
+const COMPANY_WORD =
+  "access|account|admin|alert|app|assess|assist|au(?![a-z])|australia|auth|bank|bill|card|care|cash|claim|client|connect|corp|customer|debt|dept|digital|direct|e?statement|energy|fast|fraud|gov|group|help|i?cloud|inc(?!h)|info|internet|invoice|lodg|login|mail|message|mobile|money|net|noreply|noti[cf]|office|official|online|pay|plus|points|portal|protect|purchase|rebate|receipt|refund|reimburs|return|reward|secur|service|smart|sms|store|subscri|super|support|tax|team|token|trad|update|verif|wallet";
+const CLAIMS = IMPERSONATED_BRANDS.map((brand) => {
+  const written = IN_NAMES.find((name) => name.toLowerCase() === brand);
+  if (!written) return { brand, pattern: new RegExp(brand, "u") };
+  // "Nabid" is a name too.
+  const company = brand === "apple" ? `id|music|tv|${COMPANY_WORD}` : COMPANY_WORD;
+  return {
+    brand,
+    // Only a Latin letter makes it a longer word: other scripts have some that nobody sees.
+    pattern: new RegExp(`(?:^|\\P{Script=Latin})(?:my|noreply|secure|team)?${brand}(?!(?!${company})\\p{Script=Latin})`, "u"),
+    // "ANZfalcon", "ANZFalcon" and "TheANZ", but not "McNAB" or "NABIL", which are names.
+    inCapitals: new RegExp(written === written.toUpperCase() ? `(?:^|[^\\p{Lu}c])${written}(?!\\p{Lu}(?!\\p{Ll}))` : `${written}(?!\\p{Ll})`, "u"),
+  };
+});
 
 /**
  * Do two domains belong to the same organisation?
@@ -285,9 +309,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   const returnDom = domainOf(returnPath);
 
   // Brand the visible name lays claim to (if any) — reused by several checks.
-  const brand = fromDisplay
-    ? IMPERSONATED_BRANDS.find((b) => fromDisplay.includes(b))
-    : undefined;
+  const brand = CLAIMS.find(({ pattern, inCapitals }) => pattern.test(fromDisplay) || inCapitals?.test(h.fromDisplay ?? ""))?.brand;
 
   // True only when the display name claims a brand the real sending domain
   // doesn't belong to — i.e. genuine impersonation. The domain must NOT contain

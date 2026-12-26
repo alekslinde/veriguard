@@ -192,6 +192,11 @@ describe("defangEmail", () => {
     expect(defangEmail("user.name@sub.evil.co.uk")).toBe("user[.]name[@]sub[.]evil[.]co[.]uk");
   });
 
+  it("leaves the full stops in a name shown in an address's place", () => {
+    expect(defangEmail("Example Pty. Ltd.")).toBe("Example Pty. Ltd.");
+    expect(defangEmail("Example.com Pty. Ltd.")).toBe("Example[.]com Pty. Ltd.");
+  });
+
   it("only replaces the first @ (preserves shape for malformed addresses)", () => {
     const result = defangEmail("a@b@c.com");
     expect(result).toBe("a[@]b@c[.]com");
@@ -265,6 +270,128 @@ describe("extractIdentifiers", () => {
     expect(extractIdentifiers("reply to ...scammer@evil.com").scamEmail).toBe("scammer@evil.com");
     expect(extractIdentifiers("-_ops@evil.com").scamEmail).toBe("_ops@evil.com");
     expect(extractIdentifiers("x .. @evil.com and real@evil.com").scamEmail).toBe("real@evil.com");
+  });
+
+  // The report form offers this address as the scammer's.
+  describe("an address the email was sent to", () => {
+    const scamEmail = (text: string) => extractIdentifiers(text).scamEmail;
+
+    it.each([
+      "To", "Cc", "Bcc", "CCI", "Delivered-To", "Envelope-To", "X-Original-To", "X-Forwarded-To", "À", "Pour", "Destinataire", "Copie à", "An", "Kopie", "Kopie (CC)",
+      "Para", "Destinatario", "Copia", "Cópia", "A", "Aan", "Ontvanger",
+    ])("is not the scam's: %s", (label) => {
+      for (const line of [`${label}: Sam <sam@example.com>`, `> *${label}:* sam@example.com`, `${label} : sam@example.com`]) {
+        expect(scamEmail(`From: Refund Team\n${line}\nSubject: Refund\n\nWrite to help@refund.example`)).toBe("help@refund.example");
+        expect(scamEmail(line)).toBe("");
+      }
+    });
+
+    it("is not the scam's in a list over several lines", () => {
+      for (const list of ["Sam <sam@example.com>,\nKim <kim@example.com>;\nlee@example.com", "Sam\n <sam@example.com>,\n\tKim <kim@example.com>"])
+        expect(scamEmail(`To: ${list}\nWrite to help@refund.example`)).toBe("help@refund.example");
+    });
+
+    it("is the scam's anywhere else", () => {
+      expect(scamEmail("Reply-To: help@refund.example")).toBe("help@refund.example");
+      expect(scamEmail("Send your ID to: help@refund.example")).toBe("help@refund.example");
+      expect(scamEmail("Hi Sam, to: help@refund.example")).toBe("help@refund.example");
+    });
+
+    it.each([
+      "To: claim your prize, email help@refund.example",
+      "HOW TO CLAIM\nTo: claim, reply to help@refund.example",
+      "Dear winner,\nTo: all lucky winners,\nContact our agent at help@refund.example",
+      "To: Beneficiary,\nYour fund is ready.\nContact help@refund.example today.",
+      "Choose one:\nA: send your details to help@refund.example",
+      "To: claim it,\nemail help@refund.example",
+      "À: saisir ! Ecrivez à help@refund.example",
+    ])("is the scam's in a sentence: %j", (text) => {
+      expect(scamEmail(text)).toBe("help@refund.example");
+    });
+  });
+
+  // An answer quotes the reader below the scam.
+  describe("an address the text answers", () => {
+    const scamEmail = (text: string) => extractIdentifiers(text).scamEmail;
+    const SAM = "Sam Example <sam@example.com>";
+
+    it.each([
+      `On Tue, 21 Jun 2026 at 01:00, ${SAM} wrote:`,
+      `On Tue, Jun 21, 2026 at 1:00 AM Sam Example\n<sam@example.com> wrote:`,
+      `On Tue, 21 Jun 2026 at 01:00, ${SAM}\nwrote:`,
+      `---- On Tue, 21 Jun 2026 01:00:00 +1000 ${SAM} wrote ----`,
+      `Le mar. 21 juin 2026 à 01:00, ${SAM} a écrit :`,
+      `Il giorno mar 21 giu 2026 alle ore 01:00 ${SAM} ha scritto:`,
+      `El mar, 21 jun 2026 a las 1:00, ${SAM} escribió:`,
+      `${SAM} escreveu no dia terça, 21/06/2026 à(s) 01:00:`,
+      `Am Di., 21. Juni 2026 um 01:00 Uhr schrieb ${SAM}:`,
+      `Op di 21 jun 2026 om 01:00 schreef ${SAM}:`,
+    ])("is not the scam's: %j", (author) => {
+      for (const line of [author, author.replace(/\n/g, "\r\n")]) {
+        expect(scamEmail(`Please send the fee today.\n\n${line}\n> Who is this?\n> sam@example.com`)).toBe("");
+        for (const gap of ["\n\n", "\n"]) expect(scamEmail(`Final notice\nPay to help@refund.example${gap}${line}\n> Who is this?`)).toBe("help@refund.example");
+        expect(scamEmail(`Pay at https://refund.example/pay\n\n${line}\n> I asked at https://shop.example`)).toBe("");
+      }
+    });
+
+    it("may be the reader's where they wrote the link too", () => {
+      expect(scamEmail(`I want it today, send me your BSB.\n\nOn Tue, 21 Jun 2026 at 01:00, ${SAM} wrote:\n> Photos: https://shop.example/item`)).toBe("");
+    });
+
+    it("is the scam's where there is nothing above it", () => {
+      for (const text of ["Pay at https://refund.example/pay", "Reply with your card number"])
+        expect(scamEmail(`On Tue, 21 Jun 2026 at 01:00, Refund Team <help@refund.example> wrote:\n> ${text}`)).toBe("help@refund.example");
+    });
+
+    it("is not looked for in a sentence", () => {
+      for (const text of [
+        "We wrote to you on Monday. Reply to help@refund.example", "As your bank wrote:\nReply to help@refund.example",
+        "Final notice\n\nAs we wrote:\nsend your details to help@refund.example", "Final notice\nWrite to help@refund.example:\nyour full name",
+        "Final notice\nWe wrote to you from help@refund.example today",
+      ])
+        expect(scamEmail(text), text).toBe("help@refund.example");
+    });
+  });
+
+  it("does not take an address the text greets for the scam's", () => {
+    const scamEmail = (text: string) => extractIdentifiers(text).scamEmail;
+    for (const greeting of ["Dear sam@example.com,", "Hello sam@example.com", "Hi, sam@example.com!", "Hey sam@example.com", "> Attention: <sam@example.com>", "ATTN sam@example.com:"]) {
+      expect(scamEmail(`${greeting}\nYour mailbox is full. Write to help@refund.example`), greeting).toBe("help@refund.example");
+      expect(scamEmail(`${greeting}\nYour mailbox is full.`), greeting).toBe("");
+    }
+    expect(scamEmail("Hi, write to help@refund.example")).toBe("help@refund.example");
+    expect(scamEmail("Say hi to help@refund.example")).toBe("help@refund.example");
+  });
+
+  // Gmail shows the messages of a conversation from the first to the last.
+  describe("an address Gmail shows above “to me”", () => {
+    const scamEmail = (text: string) => extractIdentifiers(text).scamEmail;
+    const MINE = "Refund\nInbox\n\nSam Example <sam@example.com>\nTue, 21 Jun, 09:00 (2 hours ago)\nto Refund\n\nI want my refund.\n\n";
+
+    it.each(["to me", "to me, Kim", "to Kim, me", "to Kim, Lee, me", "à moi", "an mich", "para mí", "para mim", "a me", "aan mij", "To me"])("is the scam's: %s", (reader) => {
+      for (const time of ["10:00 (1 hour ago)\n", "10:00 (1 hour ago)\n\n", "\n", ""])
+        for (const text of [
+          `${MINE}Refund Team <help@refund.example>\n${time}${reader}\n\nSend the fee to other@refund.example.`,
+          `${MINE}Refund Team <help@refund.example>${time}\n${reader}\n\nSend the fee to other@refund.example.`.replace(/\n/g, "\r\n"),
+        ])
+          expect(scamEmail(text), text).toBe("help@refund.example");
+    });
+
+    it("is not looked for in a sentence", () => {
+      for (const line of ["to me it looks real", "to mention", "to send me", "me"]) expect(scamEmail(`Pay to <first@refund.example>\n\n${line}\nor <second@refund.example>`), line).toBe("first@refund.example");
+      expect(scamEmail(`${MINE}Refund Team <help@refund.example>\n10:00\nto Sam\n\nPay.`)).toBe("sam@example.com");
+    });
+  });
+
+  it.each([
+    "To: a,\n", "To: ", "To:,", "To: a\n b\n", " b\n", "To: a, ", ">", "* ", "\n", "To: a b c, ", "a b ", "a@", "@", "wrote:\n", "a@b wrote:\n", "wrote", ":", "To: a b@c.example,",
+    "<a@b.example>", "<a@b.example>\n", "<a@b.example>\nx\n", "<a@b.example>\nto a, ", "<a@b.example>\nto me ", "to me\n", "<a@", " ",
+  ])("takes no time to look for an address: %j", (unit) => {
+    for (const text of [`To: ${unit.repeat(Math.ceil(200_000 / unit.length))}`, unit.repeat(Math.ceil(200_000 / unit.length))]) {
+      const start = performance.now();
+      extractIdentifiers(text);
+      expect(performance.now() - start).toBeLessThan(1000);
+    }
   });
 
   it("extracts a phone number when the entire content is a phone number", () => {

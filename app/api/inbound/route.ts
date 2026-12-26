@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
     // Everything outside it — the top-level headers, the note and signature
     // above the forward marker — belongs to the person who forwarded it, and
     // `forwarded` keeps all of it out, even when no original can be located.
-    const { source, original, headers, identityFlags, tracking } = analyseEmailSource(raw, { forwarded: true });
+    const { source, original, headers, forwardedBy, identityFlags, tracking } = analyseEmailSource(raw, { forwarded: true });
 
     const blocklist = await getUrlhausBlocklist();
     // No region argument: this request originates from the inbound-email
@@ -185,6 +185,7 @@ export async function POST(req: NextRequest) {
       siteUrl: SITE_URL,
       senderAddress: headers.fromAddress,
       replyToAddress: headers.replyTo,
+      forwardedBy,
       partial,
       blocklistChecked: blocklist.size > 0,
     });

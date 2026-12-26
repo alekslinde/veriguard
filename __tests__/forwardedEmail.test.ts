@@ -339,16 +339,29 @@ describe("unwrapForwarded — { forwarded: true }", () => {
     expect(parseEmailHeaders(out.raw).fromAddress).toBe("");
   });
 
-  it("treats a redirect (Resent-From) as the original, since its headers are the scam's", () => {
+  it.each(["Resent-From", "Resent-Sender"])("treats a redirect (%s) as the original, since its headers are the scam's", (header) => {
     const raw = [
-      `Resent-From: ${FORWARDER}`,
+      `${header}: ${FORWARDER}`,
       "From: Australia Post <noreply@auspost-redelivery.top>",
       "Subject: Parcel",
       "",
       "Pay now at https://auspost-redelivery.top/pay",
     ].join("\r\n");
+    // Whatever its text quotes.
+    for (const below of ["", "\r\n\r\nFrom: AusPost\r\nDate: 21 June 2026\r\nSubject: Parcel AP1234\r\n\r\nDo not reply."]) {
+      const out = unwrapForwarded(raw + below, { forwarded: true });
+      expect(out.source).toBe("toplevel");
+      expect(out.raw).toContain("https://auspost-redelivery.top/pay");
+      expect(parseEmailHeaders(out.raw).fromAddress).toBe("noreply@auspost-redelivery.top");
+    }
+  });
+
+  it("follows what a friend forwarded in a redirect of theirs, and says who did", () => {
+    const raw = [
+      `Resent-From: ${FORWARDER}`, "From: Pat Friend <pat@example.net>", `To: ${FORWARDER}`, "Subject: Fwd: Parcel", "", "Is this real?", "", QUOTE,
+    ].join("\r\n");
     const out = unwrapForwarded(raw, { forwarded: true });
-    expect(out.source).toBe("toplevel");
+    expect([out.source, out.forwardedBy]).toEqual(["inline", ["pat@example.net"]]);
     expect(parseEmailHeaders(out.raw).fromAddress).toBe("noreply@auspost-redelivery.top");
   });
 });

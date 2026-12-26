@@ -39,8 +39,8 @@ packages/detect ← The detection engine, as its own workspace package
 lib/            ← App-side logic — everything that is NOT scoring.
                   Teaching/presentation: signalTactics.ts, verdictSummary.ts,
                   threatRadar.ts, scamCalendar.ts, richText.tsx, formatters.ts.
-                  Email: emailDistiller.ts, forwardedEmail.ts, emailSource.ts,
-                  emailTracking.ts, trackingPixel.ts. Data: db.ts,
+                  Email: emailDistiller.ts, forwardedEmail.ts, quotedEmail.ts,
+                  emailSource.ts, emailTracking.ts, trackingPixel.ts. Data: db.ts,
                   reportStore.ts, bugStore.ts. Safety: piiScrubber.ts,
                   submissionGuard.ts. Region/i18n: regionResolver.ts, geo.ts,
                   i18n.ts, lang.tsx. Blocklist: urlhausBlocklist.ts.
