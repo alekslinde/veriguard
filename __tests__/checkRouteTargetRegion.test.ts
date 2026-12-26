@@ -75,6 +75,14 @@ describe("check route — target-region inference", () => {
     expect(recordTargetRegion).toHaveBeenCalledWith("web", "GB", expect.any(String));
   });
 
+  it("reads the target from the decoded text of an email", async () => {
+    const body = Buffer.from("HMRC: confirm your card number for your tax refund at https://hmrc-refund.co.uk/login").toString("base64");
+    const content = `From: Refunds <x@evil.example>\nSubject: Refund\nContent-Type: text/plain\nContent-Transfer-Encoding: base64\n\n${body}`;
+    await POST(check({ content, region: "GB" }));
+    await settle();
+    expect(recordTargetRegion).toHaveBeenCalledWith("web", "GB", "tld");
+  });
+
   it("still records when nothing national is present, and infers nothing", async () => {
     // The empty region is dropped inside recordTargetRegion, not at the route —
     // so the call is made and the store decides. Asserted so a future refactor

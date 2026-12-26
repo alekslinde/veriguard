@@ -25,8 +25,9 @@ gate green and useless.
 
 ## What it measures
 
-The runner calls `analyzeContent` — the same entrypoint as
-`app/api/check/route.ts` — and reduces the resulting cards to the worst verdict,
+The runner calls `checkContent` — the same entrypoint as
+`app/api/check/route.ts`, which also scores the email inside a forward or an
+encoded source — and reduces the resulting cards to the worst verdict,
 because that is the one a user acts on. Measuring the per-type checkers instead
 understates the engine: a message whose only signal is the hostname scores 0 as
 a message and 85 as a URL card.

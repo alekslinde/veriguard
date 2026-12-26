@@ -3,9 +3,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
-import { analyzeContent } from "@veriguard/detect/scamDetector";
 import { getUrlhausBlocklist } from "@/lib/urlhausBlocklist";
-import { analyseEmailSource } from "@/lib/emailSource";
+import { checkTexts } from "@/lib/checkContent";
+import { analyseEmailSource, readingsOf } from "@/lib/emailSource";
 import { analysePressureTactics } from "@/lib/pressureTactics";
 import { formatVerdictEmail } from "@/lib/verdictSummary";
 import { checkAndRecordRateLimit, incrementCheckCount, recordCheckEvent, recordTargetRegion } from "@/lib/reportStore";
@@ -118,7 +118,8 @@ export async function POST(req: NextRequest) {
     // Everything outside it — the top-level headers, the note and signature
     // above the forward marker — belongs to the person who forwarded it, and
     // `forwarded` keeps all of it out, even when no original can be located.
-    const { source, original, headers, forwardedBy, identityFlags, tracking } = analyseEmailSource(raw, { forwarded: true });
+    const email = analyseEmailSource(raw, { forwarded: true });
+    const { source, headers, forwardedBy, identityFlags, tracking } = email;
 
     const blocklist = await getUrlhausBlocklist();
     // No region argument: this request originates from the inbound-email
@@ -128,7 +129,7 @@ export async function POST(req: NextRequest) {
     // forwarding address, not the connection.
     // Server-side expansion, as in /api/check — the forwarder's IP is never
     // exposed to a shortener.
-    const results = await analyzeContent(original, blocklist, undefined, { fetcher: fetch });
+    const { text, results } = await checkTexts(readingsOf(email), blocklist, undefined, { fetcher: fetch });
 
     // What a cut-off forward did and did not cover. The sizes come from the
     // Worker, which alone saw the whole message; a missing total falls back to
@@ -152,7 +153,7 @@ export async function POST(req: NextRequest) {
     // record. The evidence is discarded with this request and cannot be
     // backfilled, so an unwired path loses it permanently.
     //
-    // Inferred from `original` — the extracted scam — not `raw`: the top-level
+    // Inferred from `text` — the extracted scam — not `raw`: the top-level
     // headers belong to the forwarder, so inferring from those would attribute
     // the campaign to whoever reported it.
     //
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
     // Not awaited, and `.catch()` rather than bare `void`: a telemetry write
     // must never add latency to a reply or fail a check, and a floated promise
     // with no handler turns a future throw into an unhandled rejection.
-    const target = inferTargetRegion(original);
+    const target = inferTargetRegion(text);
     recordTargetRegion("email", target.region, target.confidence).catch(() => {});
 
     const pixelReport = tracking.pixelReport.hasTrackingPixels ? tracking.pixelReport : null;
@@ -175,10 +176,10 @@ export async function POST(req: NextRequest) {
       pixelReport,
       trackingFindings: tracking.findings,
       // Persuasion techniques, reported beside the verdict and never folded
-      // into it. Read from `original` — the extracted message — for the same
-      // reason the analysis is: a forwarding wrapper is not copy anyone wrote
-      // to persuade the reader.
-      pressure: analysePressureTactics(original),
+      // into it. Read from `text` — the extracted message, as it was scored —
+      // for the same reason the analysis is: a forwarding wrapper is not copy
+      // anyone wrote to persuade the reader.
+      pressure: analysePressureTactics(text),
       // Lets the reply end with a one-tap link to a prefilled report form. Only
       // the extracted identifiers travel in that link — the raw email is still
       // discarded with this request. See lib/reportPrefill.ts.

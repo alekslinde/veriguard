@@ -11,11 +11,12 @@
 //     update would be indistinguishable. Every check gets an empty blocklist,
 //     making a run a pure function of (corpus, region packs, engine).
 //
-//   · analyzeContent's fetcher is stubbed to reject. URL expansion is a
+//   · checkContent's fetcher is stubbed to reject. URL expansion is a
 //     network call on the same footing; a case that depends on expansion
 //     should say so in its notes rather than silently hitting the wire.
 
-import { analyzeContent, type AnalyzedIdentifier } from "@veriguard/detect/scamDetector";
+import type { AnalyzedIdentifier } from "@veriguard/detect/scamDetector";
+import { checkContent } from "@/lib/checkContent";
 import { toPrediction, type EvalCase, type Prediction, type SuspiciousPolicy } from "./schema";
 import type { Outcome } from "./metrics";
 
@@ -30,7 +31,7 @@ const NO_FETCH = () => {
 };
 
 /**
- * Reduce the cards analyzeContent produces to the single verdict a user acts
+ * Reduce the cards checkContent returns to the single verdict a user acts
  * on — the worst one.
  *
  * The app renders one card per identifier: a scam SMS yields both a "message"
@@ -67,7 +68,7 @@ export interface Scored {
  * Score one piece of content exactly as the corpus eval does.
  *
  * Exported so the metamorphic suite scores its transformed inputs through the
- * same path rather than assembling its own analyzeContent call. A second copy
+ * same path rather than assembling its own checkContent call. A second copy
  * would be free to drift on the details that decide a verdict — which card
  * wins, how an empty result reads, whether the blocklist is stubbed — and a
  * consistency checker running a different pipeline from the thing it checks
@@ -80,7 +81,7 @@ export async function scoreContent(
 ): Promise<Scored> {
   // Same entrypoint as app/api/check/route.ts, so the eval measures what
   // users are shown rather than an internal checker they never hit directly.
-  const cards = await analyzeContent(content, NO_BLOCKLIST, region, { fetcher: NO_FETCH });
+  const { results: cards } = await checkContent(content, NO_BLOCKLIST, region, { fetcher: NO_FETCH });
   const worst = worstCard(cards);
 
   // No identifiers extracted at all — the engine had nothing to say.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { NextRequest, NextResponse } from "next/server";
-import { analyzeContent } from "@veriguard/detect/scamDetector";
+import { checkContent } from "@/lib/checkContent";
 import { CHECK_RATE_LIMIT, checkAndRecordRateLimit, incrementCheckCount, recordTargetRegion } from "@/lib/reportStore";
 import { inferTargetRegion } from "@/lib/targetRegion";
 import { clientKeyFromHeaders } from "@/lib/geo";
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     // analysis is pure string work — no outbound request is made to the input.
     // Expansion runs server-side so the shortener sees our infrastructure and
     // never the user's IP (see the transport contract in lib/urlExpander.ts).
-    const results = await analyzeContent(content, blocklist, resolvedRegion, { fetcher: fetch });
+    const { text, results } = await checkContent(content, blocklist, resolvedRegion, { fetcher: fetch });
 
     // The surface is client-supplied, so it is validated against an allowlist
     // rather than trusted: an unchecked value would let anyone write arbitrary
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
     // handler turns any future throw into an unhandled rejection that takes the
     // process down rather than dropping a telemetry row.
     if (shareRegion !== false) {
-      const target = inferTargetRegion(content);
+      const target = inferTargetRegion(text);
       recordTargetRegion(checkSurface, target.region, target.confidence).catch(() => {});
     }
 

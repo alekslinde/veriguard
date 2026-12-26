@@ -51,6 +51,9 @@ export function splitHeadersBody(raw: string): { headerBlock: string; body: stri
 // file puts above each message. "https://…" is none of these.
 const HEADER_LINE = /^(?:[\w-]+\s*:(?!\/\/)|[ \t]+\S|From )/;
 
+/** Does the text start with a header, and not with what somebody wrote? */
+export const startsWithHeader = (text: string) => HEADER_LINE.test(text);
+
 // Is this the source of an email: its headers, a blank line, and then its text?
 // What people copy from a screen may have a From line too, but with text above
 // it or right below its headers.
@@ -355,6 +358,19 @@ function filenameOf(headerBlock: string): string {
   } catch {
     return raw;
   }
+}
+
+/** A line of base64. No sentence is that long without a space. */
+const BASE64_LINE = /^[A-Za-z\d+/]{40,}={0,2}\r?$/m;
+
+/**
+ * Is this a source with its text in base64, and nothing in it that `textParts`
+ * doesn't read? A second text part or an attachment is something nobody read.
+ */
+export function isEncodedText(raw: string): boolean {
+  if (!BASE64_LINE.test(raw)) return false;
+  const types = mimeManifest(raw, false).map((part) => part.type || "text/plain");
+  return new Set(types).size === types.length && types.every((type) => type === "text/plain" || type === "text/html");
 }
 
 // Every leaf part of a message that may have been cut off at the size limit,

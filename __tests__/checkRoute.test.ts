@@ -43,6 +43,24 @@ describe("POST /api/check — the body", () => {
   });
 });
 
+describe("POST /api/check — an email in another", () => {
+  it("scores the email a friend passed on, decoded, and not just the friend's", async () => {
+    const forward = `---------- Forwarded message ---------\nFrom: ATO <refunds@ato-refund.xyz>\nSubject: refund\n\n${SCAM}`;
+    const content = [
+      "From: Pat <pat@friend.example>",
+      "To: sam@example.com",
+      "Subject: Fwd: refund",
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      Buffer.from(forward).toString("base64"),
+    ].join("\r\n");
+    const { results } = await (await POST(check({ content }))).json();
+    expect(results[0].result.verdict).toBe("likely_scam");
+    expect(results.map((r: { value: string }) => r.value)).toContain("refunds@ato-refund.xyz");
+  });
+});
+
 describe("POST /api/check region resolution", () => {
   it("reports the region it actually used", async () => {
     const res = await POST(check({ content: SCAM }));
