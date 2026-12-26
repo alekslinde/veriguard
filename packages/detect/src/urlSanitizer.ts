@@ -442,8 +442,11 @@ export function defangPhone(phone: string): string {
 // the end of the run hunting for an "@". The run's leading punctuation is
 // skipped outside the capture, so group 1 begins at the run's first word
 // character — the same place `\b` put the leftmost match.
+//
+// The character before the run is matched rather than looked behind at: pages
+// load this file, and a phone on iOS 15 can't read a lookbehind.
 const EMAIL_IN_TEXT =
-  /(?<![a-zA-Z0-9._%+\-])[.%+\-]*([a-zA-Z0-9_][a-zA-Z0-9._%+\-]*@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b)/;
+  /(?:^|[^a-zA-Z0-9._%+\-])[.%+\-]*([a-zA-Z0-9_][a-zA-Z0-9._%+\-]*@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b)/;
 
 /** Trimmed from the end of a link whenever they end it. See stripTrailingPunctuation. */
 const TRAILING_PUNCTUATION = new Set([
