@@ -28,8 +28,8 @@ import { checkSms, checkCustom } from "@veriguard/detect/scamDetector";
 //   phrase of the same name.
 
 const platformFlag = (flags: string[], name: string) =>
-  flags.some((f) => f.includes("Named fraudulent investment platform") && f.toLowerCase().includes(name));
-const urgencyFlag = (flags: string[]) => flags.find((f) => f.startsWith("Urgency language detected"));
+  flags.some((f) => f.includes("Names a known investment scam") && f.toLowerCase().includes(name));
+const urgencyFlag = (flags: string[]) => flags.find((f) => f.startsWith("Uses words that push you to act"));
 
 describe("#539 AU — named fraudulent platform QUFC Exchange", () => {
   const LURE =

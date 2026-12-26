@@ -62,7 +62,7 @@ import { resolveRegionPack } from "@veriguard/detect/regions";
 //     one that separates them, and it is the case the matcher was written for.
 
 /** How a reader identifies the row. Deliberately the prose, not an id. */
-const FLAG = 'Reads as the "Hi Mum" family-impersonation script';
+const FLAG = 'Looks like the "Hi Mum" scam';
 
 const asEmail = (body: string) =>
   `From: Sarah <sarah.j.9912@gmail.com>\nSubject: hi\n\n${body}`;

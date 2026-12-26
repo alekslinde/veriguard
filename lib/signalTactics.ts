@@ -46,20 +46,21 @@ export const TACTIC_TITLES: Record<TacticId, string> = {
 
 const PATTERNS: Record<TacticId, RegExp> = {
   // Urgency & fear — deadlines, suspension, threatened loss.
-  1: /urgency|urgent|immediat|suspend|within \d+ hours?|expir|deadline|act now|final notice|overdue|held at customs|will be returned/i,
+  1: /push you to act|urgency|urgent|immediat|suspend|within \d+ hours?|expir|deadline|act now|final notice|overdue|held at customs|will be returned/i,
   // Impersonation — evidence the sender is not who it appears to be. This needs
-  // a mismatch we actually observed, not merely a claim of identity: "claims to
-  // be from a government agency" is the *authority* tactic below, and matching
-  // it here too would report one observation as two independent tactics.
-  2: /impersonat|poses? as|spoof|sender name claims|doesn't match|domain doesn't|typosquat|look-?alike|new number|different domain/i,
-  // Too good to be true — prizes, refunds, returns.
-  3: /prize|reward|refund|won|winner|unclaimed|inherit|compensation|cash ?back|guaranteed returns?|investment/i,
+  // a mismatch we actually observed, not merely a claim of identity: "says it's
+  // from a government agency" is the *authority* tactic below, and matching it
+  // here too would report one observation as two independent tactics.
+  2: /impersonat|pretend|poses? as|spoof|isn't theirs|isn't who sent it|sent from another|go to a different address|faked senders|faking email|doesn't match|typosquat|look-?alike|new number/i,
+  // Too good to be true — prizes, refunds, returns. "Won", but not "won't".
+  3: /prize|reward|refund|\bwon\b(?!['’]t)|winner|unclaimed|inherit|compensation|cash ?back|guaranteed returns?|investment/i,
   // Borrowed authority — the trappings of legitimacy.
   4: /government agency|well-known company|official|authorit|logo|verified badge|caller ID|government body|bank|police/i,
   // Unusual payment — how the money is asked for.
   5: /gift ?card|crypto|bitcoin|wire transfer|safe account|bank transfer|(?:customs|import|admin(?:in)?|release|delivery|redelivery|small|processing)\s+fee|pay\b[^.]{0,40}\bfee|top ?up|remote access|install/i,
-  // Building rapport — the long con.
-  6: /romance|relationship|new number|hi mum|hi dad|dropped my phone|friend|trust|weeks/i,
+  // Building rapport — the long con. Not a bare "trust": findings advise asking
+  // "someone you trust", which says nothing about the sender.
+  6: /romance|relationship|new number|hi mum|hi dad|dropped my phone|friend|trust me|(?:gain|win|earn)\w* (?:your|their) trust|weeks/i,
 };
 
 /**

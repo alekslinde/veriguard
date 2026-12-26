@@ -13,7 +13,7 @@ import { resolveRegionPack, supportedRegions } from "@veriguard/detect/regions";
 
 const note = (r: { signals?: { text: string; points: number }[] }) =>
   (r.signals ?? []).filter((s) => /^Uses the name ".+" with another country's ending/.test(s.text));
-const accused = (r: { flags: string[] }) => r.flags.some((f) => f.startsWith("Impersonates"));
+const accused = (r: { flags: string[] }) => r.flags.some((f) => f.includes("in a web address that isn't theirs"));
 
 describe("a brand's exact name on another country's ending", () => {
   it.each([

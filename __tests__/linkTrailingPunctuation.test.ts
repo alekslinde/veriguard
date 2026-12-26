@@ -33,7 +33,7 @@ const AMAZON = "https://www.amazon.com.au";
 const SQUAT = "https://amazon-support.tk";
 
 /** The checkSms row that says the link itself scored as dodgy. */
-const DODGY_LINK = "...and that link looks dodgy too";
+const DODGY_LINK = "...and that link looks suspicious too";
 const hasRow = (r: CheckResult, text: string) => (r.signals ?? []).some((s) => s.text === text && s.points > 0);
 
 /** Score and verdict, which is what a reader sees. */
@@ -102,7 +102,7 @@ describe("checkUrl reads the host without the punctuation after it", () => {
     // main: safe 0, without the allowlist's flag — "my.gov.au)" missed it.
     const r = checkUrl("https://my.gov.au)", undefined, "AU");
     expect(outcome(r)).toEqual({ verdict: "safe", score: 5 });
-    expect(r.flags).toContain("Verified Australian government domain");
+    expect(r.flags).toContain("A real Australian government website");
   });
 
   it("still scores a lookalike, and no longer hides its top-level domain", () => {
@@ -116,8 +116,8 @@ describe("checkUrl reads the host without the punctuation after it", () => {
       const r = checkUrl(punctuated, undefined, "AU");
       expect(outcome(r), punctuated).toEqual(outcome(expected));
       expect(r.verdict, punctuated).toBe("likely_scam");
-      expect(r.flags.some((f) => f.startsWith("Dodgy top-level domain (.tk)")), punctuated).toBe(true);
-      expect(r.flags.some((f) => f.startsWith('Impersonates "amazon"')), punctuated).toBe(true);
+      expect(r.flags.some((f) => f.startsWith("The web address ends in .tk")), punctuated).toBe(true);
+      expect(r.flags.some((f) => f.startsWith('Uses the name "amazon" in a web address')), punctuated).toBe(true);
     }
   });
 
@@ -125,7 +125,7 @@ describe("checkUrl reads the host without the punctuation after it", () => {
     // "https://..." is how people write a link they are leaving out. Trimmed to
     // "https://" it would fail to parse, and an unparseable link scores 60.
     for (const elided of ["https://...", "https://)", "..."]) {
-      expect(checkUrl(elided, undefined, "AU").flags.join(" "), elided).not.toMatch(/Couldn't parse/);
+      expect(checkUrl(elided, undefined, "AU").flags.join(" "), elided).not.toMatch(/isn't a working web address/);
     }
     const r = checkSms("I got a text saying go to https://... and log in", undefined, "AU");
     expect(hasRow(r, DODGY_LINK)).toBe(false);
@@ -181,7 +181,7 @@ describe("checkSms scores a genuine link the same with punctuation after it", ()
     ]) {
       const r = checkSms(text, undefined, region);
       expect(outcome(r), text).toEqual(outcome(plain));
-      expect(hasRow(r, "Claims to be from a government agency — verify directly via official channels"), text).toBe(false);
+      expect(hasRow(r, "Says it's from a government agency — check with the agency yourself, through its official website or app"), text).toBe(false);
     }
   });
 });
@@ -217,7 +217,7 @@ describe("checkSms still scores a lookalike with punctuation after it", () => {
       const r = checkSms(text, undefined, "AU");
       expect(r.verdict, text).toBe("likely_scam");
       expect(r.score, text).toBe(55);
-      expect(hasRow(r, "Claims to be from a government agency — verify directly via official channels"), text).toBe(true);
+      expect(hasRow(r, "Says it's from a government agency — check with the agency yourself, through its official website or app"), text).toBe(true);
     }
   });
 });

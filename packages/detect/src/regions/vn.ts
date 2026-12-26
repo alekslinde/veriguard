@@ -65,7 +65,7 @@ export const VN: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Vietnam and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the Ministry of Public Security (Bo Cong An).",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Vietnam, and never contact anyone to demand money. Report it to the Ministry of Public Security (Bo Cong An).",
 
   bankIdentifiers: [],
 
@@ -73,7 +73,7 @@ export const VN: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the State Securities Commission publishes public warnings about unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the State Securities Commission publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -107,13 +107,13 @@ export const VN: RegionDefinition = {
     // lengths 8-10; 1800 classifies as TOLL_FREE.
     premiumPrefixes: ["01900"],
     premiumFlag:
-      "Premium rate number — Vietnamese 1900 numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Vietnamese 1900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 113 (police), 114 (fire) and 115 (ambulance) are Vietnam's own
     // emergency numbers and are NOT in the universal EMERGENCY_NUMBERS set.
     // Matched by exact equality.
     emergencyNumbers: ["113", "114", "115"],
     // Vietnam's toll-free range is 1800, not the NANP 800.
     tollFreeFlag:
-      "Free-call 1800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 1800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
   },
 };

@@ -79,15 +79,13 @@ const NAMED_LIMIT = 3;
 /**
  * One row for the whole message, naming up to three spliced words.
  *
- * Wording unchanged by the conversion, deliberately: one change at a time is
- * what makes "observationally identical" checkable. The singular/plural
- * agreement is derived from the count, which makes it the one piece of the
- * sentence a conversion can get wrong without changing a number — so the pin
- * asserts it.
+ * The singular/plural agreement is derived from the count, which makes it the one
+ * piece of the sentence a change can get wrong without changing a number — so the
+ * pin asserts it.
  */
 function spliceRow(spliced: string[]): string {
   const many = spliced.length > 1;
-  return `${SPLICED_WORDING_FLAG} — ${many ? "the words" : "the word"} "${spliced.slice(0, NAMED_LIMIT).join('", "')}" mix${many ? "" : "es"} ordinary letters with Cyrillic or Greek lookalikes. It reads normally but is written to slip past filters that check the wording`;
+  return `${SPLICED_WORDING_FLAG} — ${many ? "the words" : "the word"} "${spliced.slice(0, NAMED_LIMIT).join('", "')}" mix${many ? "" : "es"} ordinary letters with Cyrillic or Greek lookalikes. It reads normally, but it is written to get past spam filters`;
 }
 
 /**

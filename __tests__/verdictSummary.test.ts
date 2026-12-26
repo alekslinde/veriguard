@@ -288,7 +288,7 @@ describe("formatVerdictEmail", () => {
 describe("formatVerdictEmail — plain language & branding", () => {
   const scam = () =>
     formatVerdictEmail({
-      results: [ident("url", "likely_scam", "http://evil.tk/login", 90, ["Dodgy top-level domain"])],
+      results: [ident("url", "likely_scam", "http://evil.tk/login", 90, ["The web address ends in"])],
       emailFlags: [],
       pixelReport: null,
       siteUrl: "https://veriguard.app",
@@ -380,17 +380,17 @@ describe("formatVerdictEmail — explaining why", () => {
     const email = formatVerdictEmail({
       results: [
         ident("url", "likely_scam", "http://evil.tk/login", 90, [
-          "Dodgy top-level domain (.tk) — commonly used by scammers",
-          "Contains login/verify/secure keywords — common in phishing URLs",
+          "The web address ends in .tk — scammers often use this ending",
+          "Has a word like login, verify or secure in it — common in links to fake sign-in pages",
         ]),
       ],
       emailFlags: [],
       pixelReport: null,
     });
 
-    expect(email.text).toContain("Dodgy top-level domain");
-    expect(email.text).toContain("Contains login/verify/secure keywords");
-    expect(email.html).toContain("Dodgy top-level domain");
+    expect(email.text).toContain("The web address ends in");
+    expect(email.text).toContain("Has a word like login, verify or secure in it");
+    expect(email.html).toContain("The web address ends in");
   });
 
   it("defangs any domain appearing inside a reason", () => {
@@ -434,7 +434,7 @@ describe("formatVerdictEmail — explaining why", () => {
     // than sitting among the other signals.
     const email = formatVerdictEmail({
       results: [
-        ident("url", "likely_scam", "https://bit.ly/x", 90, ["URL shortener detected"], {
+        ident("url", "likely_scam", "https://bit.ly/x", 90, ["it hides where it really goes"], {
           expandedUrl: "hxxp://evil[.]tk/steal",
         }),
       ],
@@ -444,7 +444,7 @@ describe("formatVerdictEmail — explaining why", () => {
 
     const lines = email.text.split("\n");
     const destination = lines.findIndex((l) => l.includes("Real destination"));
-    const shortener = lines.findIndex((l) => l.includes("URL shortener detected"));
+    const shortener = lines.findIndex((l) => l.includes("it hides where it really goes"));
     expect(destination).toBeGreaterThan(-1);
     expect(destination).toBeLessThan(shortener);
   });
@@ -497,16 +497,16 @@ describe("pooledSignals", () => {
     // findings — the most concrete evidence on the page.
     const results = [
       ident("message", "likely_scam", "", 95, [], {
-        signals: [sig("Urgency language detected", 20), sig("Contains link", 15)],
+        signals: [sig("Uses words that push you to act", 20), sig("Contains link", 15)],
       }),
       ident("url", "likely_scam", "", 45, [], {
-        signals: [sig("Dodgy top-level domain (.top)", 30, "link"), sig("No HTTPS", 15, "link")],
+        signals: [sig("The web address ends in .top", 30, "link"), sig("No HTTPS", 15, "link")],
       }),
     ];
     expect(pooledSignals(results).map((s) => s.text)).toEqual([
-      "Urgency language detected",
+      "Uses words that push you to act",
       "Contains link",
-      "Dodgy top-level domain (.top)",
+      "The web address ends in .top",
       "No HTTPS",
     ]);
   });
@@ -524,7 +524,7 @@ describe("pooledSignals", () => {
     // the column it explains rather than interleaved with the findings.
     const results = [
       ident("message", "likely_scam", "", 100, [], {
-        signals: [sig("Signals total 130 — the score is capped at 100", -30, "score")],
+        signals: [sig("The points add up to 130 — the score stops at 100", -30, "score")],
       }),
       ident("url", "likely_scam", "", 45, [], { signals: [sig("No HTTPS", 15, "link")] }),
     ];
@@ -605,8 +605,8 @@ describe("verdict email parity with the results sheet", () => {
         scored(
           [30, 25, 0],
           [
-            "Urgency language detected: \"within 24 hours\"",
-            "Claims to be from a government agency — verify directly via official channels",
+            'Uses words that push you to act: "within 24 hours"',
+            "Says it's from a government agency — check with the agency yourself, through its official website or app",
             "A context row worth nothing",
           ],
         ),
@@ -667,11 +667,11 @@ describe("verdict email parity with the results sheet", () => {
     // Results predating the signals field, and the header-only forward, must
     // not lose their reasons — the email falls back to the plain flag list.
     const { text } = formatVerdictEmail({
-      results: [ident("url", "likely_scam", "http://evil.test", 70, ["Dodgy top-level domain"])],
+      results: [ident("url", "likely_scam", "http://evil.test", 70, ["The web address ends in"])],
       emailFlags: [],
       pixelReport: null,
     });
-    expect(text).toContain("Dodgy top-level domain");
+    expect(text).toContain("The web address ends in");
   });
 
   it("still scores a header-only forward, which has a real score of its own", () => {
@@ -728,11 +728,11 @@ describe("verdict email with several identifiers", () => {
     formatVerdictEmail({
       results: [
         withSignals("message", "suspicious", "", 40, [
-          ["Urgency language detected", 20],
-          ["Asks for sensitive info", 20],
+          ["Uses words that push you to act", 20],
+          ["Asks for private details", 20],
         ]),
         withSignals("url", "likely_scam", "http://evil.test", 70, [
-          ["Dodgy top-level domain", 30],
+          ["The web address ends in", 30],
           ["No HTTPS", 15],
           ["Contains login/verify keywords", 10],
         ]),
@@ -757,13 +757,13 @@ describe("verdict email with several identifiers", () => {
     // claiming a pile-up that the evidence does not show.
     const { text } = formatVerdictEmail({
       results: [
-        withSignals("message", "suspicious", "", 20, [["Urgency language detected", 20]]),
-        withSignals("url", "suspicious", "http://a.test", 20, [["Urgency language detected", 20]]),
+        withSignals("message", "suspicious", "", 20, [["Uses words that push you to act", 20]]),
+        withSignals("url", "suspicious", "http://a.test", 20, [["Uses words that push you to act", 20]]),
       ],
       emailFlags: [],
       pixelReport: null,
     });
-    expect(text.match(/Urgency language detected/g)?.length).toBe(1);
+    expect(text.match(/Uses words that push you to act/g)?.length).toBe(1);
   });
 
   it("keeps the expanded destination of a shortened link", () => {

@@ -51,7 +51,7 @@ import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
 export const SETTLEMENT_REDIRECT_FLAG =
-  "Property settlement funds redirected to changed bank details";
+  "Says the bank details for a property settlement have changed";
 
 /**
  * Half 1 — the money is a settlement, and a conveyancer or solicitor holds it.
@@ -94,7 +94,7 @@ const PROTECTIVE_WORDING =
 
 /** The reader-facing row. */
 const SETTLEMENT_REDIRECT_ROW =
-  `${SETTLEMENT_REDIRECT_FLAG} — this is the conveyancing redirect scam: criminals take over or imitate a solicitor's or conveyancer's email just before settlement and send "updated" account details. Before moving any money, phone your conveyancer on a number you already had — never one in this message — and confirm the account details out loud.`;
+  `${SETTLEMENT_REDIRECT_FLAG} — just before settlement, scammers break into or copy a solicitor's or conveyancer's email and send their own account details. Before you move any money, call your conveyancer on a number you already had, never one in this message. Read the account details out loud to check them.`;
 
 /**
  * The composite, at 25 on both channels it runs on.

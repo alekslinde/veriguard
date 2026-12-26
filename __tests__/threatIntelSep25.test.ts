@@ -15,9 +15,9 @@ import { checkSms, checkUrl } from "@veriguard/detect/scamDetector";
 // too short) — see the code comments at each array for why.
 
 const urgencyFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Urgency language detected"));
+  r.flags.find((f) => f.startsWith("Uses words that push you to act"));
 const authorityFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Claims to be from a government agency"));
+  r.flags.find((f) => f.startsWith("Says it's from a government agency"));
 const linkFlag = (r: { flags: string[] }, needle: string) =>
   r.flags.find((f) => f.toLowerCase().includes(needle.toLowerCase()));
 
@@ -113,13 +113,13 @@ describe("#357 URL — AiTM OAuth2-path phishing kit heuristic", () => {
       undefined,
       "AU",
     );
-    expect(linkFlag(r, "adversary-in-the-middle")).toBeTruthy();
+    expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeTruthy();
     expect(r.verdict).toBe("likely_scam");
   });
 
   it("also matches the /openid/ path shape", () => {
     const r = checkUrl("https://accounts-secure.top/openid/connect/authorize", undefined, "AU");
-    expect(linkFlag(r, "adversary-in-the-middle")).toBeTruthy();
+    expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeTruthy();
   });
 
   it("does not flag a known identity-provider host", () => {
@@ -128,7 +128,7 @@ describe("#357 URL — AiTM OAuth2-path phishing kit heuristic", () => {
       undefined,
       "AU",
     );
-    expect(linkFlag(r, "adversary-in-the-middle")).toBeFalsy();
+    expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeFalsy();
     expect(r.verdict).toBe("safe");
   });
 
@@ -139,13 +139,13 @@ describe("#357 URL — AiTM OAuth2-path phishing kit heuristic", () => {
       "https://login.okta.com/oauth2/default/v1/authorize",
     ]) {
       const r = checkUrl(url, undefined, "AU");
-      expect(linkFlag(r, "adversary-in-the-middle")).toBeFalsy();
+      expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeFalsy();
     }
   });
 
   it("does not flag a URL with no oauth2/openid path at all", () => {
     const r = checkUrl("https://example.com/login", undefined, "AU");
-    expect(linkFlag(r, "adversary-in-the-middle")).toBeFalsy();
+    expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeFalsy();
   });
 
   it("keeps a lone hit on a self-hosted OAuth server below suspicious", () => {
@@ -153,14 +153,14 @@ describe("#357 URL — AiTM OAuth2-path phishing kit heuristic", () => {
     // suffix) carrying no other signal must stay "safe" — the flag explains the
     // path shape, but one signal alone must not accuse a legitimate login page.
     const r = checkUrl("https://sso.mycompany.com.au/oauth2/authorize", undefined, "AU");
-    expect(linkFlag(r, "adversary-in-the-middle")).toBeTruthy();
+    expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeTruthy();
     expect(r.score).toBeLessThan(20);
     expect(r.verdict).toBe("safe");
   });
 
   it("reaches suspicious when the URL also carries a login keyword (accepted tradeoff)", () => {
     const r = checkUrl("https://login.mycompany.com/oauth2/authorize", undefined, "AU");
-    expect(linkFlag(r, "adversary-in-the-middle")).toBeTruthy();
+    expect(linkFlag(r, "on a site we don't know as a sign-in service")).toBeTruthy();
     expect(r.verdict).toBe("suspicious");
   });
 });

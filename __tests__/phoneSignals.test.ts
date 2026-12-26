@@ -129,7 +129,7 @@ describe("the guard carried over rather than restated", () => {
       phone: { ...analysePhone("+252 61 234567", "AU"), wangiriRisk: false },
     });
     expect(hits).toHaveLength(1);
-    expect(hits?.[0].text).toContain("scam operations");
+    expect(hits?.[0].text).toContain("scammers who target your region");
   });
 });
 

@@ -45,7 +45,7 @@ describe("bulk mail fixtures reproduce what real senders trigger", () => {
     const sender = signalsOf(byId("retailer-verp-bounce-subdomain").raw).filter(
       (s) => s.source === "sender",
     );
-    expect(sender.filter((s) => /Return-Path/.test(s.text))).toHaveLength(0);
+    expect(sender.filter((s) => /return address/.test(s.text))).toHaveLength(0);
   });
 
   it("the nav-menu body trips BOTH rules its shop categories collide with", () => {
@@ -55,8 +55,8 @@ describe("bulk mail fixtures reproduce what real senders trigger", () => {
     // /gift card/ across the joined evidence would stay green with only one of
     // them fixed.
     const rows = scoring(byId("retailer-nav-menu-body").raw);
-    expect(rows.some((s) => /^Prize\/reward language/.test(s.text))).toBe(true);
-    expect(rows.some((s) => /^Asks for sensitive info/.test(s.text))).toBe(true);
+    expect(rows.some((s) => /^Talks about a prize or reward/.test(s.text))).toBe(true);
+    expect(rows.some((s) => /^Asks for private details/.test(s.text))).toBe(true);
   });
 
   it("scores the small-business shape at nothing at all", () => {
@@ -73,7 +73,7 @@ describe("bulk mail fixtures reproduce what real senders trigger", () => {
     // keywords matched, so a regex over its text matches the fixture's own
     // vocabulary and would pass however the rule behaved.
     const rows = scoring(byId("loyalty-reward-vocabulary").raw);
-    const reward = rows.find((s) => /^Prize\/reward language/.test(s.text));
+    const reward = rows.find((s) => /^Talks about a prize or reward/.test(s.text));
     expect(reward).toBeDefined();
     expect(reward!.points).toBeGreaterThan(0);
   });
@@ -110,7 +110,7 @@ describe("what the fix changed", () => {
       "",
       "Confirm your details.",
     ].join("\n");
-    const returnPath = signalsOf(spoofed).filter((s) => /Return-Path/.test(s.text));
+    const returnPath = signalsOf(spoofed).filter((s) => /return address/.test(s.text));
     expect(returnPath).toHaveLength(1);
     expect(returnPath[0].points).toBeGreaterThan(0);
   });
@@ -129,7 +129,7 @@ describe("what the fix changed", () => {
       "",
       "Confirm your details.",
     ].join("\n");
-    const row = signalsOf(spoofed).find((s) => /Return-Path/.test(s.text));
+    const row = signalsOf(spoofed).find((s) => /return address/.test(s.text));
     expect(row?.text).toContain("bounces+abc-subscriber");
     expect(row?.text).toContain("@unrelated-host.test");
   });

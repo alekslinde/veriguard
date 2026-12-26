@@ -94,16 +94,16 @@ describe("brand-owns-the-label exemption", () => {
 
   it("does not flag a brand on its own real site", () => {
     expect(checkUrl("https://barclays.co.uk/login", undefined, "GB").flags.join(" "))
-      .not.toContain("Impersonates");
+      .not.toContain("in a web address that isn't theirs");
   });
 
   it("does not flag a real site on a suffix outside the checking region", () => {
     // The regression the union guards: brands are not confined to one country.
     // bankofireland.co.uk is genuine, and westpac trades in AU and NZ.
     expect(checkUrl("https://bankofireland.co.uk/", undefined, "GB").flags.join(" "))
-      .not.toContain("Impersonates");
+      .not.toContain("in a web address that isn't theirs");
     expect(checkUrl("https://westpac.co.nz/", undefined, "AU").flags.join(" "))
-      .not.toContain("Impersonates");
+      .not.toContain("in a web address that isn't theirs");
   });
 
   it("does not exempt a brand on a foreign open-registration suffix", () => {
@@ -120,7 +120,7 @@ describe("brand-owns-the-label exemption", () => {
       expect(
         checkUrl(`http://${host}/login`, undefined, region).flags.join(" "),
         host,
-      ).toContain("Impersonates");
+      ).toContain("in a web address that isn't theirs");
     }
   });
 
@@ -134,7 +134,7 @@ describe("brand-owns-the-label exemption", () => {
       expect(
         checkUrl(`https://${host}/`, undefined, "GB").flags.join(" "),
         host,
-      ).not.toContain("Impersonates");
+      ).not.toContain("in a web address that isn't theirs");
     }
   });
 
@@ -142,12 +142,12 @@ describe("brand-owns-the-label exemption", () => {
     // com.np exists only via the "*.np" wildcard — the rule class that was
     // being dropped.
     expect(checkUrl("http://paypal.com.np/login", undefined, "US").flags.join(" "))
-      .toContain("Impersonates");
+      .toContain("in a web address that isn't theirs");
   });
 
   it("still flags a squat on the region's own suffix", () => {
     expect(checkUrl("https://barclays-secure.co.uk/login", undefined, "GB").flags.join(" "))
-      .toContain("Impersonates");
+      .toContain("in a web address that isn't theirs");
   });
 });
 
@@ -244,7 +244,7 @@ describe("isNationalCommercialSuffix", () => {
     // the bare form needs a co-signal the URL checker does not have.
     for (const host of ["paypal.co", "amazon.io", "netflix.co", "kraken.co"]) {
       const flags = checkUrl(`https://${host}/`, undefined, "ZZ").flags.join(" | ");
-      expect({ host, impersonating: /Impersonates/.test(flags) })
+      expect({ host, impersonating: /in a web address that isn't theirs/.test(flags) })
         .toEqual({ host, impersonating: false });
     }
   });

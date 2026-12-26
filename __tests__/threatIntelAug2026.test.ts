@@ -11,11 +11,11 @@ import { checkSms, checkCustom } from "@veriguard/detect/scamDetector";
 // called out as a false-positive risk stays clean.
 
 const requestFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Asks for sensitive info"));
+  r.flags.find((f) => f.startsWith("Asks for private details"));
 const rewardFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Prize/reward language"));
+  r.flags.find((f) => f.startsWith("Talks about a prize or reward"));
 const brandFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Claims to be from a well-known company"));
+  r.flags.find((f) => f.startsWith("Says it's from a well-known company"));
 
 describe("#164 base — ClickFix Windows Terminal (Win+X) variant", () => {
   it("flags the Win+X → Windows Terminal instruction as a sensitive-info request", () => {

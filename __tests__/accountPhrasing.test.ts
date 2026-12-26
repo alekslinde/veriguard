@@ -36,13 +36,13 @@ describe("ordinary account notifications", () => {
   it("does not report a typo for 'your account' or 'four accounts'", () => {
     for (const text of ["Please check your account settings.", "We refunded four accounts today."]) {
       const flags = checkSms(text, undefined, "US").flags.join(" | ");
-      expect(flags).not.toContain("Spelling/grammar");
+      expect(flags).not.toContain("spelling or grammar mistakes");
     }
   });
 
   it("still catches the real SMS-speak typo", () => {
     const result = checkSms("Check ur account now", undefined, "US");
-    expect(result.flags.some((f) => f.includes("Spelling/grammar"))).toBe(true);
+    expect(result.flags.some((f) => f.includes("spelling or grammar mistakes"))).toBe(true);
   });
 });
 
@@ -59,13 +59,13 @@ describe("account-threat phrasing still scores", () => {
 
   it("flags an instruction to act on the account", () => {
     const result = checkSms("Verify your account now to avoid closure.", undefined, "US");
-    expect(result.flags.some((f) => f.includes("Urgency language"))).toBe(true);
+    expect(result.flags.some((f) => f.includes("Uses words that push you to act"))).toBe(true);
   });
 
   it("fires in every region (base signal)", () => {
     for (const region of ["AU", "GB", "NZ", "IE", "US", "CA"]) {
       const result = checkSms("Your account is locked.", undefined, region);
-      expect(result.flags.some((f) => f.includes("Urgency language"))).toBe(true);
+      expect(result.flags.some((f) => f.includes("Uses words that push you to act"))).toBe(true);
     }
   });
 });

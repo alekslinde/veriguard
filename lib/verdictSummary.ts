@@ -371,8 +371,8 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // Breakdown — each identifier, its status, and WHY. The reasons are the point:
   // "Link evil[.]tk: likely scam" with nothing under it tells someone to be
   // afraid without teaching them what to look for next time. The detector
-  // already writes lay-readable flags ("Dodgy top-level domain (.tk) — commonly
-  // used by scammers"); this surfaces them instead of discarding them.
+  // already writes lay-readable flags ("The web address ends in .tk — scammers
+  // often use this ending"); this surfaces them instead of discarding them.
   // Rows already printed under an earlier identifier. The breakdown groups
   // evidence by identifier, which the sheet's flat list does not, so pooling
   // has to happen across the groups: the same observation reached from two

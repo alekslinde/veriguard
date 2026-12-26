@@ -11,9 +11,9 @@ import { inferTargetRegion } from "@/lib/targetRegion";
 // where to report, but it was not an authority mention.
 
 const recoveryFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Says your lost money has been recovered"));
+  r.flags.find((f) => f.startsWith("Says your lost money was found"));
 const authorityFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Claims to be from a government agency"));
+  r.flags.find((f) => f.startsWith("Says it's from a government agency"));
 
 describe("#424 base — recovered funds held for a release fee", () => {
   it.each([

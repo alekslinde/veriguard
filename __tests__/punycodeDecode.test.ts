@@ -9,7 +9,7 @@ import { checkUrl } from "@veriguard/detect/scamDetector";
 // judged on its ASCII form, which carries no script information, so it fell
 // through to the benign internationalised-domain note.
 
-const mixedFlag = (flags: string[]) => flags.find((f) => f.startsWith("Mixed-script web address"));
+const mixedFlag = (flags: string[]) => flags.find((f) => f.startsWith("Mixes in letters that only look ordinary"));
 
 describe("decodePunycode", () => {
   it.each([
@@ -51,7 +51,7 @@ describe("#565 — an already-encoded homoglyph host", () => {
     for (const url of ["https://xn--mnchen-3ya.de/", "https://xn--wgv71a119e.jp/"]) {
       const r = checkUrl(url, undefined, "AU");
       expect(mixedFlag(r.flags), url).toBeUndefined();
-      expect(r.flags.some((f) => f.startsWith("Heaps of hyphens")), url).toBe(false);
+      expect(r.flags.some((f) => f.startsWith("Lots of hyphens")), url).toBe(false);
     }
   });
 });

@@ -163,7 +163,7 @@ describe("splicing no longer removes a message from detection", () => {
     expect(plain.score).toBeGreaterThanOrEqual(20);
     // The spliced form matches none of them — that is the evasion, and it is
     // why the rule cannot be written as "the keyword layer will catch it".
-    expect(spliced.flags.some((f) => /urgency/i.test(f))).toBe(false);
+    expect(spliced.flags.some((f) => /push you to act/i.test(f))).toBe(false);
     // But it no longer falls to nothing.
     expect(spliced.score).toBeGreaterThanOrEqual(20);
     expect(spliced.verdict).not.toBe("unknown");

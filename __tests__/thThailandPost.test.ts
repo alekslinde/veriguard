@@ -9,7 +9,7 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 // in TH's authorityOwnDomains, so the agency row stands down when every link
 // is on it, as it does for postal operators in the full packs.
 
-const agencyFlag = (flags: string[]) => flags.some((f) => f.startsWith("Claims to be from a government agency"));
+const agencyFlag = (flags: string[]) => flags.some((f) => f.startsWith("Says it's from a government agency"));
 
 describe("TH — Thailand Post's own tracking link", () => {
   it("does not read a genuine tracking text as impersonation", () => {

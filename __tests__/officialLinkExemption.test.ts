@@ -14,9 +14,9 @@ import { checkSms, checkEmail } from "@veriguard/detect/scamDetector";
 // phishing, which is the failure mode that trains people to ignore the verdict.
 
 const authorityFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => /Claims to be from a government agency/i.test(f));
+  r.flags.find((f) => /Says it's from a government agency/i.test(f));
 const noLinkFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => /never send texts with links/i.test(f));
+  r.flags.find((f) => /never asks for details that way/i.test(f));
 
 describe("official-link exemption (SMS)", () => {
   it("clears an agency message whose only link is that agency's own domain", () => {

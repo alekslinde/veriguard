@@ -449,20 +449,20 @@ export const GB: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "HMRC, the DWP, the DVLA, Royal Mail and TV Licensing all state they never ask for personal or payment details by text — a message from one of these with a clickable link is a scam. Go to gov.uk directly instead.",
+    "Has a link, but this sender never asks for details by text — HMRC, the DWP, the DVLA, Royal Mail and TV Licensing all say so. A text from one of them with a link is a scam. Go to gov.uk yourself instead.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over UK residents and never contact individuals to demand payment, and foreign police and consular officials have no jurisdiction in the UK. Report it to Report Fraud at reportfraud.police.uk.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over UK residents, and never contact anyone to demand money. Report it to Report Fraud at reportfraud.police.uk.",
 
   bankIdentifiers: ["sort code", "iban"],
 
   identityRereg: IDENTITY_REREG,
   identityReregFlag:
-    "Government Gateway / GOV.UK One Login re-registration lure — HMRC and GOV.UK never send unsolicited requests to 're-verify' or 'reactivate' your account. Go to gov.uk directly, never via a message link.",
+    "Asks you to confirm or reactivate your Government Gateway or GOV.UK One Login account — HMRC and GOV.UK never ask for this out of the blue. Go to gov.uk yourself, not through a link in a message.",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the FCA has warned that platforms of this kind are scams, and it maintains a public warning list. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the FCA warns that platforms like this are scams, and keeps a public warning list. Don't invest.`,
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only. `.gov.uk` is limited to public bodies and
@@ -490,9 +490,9 @@ export const GB: RegionDefinition = {
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 
   legitDomains: LEGIT_DOMAINS,
-  legitDomainFlag: "Verified UK government or public-body domain",
+  legitDomainFlag: "A real UK government or public-body website",
   legitDomainDetails:
-    "This looks like a legitimate UK government or public-body website. Still be cautious about what you're entering.",
+    "This looks like a real UK government or public-body website. Still be careful about what you type in.",
 
   // senderIdFlag deliberately omitted. The UK has no equivalent of the ACMA
   // Sender ID register — Ofcom and the MEF run a voluntary SMS SenderID
@@ -522,7 +522,7 @@ export const GB: RegionDefinition = {
   // #520). The NCSC's own guidance says "we will never contact you by text
   // message or WhatsApp" — modelled on the AU and IE flags.
   authorityMessagingAppFlag:
-    "Claims to be from a UK agency and asks you to continue on WhatsApp or Telegram — the NCSC says it will never contact you by text message or WhatsApp, and a message from an 'agency' asking you to continue there is the scam.",
+    "Says it's from a UK agency and asks you to move to WhatsApp or Telegram — this is the scam. The NCSC, for one, says it will never contact you by text message or WhatsApp.",
 
   reportingBody: "Report Fraud (reportfraud.police.uk)",
   reportingUrl: "https://reportfraud.police.uk",
@@ -535,16 +535,16 @@ export const GB: RegionDefinition = {
     // flagged as premium here.
     premiumPrefixes: ["09", "070"],
     premiumFlag:
-      "Premium rate number — calling or texting this costs significantly more than a standard call, and 070 'personal numbers' are often used to disguise premium-rate forwarding",
+      "Expensive number to call — calling or texting it costs much more than a normal call. Numbers that start with 070 are often used to hide that cost",
     areaCodes: GB_AREA_CODES,
     // 999 and 112 are already in the universal EMERGENCY_NUMBERS set in
     // phoneIntel; 101 (police non-emergency) and 111 (NHS non-emergency) are
     // UK-specific additions.
     emergencyNumbers: ["101", "111"],
     tollFreeFlag:
-      "Freephone 0800/0808 numbers are commonly faked by scammers posing as banks, HMRC or Royal Mail — always verify by calling the number printed on your card or on the organisation's official gov.uk page",
+      "Freephone 0800/0808 numbers are often faked by scammers who pretend to be banks, HMRC or Royal Mail — to check, call the number on your card or on the organisation's official gov.uk page",
     sharedCostFlag:
-      "0300/0345 numbers are used by government bodies and charities and are commonly faked by scammers posing as HMRC or the DWP — verify by calling the number listed on gov.uk",
+      "0300/0345 numbers belong to government bodies and charities, but scammers often fake them — they pretend to be HMRC or the DWP. To check, call the number on gov.uk",
   },
 
   callbackBrands: CALLBACK_BRANDS,

@@ -71,7 +71,7 @@ import type { Context, Hit, SignalDef } from "../signalRegistry";
  * observationally identical at the API boundary as well as in the scores.
  */
 export const FAMILY_IMPERSONATION_FLAG =
-  'Reads as the "Hi Mum" family-impersonation script';
+  'Looks like the "Hi Mum" scam';
 
 /**
  * Grammar that marks a relation term as the SUBJECT of a sentence rather than
@@ -152,9 +152,9 @@ function hasMoneyAsk(text: string): boolean {
   );
 }
 
-/** The reader-facing row. Wording unchanged by the conversion, deliberately. */
+/** The reader-facing row. */
 const FAMILY_IMPERSONATION_ROW =
-  `${FAMILY_IMPERSONATION_FLAG} — an unexpected message opening as your child or parent, explaining away an unfamiliar number, and asking for money. The broken-phone or new-number line is the load-bearing part: it exists to explain why the voice and number are both wrong, and to stop you ringing the number you already have. Call your family member on their usual number before sending anything. If they don't pick up, ask them something only they could answer.`;
+  `${FAMILY_IMPERSONATION_FLAG} — someone pretends to be your child or parent with a new number, then asks for money. Call them on the number you already have before you send anything. If they don't pick up, ask something only they would know.`;
 
 /**
  * The gate, at 45 on both channels it runs on.

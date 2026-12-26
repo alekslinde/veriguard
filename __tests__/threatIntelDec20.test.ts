@@ -13,7 +13,7 @@ import { checkCustom, checkEmail, checkSms } from "@veriguard/detect/scamDetecto
 // message likely_scam 50 or more, so they are matched more narrowly.
 
 const platformFlag = (flags: string[]) =>
-  flags.find((f) => f.startsWith("Named fraudulent investment platform detected"));
+  flags.find((f) => f.startsWith("Names a known investment scam"));
 const channels = (text: string, region = "AU") => [
   checkSms(text, undefined, region),
   checkEmail(text, undefined, region),

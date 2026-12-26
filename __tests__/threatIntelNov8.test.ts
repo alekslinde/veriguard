@@ -17,7 +17,7 @@ describe("#520 GB — NCSC impersonation", () => {
   it("flags the WhatsApp handoff and reaches likely_scam", () => {
     // Probed 2026-11-08: safe 0, zero signals.
     const r = checkSms(LURE, undefined, "GB");
-    expect(hasFlag(r.flags, "continue on WhatsApp or Telegram")).toBe(true);
+    expect(hasFlag(r.flags, "move to WhatsApp or Telegram")).toBe(true);
     expect(r.verdict).toBe("likely_scam");
   });
 
@@ -38,7 +38,7 @@ describe("#520 GB — NCSC impersonation", () => {
       "GB",
     );
     expect(r.verdict).toBe("suspicious");
-    expect(hasFlag(r.flags, "Claims to be from a government agency")).toBe(true);
+    expect(hasFlag(r.flags, "Says it's from a government agency")).toBe(true);
   });
 
   it("leaves an ordinary mention of the NCSC safe", () => {
@@ -52,7 +52,7 @@ describe("#520 GB — NCSC impersonation", () => {
 
   it("needs a named agency — an ordinary WhatsApp mention is untouched", () => {
     const r = checkSms("Hey it's Tom, message me on WhatsApp when you're around", undefined, "GB");
-    expect(hasFlag(r.flags, "continue on WhatsApp or Telegram")).toBe(false);
+    expect(hasFlag(r.flags, "move to WhatsApp or Telegram")).toBe(false);
   });
 });
 
@@ -111,7 +111,7 @@ describe("#519 CA — fake traffic-summons texts", () => {
     ["Alberta Registry Services", "Alberta Registry Services: you have an unpaid traffic citation. Pay today: https://ab-registry.top"],
   ])("credits the court or registry named in the %s variant", (_name, lure) => {
     const r = checkSms(lure, undefined, "CA");
-    expect(hasFlag(r.flags, "Claims to be from a government agency")).toBe(true);
+    expect(hasFlag(r.flags, "Says it's from a government agency")).toBe(true);
     expect(r.verdict).toBe("likely_scam");
   });
 

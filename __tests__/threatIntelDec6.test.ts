@@ -13,9 +13,9 @@ import { checkSms, checkUrl } from "@veriguard/detect/scamDetector";
 //   matched as whole label words instead, which still catches the squat shape.
 
 const brandFlag = (flags: string[]) =>
-  flags.find((f) => f.startsWith("Claims to be from a well-known company"));
+  flags.find((f) => f.startsWith("Says it's from a well-known company"));
 const squatFlag = (flags: string[], brand: string) =>
-  flags.find((f) => f.startsWith(`Impersonates "${brand}" in the domain name`));
+  flags.find((f) => f.startsWith(`Uses the name "${brand}" in a web address`));
 
 describe("#567 AU — CommSec impersonation", () => {
   it("flags a CommSec lure with a lookalike link", () => {
@@ -90,6 +90,6 @@ describe("#570 AU — cloned retail storefronts", () => {
     "https://mikeallen.com/",
   ])("does not read %s as a retailer squat", (url) => {
     const r = checkUrl(url, undefined, "AU");
-    expect(r.flags.some((f) => f.startsWith("Impersonates"))).toBe(false);
+    expect(r.flags.some((f) => f.includes("in a web address that isn't theirs"))).toBe(false);
   });
 });

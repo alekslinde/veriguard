@@ -66,7 +66,7 @@ export const KR: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in South Korea and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the National Police Agency (112) or the Financial Supervisory Service.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in South Korea, and never contact anyone to demand money. Report it to the National Police Agency (112) or the Financial Supervisory Service.",
 
   bankIdentifiers: [],
 
@@ -74,7 +74,7 @@ export const KR: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the Financial Supervisory Service publishes public warnings about unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the Financial Supervisory Service publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -106,6 +106,6 @@ export const KR: RegionDefinition = {
     // South Korea's toll-free range is 080, not the NANP 800 — verified by
     // parsing: 0801xxxxxx at national length 10 classifies as TOLL_FREE.
     tollFreeFlag:
-      "Free-call 080 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 080 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
   },
 };

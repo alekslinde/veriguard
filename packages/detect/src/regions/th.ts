@@ -63,13 +63,13 @@ export const TH: RegionDefinition = {
   // enterprise rather than an agency and sends genuine parcel notices.
   noLinkSenders: AUTHORITY_MENTIONS.filter((name) => name !== "thailand post"),
   noLinkSendersFlag:
-    "Thailand's Ministry of Digital Economy and Society says government agencies do not send links by SMS or email in any case — a text claiming to be from the Revenue Department, the police, the Bank of Thailand or another state agency that carries a link is a scam. Check directly with the agency on its official phone number.",
+    "Has a link, but this sender never puts links in messages — Thailand's Ministry of Digital Economy and Society says no government agency sends links by text or email. A text with a link that says it's from the Revenue Department, the police, the Bank of Thailand or another state agency is a scam. Call the agency on its official phone number to check.",
   noLinkSendersSource:
     "https://www.mdes.go.th/service/detail/10636-%E0%B8%A3%E0%B8%B9%E0%B9%89%E0%B8%97%E0%B8%B1%E0%B8%99%E0%B8%A1%E0%B8%B4%E0%B8%88%E0%B8%AF-%E0%B9%80%E0%B8%AD%E0%B8%B0%E0%B9%83%E0%B8%88%E0%B8%AA%E0%B8%B1%E0%B8%81%E0%B8%99%E0%B8%B4%E0%B8%94---%E0%B8%AB%E0%B8%A2%E0%B8%B8%E0%B8%94%E0%B8%84%E0%B8%A5%E0%B8%B4%E0%B8%81---%E0%B8%81%E0%B9%88%E0%B8%AD%E0%B8%99%E0%B9%82%E0%B8%94%E0%B8%99%E0%B8%AB%E0%B8%A5%E0%B8%AD%E0%B8%81",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Thailand and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the Royal Thai Police or the DSI.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Thailand, and never contact anyone to demand money. Report it to the Royal Thai Police or the DSI.",
 
   bankIdentifiers: [],
 
@@ -77,7 +77,7 @@ export const TH: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the SEC publishes public warnings about unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the SEC publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -123,13 +123,13 @@ export const TH: RegionDefinition = {
     // length 10; 1800 classifies as TOLL_FREE.
     premiumPrefixes: ["01900"],
     premiumFlag:
-      "Premium rate number — Thai 1900 numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Thai 1900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 191 (police) and 199 (fire) are Thailand's own emergency numbers and
     // are NOT in the universal EMERGENCY_NUMBERS set. Matched by exact
     // equality.
     emergencyNumbers: ["191", "199"],
     // Thailand's toll-free range is 1800, not the NANP 800.
     tollFreeFlag:
-      "Free-call 1800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 1800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
   },
 };

@@ -19,13 +19,13 @@ describe("corroboration is judged on the finished evidence, not scan order", () 
     // reported "nothing else unusual" while scoring 20 for exactly that.
     const r = au("ATO: you owe a debt. Call back now on 1800 123 456");
     expect(r.verdict).toBe("likely_scam");
-    expect((r.flags ?? []).join(" ")).toMatch(/claims to be from a government agency/i);
+    expect((r.flags ?? []).join(" ")).toMatch(/Says it's from a government agency/i);
   });
 
   it("still stands down when nothing else scores", () => {
     const r = au("You have a new message in your myGov Inbox. Sign in to myGov to read it.");
     expect(r.verdict).toBe("safe");
-    expect((r.flags ?? []).join(" ")).toMatch(/names a government agency/i);
+    expect((r.flags ?? []).join(" ")).toMatch(/mentions a government agency/i);
   });
 
   it("does not let two deferred rows corroborate each other", () => {
@@ -100,6 +100,6 @@ describe("'claim' is judged per occurrence", () => {
 
   it("still ignores the word when every use reads as the noun", () => {
     expect((au("Medicare: your claim has been processed. The claim was approved.").flags ?? []).join(" "))
-      .not.toMatch(/prize\/reward language/i);
+      .not.toMatch(/Talks about a prize or reward/i);
   });
 });

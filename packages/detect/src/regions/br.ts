@@ -93,7 +93,7 @@ export const BR: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Brazil and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the Polícia Federal or your local Procon.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Brazil, and never contact anyone to demand money. Report it to the Polícia Federal or your local Procon.",
 
   // Brazilian instant transfers are addressed by Pix key, and boleto is the
   // other common payment rail scammers redirect. Both are routing identifiers
@@ -104,7 +104,7 @@ export const BR: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the Comissão de Valores Mobiliários (CVM) publishes public warnings about unauthorised investment operators of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the Comissão de Valores Mobiliários (CVM) publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -179,13 +179,13 @@ export const BR: RegionDefinition = {
     // return PREMIUM_RATE from libphonenumber.
     premiumPrefixes: ["0500", "0900"],
     premiumFlag:
-      "Premium rate number — Brazilian 0500 and 0900 numbers bill the caller at elevated rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Brazilian 0500 and 0900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // Brazil's toll-free range is 0800. libphonenumber classifies the line
     // type, so this copy only has to name the right national range.
     tollFreeFlag:
-      "Free-call 0800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 0300 shared-cost: billed to the caller, commonly at mobile-call rates.
     sharedCostFlag:
-      "Brazilian 0300 shared-cost numbers are billed to you rather than to the company — a message pressing you to call one to 'regularise' a document or release a delivery is a common cost-shifting tactic",
+      "Brazilian 0300 numbers cost you money, not the company — be careful if a message pushes you to call one to 'regularise' a document or release a delivery",
   },
 };

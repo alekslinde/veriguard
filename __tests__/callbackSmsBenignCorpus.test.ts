@@ -133,8 +133,8 @@ describe("callback-SMS composite: the issue's acceptance criteria", () => {
     expect(r.score).toBe(50);
     const scoring = (r.signals ?? []).filter((s) => s.points > 0);
     expect(scoring).toHaveLength(2);
-    expect(scoring.some((s) => /Fake transaction callback scam/.test(s.text))).toBe(true);
-    expect(scoring.some((s) => /Claims to be from a well-known company/.test(s.text))).toBe(true);
+    expect(scoring.some((s) => /Says you paid for something, and gives a number to call/.test(s.text))).toBe(true);
+    expect(scoring.some((s) => /Says it's from a well-known company/.test(s.text))).toBe(true);
   });
 
   it("GB Currys lure also reaches likely_scam 50, for the same brand-corroboration reason as AIB", () => {
@@ -160,7 +160,7 @@ describe("callback-SMS composite: the issue's acceptance criteria", () => {
     expect(r.verdict).toBe("suspicious");
     expect(r.score).toBe(40);
     const scoring = (r.signals ?? []).filter((s) => s.points > 0);
-    expect(scoring.some((s) => /Fake transaction callback scam/.test(s.text))).toBe(true);
+    expect(scoring.some((s) => /Says you paid for something, and gives a number to call/.test(s.text))).toBe(true);
     expect(scoring.some((s) => /^Asks you to call a number/.test(s.text))).toBe(false);
   });
 
@@ -265,7 +265,7 @@ describe("protective-wording and crypto-TOAD fixes found by code review", () => 
     expect(r.score).toBe(50);
     const scoring = (r.signals ?? []).filter((s) => s.points > 0);
     expect(scoring).toHaveLength(2);
-    expect(scoring.some((s) => /Crypto exchange asking you to phone/.test(s.text))).toBe(false);
+    expect(scoring.some((s) => /Wants you to phone a crypto company/.test(s.text))).toBe(false);
   });
 
   it("still catches a crypto-TOAD lure with no callback shape of its own", () => {
@@ -275,6 +275,6 @@ describe("protective-wording and crypto-TOAD fixes found by code review", () => 
     const r = checkText("CoinSpot: Unusual login detected. Please call us on 1800 123 456 to verify your identity.", "AU");
     expect(r.verdict).toBe("likely_scam");
     const scoring = (r.signals ?? []).filter((s) => s.points > 0);
-    expect(scoring.some((s) => /Crypto exchange asking you to phone/.test(s.text))).toBe(true);
+    expect(scoring.some((s) => /Wants you to phone a crypto company/.test(s.text))).toBe(true);
   });
 });

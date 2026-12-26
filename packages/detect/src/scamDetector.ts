@@ -228,7 +228,7 @@ class Signals {
     if (weighted !== 0 && sub.flags.length === 0) {
       // Nothing to attach the weight to, but it still has to be accounted for
       // or the rows stop summing to the score.
-      this.list.push({ text: "Sub-check contribution", points: weighted, source });
+      this.list.push({ text: "Something else we checked in this message", points: weighted, source });
     }
     return weighted;
   }
@@ -349,15 +349,15 @@ class Signals {
    * Only when the total *overshot*. A raw total below the score is not a clamp
    * — it is the shortener-expansion path, which carries both sides' rows as
    * pointless evidence and takes the worse of the two scores rather than their
-   * sum. Treating that as a clamp produced "Signals total 0 — the score is
-   * capped at 55", which is arithmetic nonsense in the one place we are asking
+   * sum. Treating that as a clamp said the points added up to 0 and the score
+   * stopped at 55, which is arithmetic nonsense in the one place we are asking
    * to be checked on our arithmetic.
    */
   finalise(score: number): Signal[] {
     const raw = this.total();
     if (raw > score) {
       this.list.push({
-        text: `Signals total ${raw} — the score is capped at ${score}`,
+        text: `The points add up to ${raw} — the score stops at ${score}`,
         points: score - raw,
         source: "score",
       });
@@ -1060,8 +1060,8 @@ function scoreLink(
     return {
       verdict: "suspicious",
       score: 60,
-      flags: ["Couldn't parse this as a valid URL — dodgy already"],
-      details: "The link format looks off. Legit sites don't usually send malformed URLs.",
+      flags: ["This isn't a working web address — that alone is a reason to be careful"],
+      details: "The link looks broken. Real websites don't usually send links like this.",
       coverage: PACK.coverage,
     };
   }
@@ -1102,35 +1102,35 @@ function scoreLink(
 
   // URLhaus live blocklist — hostname confirmed malicious by abuse.ch reporters
   if (blocklist?.has(hostname)) {
-    sig.add("link", "This domain is on the URLhaus live malware/phishing blocklist — reported by security researchers as actively malicious", 70);
+    sig.add("link", "On a live list of dangerous websites (URLhaus) — security researchers have reported this site as harmful", 70);
   }
 
   if (unwrapped) {
-    sig.add("link", `Wrapped by an email security service — the real address is ${hostname}`);
+    sig.add("link", `An email security service changed this link — the real address is ${hostname}`);
   }
   addEnrolmentHostSignals(sig, hostname, PACK, "url");
 
   // Known URL shorteners
   if (SCAM_DOMAINS.some((d) => hostname === d || hostname.endsWith("." + d))) {
-    sig.add("link", "URL shortener detected — hides the real destination", 40);
+    sig.add("link", "Shortened link — it hides where it really goes", 40);
   }
 
   // Suspicious TLDs
   const tldMatch = SUSPICIOUS_TLDS.find((t) => hostname.endsWith(t));
   if (tldMatch) {
-    sig.add("link", `Dodgy top-level domain (${tldMatch}) — commonly used by scammers`, 30);
+    sig.add("link", `The web address ends in ${tldMatch} — scammers often use this ending`, 30);
   }
 
   // IP address instead of domain
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)) {
-    sig.add("link", "IP address used instead of a domain name", 35);
+    sig.add("link", "Uses a bare number (an IP address) where a website name should be", 35);
   }
 
   // IPFS-hosted content (D9 / #56). Decentralised hosting that can't be taken
   // down — increasingly used for phishing. Match known public gateways by
   // hostname OR any host serving the /ipfs/<CID> path convention.
   if (IPFS_GATEWAYS.has(hostname) || /\/ipfs\/[A-Za-z0-9]{20,}/.test(urlObj.pathname)) {
-    sig.add("link", "IPFS-hosted content — stored on a decentralised network that can't be taken down; increasingly used to host phishing pages", 40);
+    sig.add("link", "Stored on a network where pages can't be taken down (IPFS) — scammers use it more and more for fake pages", 40);
   }
 
   // Free-tier cloud dev platforms abused as phishing hosting (D1/D2 / #63).
@@ -1138,7 +1138,7 @@ function scoreLink(
   // filters wave them through. Match on the registrable suffix only.
   const hostingMatch = SUSPICIOUS_HOSTING.find((h) => hostname === h || hostname.endsWith("." + h));
   if (hostingMatch) {
-    sig.add("link", `Hosted on ${hostingMatch} — a free developer platform frequently abused to host phishing pages because it inherits a trusted reputation`, HOSTING_SCORES[hostingMatch] ?? 35);
+    sig.add("link", `Hosted on ${hostingMatch} — anyone can put a page there for free. Scammers use it for fake pages because the address looks respectable`, HOSTING_SCORES[hostingMatch] ?? 35);
   }
 
   // Trusted-service redirect abuse (D16 / roadmap). A legitimate host whose
@@ -1153,7 +1153,7 @@ function scoreLink(
       // what the Google app produces whenever someone shares a page.
       (registrableLabel(hostname) === "google" && /^\/share\.google\/?$/i.test(urlObj.pathname)) ||
       carriesNestedUrl) {
-    sig.add("link", "Trusted service used as a redirect — the real destination is hidden in the link and may be malicious", 15);
+    sig.add("link", "Uses a well-known site to send you somewhere else — the real destination is hidden in the link and may be harmful", 15);
   }
 
   // Typosquatted brands for this region. Which brands get impersonated is the
@@ -1240,21 +1240,21 @@ function scoreLink(
     // colliding with "bagelshop".
     const labelWords = registrable.split(/[^a-z0-9]+/i).filter(Boolean);
 
-    // "Impersonates X in the domain name" rather than "looks like it's
-    // impersonating X": the reader is deciding whether to trust a link, and the
+    // "Uses the name X in a web address that isn't theirs" rather than "looks
+    // like it's impersonating X": the reader is deciding whether to trust a link, and the
     // hedge invited them to weigh it up. Naming *where* the brand appears is
     // also the teachable part — the tell is the brand sitting somewhere other
     // than the registrable label, which is exactly what the check tests.
     for (const brand of TYPOSQUAT_BRANDS.substring) {
       // The brand owning the whole label is the real site, not a squat.
       if (withoutLookalikeWords(hostname).includes(brand) && !brandOwnsLabel(brand) && !own.includes(brand)) {
-        sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
+        sig.add("link", `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`, 45);
       }
     }
     for (const brand of TYPOSQUAT_BRANDS.word) {
       const alreadyScored = TYPOSQUAT_BRANDS.substring.some((b) => b.includes(brand) && hostname.includes(b));
       if (labelWords.includes(brand) && !brandOwnsLabel(brand) && !own.includes(brand) && !alreadyScored) {
-        sig.add("link", `Impersonates "${brand}" in the domain name — classic phishing move`, 45);
+        sig.add("link", `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`, 45);
       }
     }
 
@@ -1275,7 +1275,7 @@ function scoreLink(
     ) {
       sig.add(
         "link",
-        `Uses the name "${foreignBrand}" with another country's ending (.${suffix}) — this could be its site there, an unrelated business or a copy. Compare it with the address you normally use before you sign in or pay.`,
+        `Uses the name "${foreignBrand}" with another country's ending (.${suffix}) — this could be its site there, a different business or a copy. Compare it with the address you normally use before you sign in or pay.`,
         15,
       );
     }
@@ -1331,7 +1331,7 @@ function scoreLink(
     if (typo && !scoredBySubstringRule && !scoredByWordRule && !isRealBrandSite) {
       sig.add(
         "link",
-        `Domain is one mistyped letter away from "${typo}" — scammers register misspellings so a slip of the finger lands on their site instead`,
+        `One letter away from "${typo}" — scammers register misspelt addresses and wait for people to make a typing mistake`,
         35,
       );
     }
@@ -1370,7 +1370,7 @@ function scoreLink(
     if (hasMixedScriptHost(asWritten)) {
       sig.add(
         "link",
-        "Mixed-script web address — this domain combines ordinary letters with Cyrillic or Greek characters that look identical to them. This is how a fake address is made to read exactly like a real one",
+        "Mixes in letters that only look ordinary — some are Cyrillic or Greek. This is how a fake address is made to read exactly like a real one",
         45,
       );
     } else {
@@ -1378,7 +1378,7 @@ function scoreLink(
       // is not plain ASCII, but not an accusation on its own.
       sig.add(
         "link",
-        "Internationalised domain name — this address uses non-Latin characters. That is normal for many sites, but check it against the real one if you were not expecting it",
+        "Uses letters from outside the English alphabet — that is normal for many websites, but compare it with the real address if you weren't expecting it",
         10,
       );
     }
@@ -1399,28 +1399,28 @@ function scoreLink(
     ? displayedHyphenCount(asWritten)
     : (hostname.match(/-/g) || []).length;
   if (hyphens >= 3) {
-    sig.add("link", `Heaps of hyphens in the domain (${hyphens}) — scammers love this trick`, 20);
+    sig.add("link", `Lots of hyphens in the web address (${hyphens}) — scammers often do this`, 20);
   }
 
   // HTTP not HTTPS
   if (urlObj.protocol === "http:") {
-    sig.add("link", "No HTTPS — your data wouldn't be encrypted", 15);
+    sig.add("link", "No secure connection (no HTTPS) — other people could read what you type there", 15);
   }
 
   // Very long URL
   if (input.length > 200) {
-    sig.add("link", "Suspiciously long URL — often used to hide the real destination", 15);
+    sig.add("link", "Very long link — this is often done to hide where it really goes", 15);
   }
 
   // Weird subdomains depth
   const parts = hostname.split(".");
   if (parts.length > 5) {
-    sig.add("link", "Too many subdomain levels — used to make fake URLs look legit", 20);
+    sig.add("link", "Too many parts in the web address — scammers add them to make a fake address look real", 20);
   }
 
   // Legit-looking patterns but suspicious
   if (fullUrl.includes("login") || fullUrl.includes("signin") || fullUrl.includes("verify") || fullUrl.includes("secure")) {
-    sig.add("link", "Contains login/verify/secure keywords — common in phishing URLs", 10);
+    sig.add("link", "Has a word like login, verify or secure in it — common in links to fake sign-in pages", 10);
   }
 
   // AiTM (adversary-in-the-middle) phishing-kit path shape (D3 / #357 /
@@ -1459,7 +1459,7 @@ function scoreLink(
     if (!isKnownOauthHost) {
       sig.add(
         "link",
-        "OAuth2/OpenID login path on a domain that isn't a known identity provider — a hallmark of adversary-in-the-middle phishing kits that proxy Microsoft 365 or Google login pages to steal session cookies",
+        "Has a sign-in address like Microsoft's or Google's, on a site we don't know as a sign-in service — fake login pages do this to copy your sign-in and take over your account",
         15,
       );
     }
@@ -2483,7 +2483,7 @@ function gluedOnlyOnListedBrandSites(
 }
 
 const HELD_MONEY_FEE_ROW =
-  "Asks you to pay a fee before money you are owed is released — advance-fee fraud. An organisation that really holds money for you takes its costs out of the amount; it does not ask you to pay first. Contact it using details you find yourself, never the ones in this message.";
+  "Asks you to pay a fee before you can get money you're owed — this is a scam. An organisation that really holds money for you takes its costs out of that money. To check, find its contact details yourself. Never use the ones in the message.";
 
 /**
  * Whether the message makes the reader pay a fee to be given their own money:
@@ -2583,7 +2583,7 @@ export function checkSms(
 
   const urgencyHits = URGENCY_WORDS.filter((w) => mentions(lower, w));
   if (urgencyHits.length > 0) {
-    sig.add("message", `Urgency language detected: "${urgencyHits.slice(0, 3).join('", "')}"`, Math.min(urgencyHits.length * 10, 35));
+    sig.add("message", `Uses words that push you to act: "${urgencyHits.slice(0, 3).join('", "')}"`, Math.min(urgencyHits.length * 10, 35));
   }
 
   // Scam coaching (#423): told to keep the bank out of it, or given a cover
@@ -2599,13 +2599,13 @@ export function checkSms(
   if (mentionsAny(coachingText, SCAM_COACHING_PHRASES)) {
     sig.add(
       "message",
-      "Tells you to keep this from your bank, or what to tell the bank — scam coaching. No police force, agency or bank fraud team asks you to hide a payment from your bank. Anyone who does is the scammer.",
+      "Tells you to hide this from your bank, or what to say to them — no police force, agency or bank fraud team ever asks that. Anyone who does is the scammer.",
       30,
     );
   } else if (mentionsAny(coachingText, TRANSFER_SECRECY_PHRASES)) {
     sig.add(
       "message",
-      "Tells you to keep this transfer secret — the script of fake-CEO payment fraud, where someone posing as an executive or their lawyer asks for an urgent transfer. No genuine executive or lawyer stops you checking a transfer with your finance team. Confirm it by calling them on a number you already have, not one in this message.",
+      "Tells you to keep this payment secret — scammers do this when they pretend to be a boss or a lawyer with an urgent transfer. A real one lets you check with your finance team. Call them on a number you already have, not one in this message.",
       30,
     );
   }
@@ -2665,7 +2665,7 @@ export function checkSms(
     if (Number.isFinite(amount) && amount > 0 && amount <= 20) {
       sig.add(
         "message",
-        "Small-fee payment lure — a token amount like this is chosen to be too small to question, and the card details you enter to pay it are what the scam is actually after",
+        "Asks you to pay a small fee — the amount is kept low so that you don't question it. What they really want is your card details",
         20,
       );
     }
@@ -2691,7 +2691,7 @@ export function checkSms(
   const addressPhraseHit = PACK.parcelAddressPhrases.find((p) => mentions(lower, p));
   if (addressPhraseHit && hasDeliveryContext) {
     sig.add("message", 
-      `Asks you to fix an address to release a delivery ("${addressPhraseHit}") — Australia Post warns this is the most common parcel scam. A real carrier tells you about a delivery problem; it doesn't need your address again to hand over goods it already has.`,
+      `Asks you to fix your address to get a parcel ("${addressPhraseHit}") — Australia Post says this is the most common parcel scam. A real delivery company doesn't need your address again for a parcel it already has.`,
     20,
     );
   }
@@ -2730,7 +2730,7 @@ export function checkSms(
       !(w === "cash" && everydayMoney && !/\bcash\b(?! app\b)/i.test(text)),
   );
   if (rewardHits.length > 0) {
-    sig.add("message", `Prize/reward language: "${rewardHits.slice(0, 2).join('", "')}"`, Math.min(rewardHits.length * 12, 40));
+    sig.add("message", `Talks about a prize or reward: "${rewardHits.slice(0, 2).join('", "')}"`, Math.min(rewardHits.length * 12, 40));
   }
 
   // Service names are matched but not counted as an ask.
@@ -2791,7 +2791,7 @@ export function checkSms(
     // the pairing is the whole scam shape. It just cannot score on its own, so
     // it is added to the weight rather than to the count that gates the row.
     const weight = Math.min(genuineAsks.length * 15 + namedServices.length * 15, 50);
-    sig.add("message", `Asks for sensitive info: "${[...genuineAsks, ...namedServices].slice(0, 2).join('", "')}"`, weight);
+    sig.add("message", `Asks for private details: "${[...genuineAsks, ...namedServices].slice(0, 2).join('", "')}"`, weight);
   }
 
   // Rental/property bond redirect fraud (D5 / #105). Composite: a rental
@@ -2807,7 +2807,7 @@ export function checkSms(
   const hasBankAsk = /bank details|account number|account no\b/i.test(text) ||
     mentionsAny(lower, BANK_IDENTIFIERS);
   if (hasRentalContext && hasBankAsk) {
-    sig.add("message", "Property bond fraud pattern — scammers intercept rental communications to redirect bond payments. Always verify bank detail changes by calling the agency on a number from their official website, never one in the message.", 25);
+    sig.add("message", "Asks about bank details for a rental bond — scammers break into these conversations to steal the bond. If bank details change, call the agency on the number on its official website, never one in the message.", 25);
   }
 
   // Keys-by-post, gated (D3 / #180). On its own this is an ordinary move-in
@@ -2817,7 +2817,7 @@ export function checkSms(
   // REQUEST_WORDS already carries the main weight, and this only corroborates.
   const hasDepositAsk = /deposit/i.test(text);
   if (mentionsAny(lower, KEYS_BY_POST_PHRASES) && (hasDepositAsk || hasBankAsk)) {
-    sig.add("message", "Keys promised by post alongside a deposit request — in the fake-landlord script the 'landlord' is always abroad, so there's no viewing and no key handover. Never send a deposit for a property you or someone you trust hasn't physically viewed.", 15);
+    sig.add("message", "Offers to post you the keys once you pay a deposit — a fake landlord is always away, so nobody can show you the home. Never pay a deposit until you, or someone you trust, has been inside.", 15);
   }
 
   // Benefit-programme lures, gated (D6 / #274 / FTC consumer alert 24 Aug 2026).
@@ -2835,7 +2835,7 @@ export function checkSms(
     mentionsAny(lower, PACK.gatedBenefitPhrases) &&
     (/https?:\/\//i.test(text) || genuineAsks.length > 0 || hasBankAsk)
   ) {
-    sig.add("message", "Veterans-benefit lure — scammers impersonate VA programmes to collect personal details or up-front fees. The VA never charges to file a claim and never asks for your details by text; check your claim at va.gov or call the VA on 1-800-827-1000.", 25);
+    sig.add("message", "Offers help with veterans' benefits — scammers pretend to be the VA to get your details or a fee. The VA never charges you to make a claim and never asks for your details by text. Check your claim at va.gov, or call the VA on 1-800-827-1000.", 25);
   }
 
   // Family impersonation, the "Hi Mum" script (D2 / #251). Scored from the
@@ -2904,7 +2904,7 @@ export function checkSms(
   const invoiceRedirect = (changedAccount && businessPaymentFrame && timePressure) || payrollRedirect;
 
   if ((changedPaymentDetails && hasBankAsk) || invoiceRedirect) {
-    sig.add("message", "Payment details presented as recently changed — this is the signature of redirect fraud, where a scammer intercepts a real invoice or tenancy thread and substitutes their own account. Confirm any change by phoning the organisation on a number you already had, never one from the message.", invoiceRedirect ? 30 : 20);
+    sig.add("message", "Says the payment details have changed — scammers break into real email conversations and put in their own account. Before you pay, call the organisation on a number you already had, never one from the message.", invoiceRedirect ? 30 : 20);
   }
 
   // Property-settlement redirection (#521) — settlement context, a changed
@@ -2948,7 +2948,7 @@ export function checkSms(
     linkRow = sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}${urlMatch[0].length > 50 ? "…" : ""}`, 15);
     // Every link, not just the first: a harmless one in front hid the bad one.
     if (linksToCheck(urlMatch).some((link) => checkUrl(link, blocklist, region).score > 40)) {
-      sig.add("message", "...and that link looks dodgy too", 20);
+      sig.add("message", "...and that link looks suspicious too", 20);
     }
   }
 
@@ -2966,7 +2966,7 @@ export function checkSms(
     /send\s+[Yy](es)?\s+to\s+(get|receive|access|activat)/i.test(text) ||
     /copy\s+(the\s+|this\s+|that\s+)?(link|url)\s+(into|to)\s+your\s+browser/i.test(text);
   if (replyBypass) {
-    sig.add("message", "'Reply Y' trick detected — scammers tell you to reply first so links become tappable, bypassing your phone's spam filters", 25);
+    sig.add("message", "Asks you to reply 'Y' first — your reply makes the links work and gets past your phone's spam filter", 25);
   }
 
   // QR-code "quishing" prompts (D11 / part of roadmap). The URL hides inside an
@@ -2983,7 +2983,7 @@ export function checkSms(
       // clean. Reuses the flag and +20 score — the existing wording already
       // describes this variant correctly.
       /\b(?:attachment|attached|(?:attached\s+)?(?:pdf|file|document|invoice))\s+(?:\w+\s+){0,2}?(?:contains?|includes?|has)\s+(?:a\s+|the\s+)?qr\s*code\b/i.test(text)) {
-    sig.add("message", "QR code scan prompt — 'quishing' attacks hide malicious URLs inside QR images to dodge link scanners", 20);
+    sig.add("message", "Asks you to scan a QR code — a harmful link can hide inside the picture, where link checkers can't see it", 20);
   }
 
   // Fake voicemail notification lures (D5 / #122). Flubot-era smishing
@@ -3015,7 +3015,7 @@ export function checkSms(
       /listen\s+(?:to\s+)?(?:your\s+)?(?:new\s+)?voicemail/i.test(text) ||
       /voicemail\s+(?:notification|alert|waiting|received|pending)/i.test(text) ||
       /missed\s+call\s+(?:notification|alert)[\s\S]{0,30}(?:click|tap|visit|listen)/i.test(text)) {
-    sig.add("message", "Fake voicemail notification — scammers send fake 'you have a new voicemail' messages to trick you into clicking a malicious link. Legitimate voicemail services never deliver audio via a separate SMS link.", 20);
+    sig.add("message", "Says you have a new voicemail — scammers send this to get you to tap a harmful link. Real voicemail services never send the recording as a link in a separate text.", 20);
   }
 
   // ClickFix "run a command" social engineering (D3 / #74 / #143). A fake
@@ -3073,7 +3073,7 @@ export function checkSms(
   // so an email carrying it still warns after the discount. See `jobOffer`.
   const easyMoneyJob = offersEasyMoneyJob(text);
   if (jobSignals >= 2 || offersUnrealisticPay(text) || easyMoneyJob) {
-    sig.add("message", "Task/job recruitment pattern — a common funnel into 'pig-butchering' investment scams; real employers don't recruit this way", easyMoneyJob ? 30 : 25);
+    sig.add("message", "Offers easy online work — real employers don't hire people this way. These jobs often lead into fake investment schemes", easyMoneyJob ? 30 : 25);
   }
 
   // The task-scam payment gate — the step that takes the money (D2 / #226 /
@@ -3156,7 +3156,7 @@ export function checkSms(
       return WEAK_CODE_ASK.test(clause) && accountContext;
     });
   if (codeHarvest || strayCodeAsk) {
-    sig.add("message", "Asks you to pass on a verification code — no legitimate service ever asks for a code it just sent you. Anyone with that code can take over the account it belongs to, which is how messaging and bank accounts are stolen. Never send it on, even to someone who seems to be a contact.", 45);
+    sig.add("message", "Asks you to pass on a code that was sent to you — never do that, even for someone you know. With that code they can take over your bank or messaging account. No real company asks for a code it just sent you.", 45);
   }
 
   // Messaging-app account-status lures — see `signals/messagingHijack`. Skipped
@@ -3193,7 +3193,7 @@ export function checkSms(
     /\b(verify|confirm|validate|activate)\b[^.!?]{0,60}\b(withdraw|withdrawal|release|unlock|claim)\b[^.!?]{0,40}\b(winnings|prize|jackpot|payout)\b/i.test(text) ||
     /\b(withdraw|release|unlock)\b[^.!?]{0,40}\b(winnings|prize|jackpot|payout)\b[^.!?]{0,60}\b(verify|confirm|validate)\b/i.test(text);
   if (withdrawalGate) {
-    sig.add("message", "Winnings held behind a verification step — the signature of fake gambling platform scams. A licensed operator verifies your identity when you sign up or when a payout is processed; none hold a balance you can see behind an extra 'verification' fee or ID upload. Money or documents sent at this step are not recoverable.", 40);
+    sig.add("message", "Says you must verify yourself before you can take out your winnings — fake betting sites do this. A real one checks who you are when you join or when it pays you, and never holds your money until you pay a fee. Money or documents you send now are gone for good.", 40);
   }
 
   // Recovery fraud, second stage (2026-10-06 roadmap D5 / #424). Base already
@@ -3225,7 +3225,7 @@ export function checkSms(
   if (recoveredClaim && releaseFee && !recoveryAdvice) {
     sig.add(
       "message",
-      "Says your lost money has been recovered but needs a fee to release it — recovery fraud. No police force, regulator or bank charges you to return recovered funds. This is the same scammer, or one who bought the victim list, coming back for a second payment.",
+      "Says your lost money was found, but you must pay a fee to get it — no police force, regulator or bank charges for that. It's the same scammer, or one who bought your details, coming back for more.",
       35,
     );
   } else if (asksFeeForHeldMoney(text)) {
@@ -3315,8 +3315,8 @@ export function checkSms(
     // read as "nothing here", which is not what was concluded.
     sig.addDeferred(
       "message",
-      "Names a government agency, with nothing else unusual in the message — on its own that is ordinary for mail from that agency. Check anything it asks you to do by going to the official app or site yourself, not through this message.",
-      "Claims to be from a government agency — verify directly via official channels",
+      "Mentions a government agency, and nothing else looks unusual — that is normal for a message from that agency. If it asks you to do something, go to the official app or website yourself, not through this message.",
+      "Says it's from a government agency — check with the agency yourself, through its official website or app",
       25,
     );
 
@@ -3441,7 +3441,7 @@ export function checkSms(
     // "USPS: your package is out for delivery today. No action needed." reached
     // likely_scam (45) while its AU twin scored 0.
     if (brandInHostname) {
-      sig.add("message", "Claims to be from a well-known company — verify by logging in directly through the official app or website, not via any link in this message", 20);
+      sig.add("message", "Says it's from a well-known company — check by opening the official app or website yourself, not a link in this message", 20);
     } else {
       // A link to the brand's own site is the same kind of fact as its name —
       // it is where the genuine message sends you — so it may not settle this
@@ -3464,8 +3464,8 @@ export function checkSms(
       const ownSiteLink = onlyNamedBrand ? linkRow : undefined;
       sig.addDeferred(
         "message",
-        "Names a well-known company, with nothing else unusual in the message — on its own that is ordinary for mail from that company. If it asks you to do something, go to the official app or website yourself rather than through this message.",
-        "Claims to be from a well-known company — verify by logging in directly through the official app or website, not via any link in this message",
+        "Mentions a well-known company, and nothing else looks unusual — that is normal for a message from that company. If it asks you to do something, go to the official app or website yourself, not through this message.",
+        "Says it's from a well-known company — check by opening the official app or website yourself, not a link in this message",
         20,
         { notCorroboratedBy: ownSiteLink },
       );
@@ -3491,11 +3491,11 @@ export function checkSms(
   // guard and can still corroborate — see __tests__/callbackSmsBenignCorpus
   // for the measured number and why it differs from the issue's estimate.
   if (!callbackComposite && CALL_PROMPT.test(withoutCardNumberAdvice(text))) {
-    const asksYouToCall = "Asks you to call a number — scammers use this to run up your phone bill or gather info";
+    const asksYouToCall = "Asks you to call a number — scammers do this to get your details or to run up your phone bill";
     if (onlyOffersToAnswerQuestions(text)) {
       sig.addDeferred(
         "message",
-        "Gives a number to call if you have questions, with nothing else unusual in the message — that is ordinary on a bill or a booking. If you do want to ring, use the number on the company's own website or a past bill rather than the one in this message.",
+        "Gives a number to call if you have questions, and nothing else looks unusual — that is normal on a bill or a booking. If you want to call, use the number on the company's own website or on an old bill, not the one in this message.",
         asksYouToCall,
         20,
         { discountable: true },
@@ -3530,7 +3530,7 @@ export function checkSms(
   // (brand mention + this row + the callback composite) before this guard,
   // for one underlying observation.
   if (!callbackComposite && cryptoToadHit && hasPhoneNumber && mentionsCalling && !hasUrl) {
-    sig.add("message", `Crypto exchange asking you to phone them — ${cryptoToadHit} and other exchanges never ring customers or ask you to call about account security. The scam happens on the call: they'll talk you through handing over 2FA codes or moving funds to a "safe wallet". Hang up and log in through the official app instead.`, 30);
+    sig.add("message", `Wants you to phone a crypto company — ${cryptoToadHit} and companies like it never ask you to call about your account's security. On the call, scammers get your security codes or have you move your money to a "safe wallet". Hang up and use the official app instead.`, 30);
   }
 
   // Grammar/typo signals.
@@ -3546,7 +3546,7 @@ export function checkSms(
   // unambiguous misspellings but are anchored too, for consistency.
   const typos = text.match(/\brecieve\b|\breciept\b|\bur\s+account\b|\bu\s+have\b|\bpls\b|\bplz\b|\bkindly\b/gi);
   if (typos && typos.length > 0) {
-    sig.add("message", "Spelling/grammar patterns common in scam messages", 10);
+    sig.add("message", "Has spelling or grammar mistakes that are common in scam messages", 10);
   }
 
   // Named fraudulent investment platforms (D4 / #104). ASIC/Scamwatch have
@@ -3824,7 +3824,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     const senderDomain = domainOf(headers.fromAddress);
     const suspTlds = SUSPICIOUS_TLDS.find((t) => senderDomain.endsWith(t));
     if (suspTlds) {
-      sig.add("sender", `Sender email uses a dodgy domain extension (${suspTlds})`, 30);
+      sig.add("sender", `The sender's address ends in ${suspTlds} — scammers often use this ending`, 30);
     }
     // Impersonation pattern: the sender claims an official name from a domain
     // that is not that organisation's. Naming one is not enough; see claimsToBe.
@@ -3841,7 +3841,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     if (TRUSTED_HOST_SUFFIXES.length > 0 &&
         (falselyClaims(senderDomain, said) ||
           (inner !== null && falselyClaims(inner.domain, { ...said, display: inner.display })))) {
-      sig.add("sender", `Sender claims to be official but domain doesn't match — textbook impersonation`, 40);
+      sig.add("sender", "Says it's an official sender, but the address doesn't match — someone is pretending to be them", 40);
     }
   }
 
@@ -3851,13 +3851,13 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
 
   // Generic greeting
   if (/dear (customer|user|member|valued|account holder|sir|madam)/i.test(text)) {
-    sig.add("sender", "Generic greeting (e.g. 'Dear Customer') — legit orgs use your actual name", 15);
+    sig.add("sender", "Doesn't use your name (e.g. 'Dear Customer') — real companies usually do", 15);
   }
 
   // Asks to open attachment
   const opensAttachment = /open.{0,20}(attachment|file|document|invoice)/i.test(text);
   if (opensAttachment) {
-    sig.add("sender", "Prompts you to open an attachment — common malware delivery method", 25);
+    sig.add("sender", "Asks you to open an attachment — this is a common way to get harmful software onto your device", 25);
   }
 
   // SVG phishing attachment (D6 / 2026-08-09 roadmap / APWG Q2 2026, Proofpoint,
@@ -3887,7 +3887,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   // not proof of intent — see the +25 interaction note at the scoring line.
   const svgMatch = hasAttachedSvg(text);
   if (svgMatch) {
-    sig.add("sender", "SVG file attached — SVG attachments are a known phishing delivery trick: the file looks like an image but can carry hidden code that opens a fake login page in your browser. Legitimate invoices and statements are not sent as .svg.");
+    sig.add("sender", "Has an .svg file attached — it looks like a picture, but it can open a fake login page. Real bills and statements aren't sent as .svg files.");
     // De-duplicated against the generic open-attachment rule above, but only
     // when both are describing the *same* attachment. "Please open the attached
     // invoice.svg" is one file and both rules match it — charging 25 + 20
@@ -3906,9 +3906,9 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     const opensSameFile =
       opensAttachment &&
       new RegExp(String.raw`open.{0,20}(?:attachment|file|document|invoice)[^\n]{0,20}?\.svg\b`, "i").test(text);
-    if (!opensSameFile) sig.add("attachment", "Attachment is presented as a document to open", 20);
+    if (!opensSameFile) sig.add("attachment", "The attachment is described as a document for you to open", 20);
   } else if (linksToInlineSvg(text)) {
-    sig.add("link", "Links to an SVG file built into the message — a known phishing trick: it opens like an image but can carry a whole fake login page. Don't open it.", 20);
+    sig.add("link", "Links to an .svg file inside the message — it opens like a picture, but it can hold a whole fake login page. Don't open it.", 20);
   }
 
   // Device code / OAuth token phishing (D4 / #75 / FBI PSA260521). Attackers
@@ -3924,7 +3924,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     /activate\s+(your\s+)?new\s+device/i.test(text) ||
     /verify\s+(your\s+)?new\s+device/i.test(text);
   if (deviceCodeHit) {
-    sig.add("sender", "Device code phishing — scammers abuse Microsoft's OAuth device login flow to steal your account access without a fake login page. Do not enter any code at microsoft.com/devicelogin unless YOU initiated the login.", 30);
+    sig.add("sender", "Asks you to enter a sign-in code on Microsoft's website — this can give a scammer your account, with no fake page at all. Never enter a code at microsoft.com/devicelogin unless you started the sign-in yourself.", 30);
   }
 
   // TOAD / callback phishing (D2 / #102). A fake subscription or purchase
@@ -3947,9 +3947,9 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     callbackBrandHits >= 1 || (PAYMENT_BRAND_AS_SUBJECT.test(text) && hasDialableNumber(text));
 
   if (namesCoverBrand && hasCallToDispute && hasLargeAmount && hasNoUrl) {
-    sig.add("sender", "Fake subscription callback scam — this looks like a fraudulent invoice designed to make you call a scammer. No legitimate company sends a billing dispute this way. Do not call the number.", 45);
+    sig.add("sender", "Looks like a fake bill that wants you to call — the number goes to a scammer. No real company handles a wrong charge this way. Don't call it.", 45);
   } else if (callbackBrandHits >= 2 && hasCallToDispute) {
-    sig.add("sender", "Possible fake invoice callback scam — multiple fake-subscription brand names combined with a call-to-dispute pattern.", 25);
+    sig.add("sender", "May be a fake bill that wants you to call — it names several companies scammers often use, and asks you to ring about the charge.", 25);
   }
 
   const score = Math.min(sig.total(), 100);
@@ -4019,7 +4019,7 @@ export function checkPhone(number: string, region?: RegionInput): CheckResult {
     // below carries the rest -- or all of it, when there is no note.
     sig.add(
       "phone",
-      "No obvious red flags from the number format alone — caller ID can always be spoofed, so stay cautious",
+      "Nothing about the number itself looks wrong — but any number can be faked, so stay careful",
       fresh.length
         ? Math.max(spoofPoints, NOTHING_FOUND_POINTS) - spoofPoints
         : Math.max(spoofPoints, NOTHING_FOUND_POINTS),
@@ -4030,7 +4030,7 @@ export function checkPhone(number: string, region?: RegionInput): CheckResult {
   } else if (!nothingFound && spoofPoints !== 0) {
     // Points with no note of their own would otherwise leave the rows short of
     // the headline score.
-    sig.add("phone", `Caller-ID spoofing risk for this number type: ${intel.spoofingRisk.replace("_", " ")}`, spoofPoints);
+    sig.add("phone", `Risk that this kind of number is faked: ${intel.spoofingRisk.replace("_", " ")}`, spoofPoints);
   }
 
   const score = Math.min(sig.total(), 100);
@@ -4039,7 +4039,7 @@ export function checkPhone(number: string, region?: RegionInput): CheckResult {
   // evidence. "Safe" would vouch for a number that was never identified.
   if (intel.shortCode && result.verdict === "safe") {
     result.verdict = "unknown";
-    result.details = "This is a short number we can't identify. That isn't a sign of a scam, but it isn't a clean bill of health either.";
+    result.details = "This is a short number we can't identify. That doesn't mean it's a scam, but it doesn't mean it's safe either.";
   }
   result.phoneIntel = intel;
   return result;
@@ -4074,13 +4074,13 @@ export function checkCustom(text: string, blocklist?: HostLookup, region?: Regio
   const hits = allSignals.filter((w) => mentions(lower, w));
 
   if (hits.length > 0) {
-    sig.add("message", `Suspicious keywords found: "${hits.slice(0, 4).join('", "')}"`, Math.min(hits.length * 8, 60));
+    sig.add("message", `Uses words that are common in scams: "${hits.slice(0, 4).join('", "')}"`, Math.min(hits.length * 8, 60));
   }
 
   // Check for embedded URLs
   const urls = text.match(/https?:\/\/[^\s]+/gi);
   if (urls) {
-    sig.add("message", `Contains ${urls.length} link(s) — checked separately`);
+    sig.add("message", `Contains ${urls.length === 1 ? "a link" : `${urls.length} links`} — checked separately`);
     const worst = urls.map((u) => checkUrl(u, blocklist, region)).sort((a, b) => b.score - a.score)[0];
     sig.merge("link", worst, 0.5);
   }
@@ -4106,7 +4106,7 @@ export function checkCustom(text: string, blocklist?: HostLookup, region?: Regio
   }
 
   if (sig.length === 0) {
-    sig.add("message", "No obvious scam signals found in the text", 10);
+    sig.add("message", "We found nothing in the text that looks like a scam", 10);
   }
 
   const score = Math.min(sig.total(), 100);
@@ -4157,11 +4157,10 @@ function downgradeForCoverage(
     reasons.push("This doesn't read as English, and our rules are written for English text");
   }
   if (coverageGap) {
-    reasons.push("We don't have full scam-detection rules for your region yet");
+    reasons.push("We don't have all our scam rules for your region yet");
   }
   const details =
-    `${reasons.join(", and ")}, so we can't give this a clean bill of health. ` +
-    "Nothing in our universal checks flagged it — but treat that as 'not checked', not 'safe'.";
+    `${reasons.join(", and ")}, so we can't tell you it's safe. Our basic checks found nothing wrong — but treat that as 'not checked', not 'safe'.`;
   return { ...result, verdict: "unknown", details };
 }
 
@@ -4187,13 +4186,13 @@ function scoreToResult(
   // register was retired in e5ee74b, and this was the last place it survived.
   if (score < 20) {
     verdict = "safe";
-    details = "Nothing here matched our scam patterns — but stay alert anyway.";
+    details = "We found no signs of a scam — but stay careful anyway.";
   } else if (score < 45) {
     verdict = "suspicious";
-    details = "Something here looks off. Don't click any links, share personal info, or send money until you've verified this yourself.";
+    details = "Something here looks wrong. Don't click any links, give personal details or send money until you've checked it yourself.";
   } else if (score < 70) {
     verdict = "likely_scam";
-    details = "This has strong signs of a scam. Do not engage, click links, or provide any information.";
+    details = "This has strong signs of a scam. Don't reply, click links or give any information.";
   } else {
     verdict = "likely_scam";
     details = `This is almost certainly a scam. Delete it, block the sender, and report it to ${reportingBody}.`;
@@ -4249,7 +4248,7 @@ const URL_GLOBAL = /https?:\/\/[^\s<>"']+/gi;
  * present an incomplete verdict as a complete one. Consumers match on this
  * constant rather than on the wording, so the sentence stays free to change.
  */
-export const UNEXPANDED_SHORTENER_NOTE = "Shortened URL — destination could not be checked";
+export const UNEXPANDED_SHORTENER_NOTE = "Shortened link — we couldn't check where it goes";
 
 // Expands a shortened URL and merges the destination analysis into the base result.
 // If expansion fails or times out, the base result is returned unchanged.
@@ -4302,9 +4301,9 @@ async function applyExpansion(link: string, base: CheckResult, blocklist?: HostL
     else for (const f of from.flags) sig.add("link", f);
   };
   carry(base);
-  sig.add("link", `Shortened URL expanded — real destination: ${destDefanged}`);
+  sig.add("link", `We followed the shortened link — it goes to: ${destDefanged}`);
   carry(destResult);
-  if (hops.length > 1) sig.add("link", `Multi-hop chain (${hops.length} redirects) — extra suspicious`);
+  if (hops.length > 1) sig.add("link", `The link sends you on ${hops.length} times before it stops — that is extra suspicious`);
 
   const pack = resolveRegionPack(region);
   const merged = scoreToResult(mergedScore, sig, "URL", pack.coverage, pack.reportingBody);

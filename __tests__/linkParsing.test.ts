@@ -103,7 +103,7 @@ describe("a link with another address inside it", () => {
 
   it("still lists what is odd about the link itself", () => {
     expect(checkUrl(`http://shop.example.com/?next=${BAD}`, undefined, "AU").signals).toContainEqual(
-      expect.objectContaining({ text: expect.stringMatching(/^No HTTPS/), points: 0 }),
+      expect.objectContaining({ text: expect.stringMatching(/^No secure connection/), points: 0 }),
     );
   });
 
@@ -155,7 +155,7 @@ describe("a link with another address inside it", () => {
   });
 
   it("calls a government site verified only while the link stays on listed sites", () => {
-    const verified = (link: string) => checkUrl(link, undefined, "AU").flags.join("\n").includes("Verified Australian government domain");
+    const verified = (link: string) => checkUrl(link, undefined, "AU").flags.join("\n").includes("A real Australian government website");
     expect(verified("https://www.ato.gov.au/x")).toBe(true);
     expect(verified("https://www.ato.gov.au/x?next=https://my.gov.au/")).toBe(true);
     expect(verified("https://www.ato.gov.au/x?next=https://unknown.example/")).toBe(false);
@@ -339,7 +339,7 @@ describe("a link wrapped by a mail filter", () => {
   ])("reads through %s", (_, link) => {
     const result = checkUrl(link, undefined, "AU");
     expect(result.verdict).toBe("likely_scam");
-    expect(result.flags.join("\n")).toMatch(/Wrapped by an email security service/);
+    expect(result.flags.join("\n")).toMatch(/An email security service changed this link/);
   });
 
   it.each([
@@ -397,7 +397,7 @@ describe("a bad link among harmless ones", () => {
 
   it("checks a second link on the same host when it forwards elsewhere", () => {
     const text = `See https://a.example/1 https://www.google.com/maps and https://www.google.com/url?q=${BAD}`;
-    expect(checkSms(text, undefined, "AU").flags.join("\n")).toMatch(/that link looks dodgy/);
+    expect(checkSms(text, undefined, "AU").flags.join("\n")).toMatch(/that link looks suspicious/);
   });
 });
 

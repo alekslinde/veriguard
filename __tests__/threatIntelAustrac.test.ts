@@ -17,9 +17,9 @@ const ATO_HANDOFF =
   "ATO notice: there is an issue with your tax account. Please contact our officer on WhatsApp +61 412 345 678 to resolve it today.";
 
 const authorityFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Claims to be from a government agency"));
+  r.flags.find((f) => f.startsWith("Says it's from a government agency"));
 const handoffFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.includes("continue on WhatsApp or Telegram"));
+  r.flags.find((f) => f.includes("move to WhatsApp or Telegram"));
 
 describe("#425 AU — AUSTRAC impersonation", () => {
   it("names AUSTRAC as an authority", () => {

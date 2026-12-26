@@ -9,7 +9,7 @@ import { checkEmail } from "@veriguard/detect/scamDetector";
 // emails were called "textbook impersonation", among them every bank's own.
 
 const email = (from: string, subject: string, body: string) => `From: ${from}\nSubject: ${subject}\n\n${body}`;
-const mismatch = (r: { flags: string[] }) => r.flags.some((f) => f.includes("domain doesn't match"));
+const mismatch = (r: { flags: string[] }) => r.flags.some((f) => f.includes("the address doesn't match"));
 
 describe("an organisation's own mail is not impersonation", () => {
   it.each([

@@ -41,7 +41,7 @@
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
-export const WALLET_UPDATE_FLAG = "Fake crypto-wallet update with a deadline";
+export const WALLET_UPDATE_FLAG = "Tells you to update your crypto wallet by a deadline";
 
 /** Half 1: wallet products by name, and the word "wallet" itself. */
 const WALLET_TERM =
@@ -65,7 +65,7 @@ const PROTECTIVE_WORDING =
 
 /** The reader-facing row. */
 const WALLET_UPDATE_ROW =
-  `${WALLET_UPDATE_FLAG} — wallet makers do not send deadline "mandatory update" messages with a link. This is a phishing script used against MetaMask, Trust Wallet, Ledger and Trezor users, and the site it leads to asks for your recovery phrase. Update only from inside the app or the maker's own site, typed in yourself, and never type your recovery phrase into a website.`;
+  `${WALLET_UPDATE_FLAG} — wallet companies don't send messages like this with a link. The website asks for your recovery phrase, and anyone who has it can take your money. Scammers do this to people who use MetaMask, Trust Wallet, Ledger and Trezor. Update only inside the app or on the maker's own site, and never type your recovery phrase into a website.`;
 
 /**
  * The composite, at 35 on sms and email, the channels the other gated

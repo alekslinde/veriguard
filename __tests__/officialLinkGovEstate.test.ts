@@ -146,7 +146,7 @@ describe("a real .gov link does not clear a credential ask", () => {
     ["DMV: confirm your password at https://www.dmv.ca.gov", "suspicious"],
   ] as const)("still flags: %s", (text, verdict) => {
     const r = checkSms(text, undefined, "US");
-    expect(r.flags.some((f) => f.startsWith("Asks for sensitive info"))).toBe(true);
+    expect(r.flags.some((f) => f.startsWith("Asks for private details"))).toBe(true);
     expect(r.verdict).toBe(verdict);
   });
 

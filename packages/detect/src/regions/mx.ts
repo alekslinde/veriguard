@@ -65,7 +65,7 @@ export const MX: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Mexico and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the Guardia Nacional or the Fiscalía General de la República.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Mexico, and never contact anyone to demand money. Report it to the Guardia Nacional or the Fiscalía General de la República.",
 
   // Mexican transfers use CLABE, an 18-digit bank/branch-encoding account
   // number — a routing identifier in the same sense as a BSB or sort code.
@@ -75,7 +75,7 @@ export const MX: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the CNBV publishes public warnings about unauthorised financial service providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the CNBV publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -109,13 +109,13 @@ export const MX: RegionDefinition = {
     // length 10; 800 classifies as TOLL_FREE.
     premiumPrefixes: ["0900"],
     premiumFlag:
-      "Premium rate number — Mexican 900 numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Mexican 900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 911 is already universal (NANP). No additional Mexican emergency
     // numbers outside the universal set.
     emergencyNumbers: [],
     // Mexico's toll-free range is 800, matching the NANP shape but distinct
     // metadata — libphonenumber classifies it directly.
     tollFreeFlag:
-      "Free-call 800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
   },
 };

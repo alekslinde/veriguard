@@ -54,7 +54,7 @@ describe("brands and agencies", () => {
 });
 
 describe("PayPal and QuickBooks as callback-invoice cover", () => {
-  const COVER = /^Fake subscription callback scam/;
+  const COVER = /^Looks like a fake bill that wants you to call/;
   const covered = (r: { flags: string[] }) => r.flags.some((f) => COVER.test(f));
 
   it.each([

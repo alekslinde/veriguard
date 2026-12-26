@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { checkEmail, checkSms } from "@veriguard/detect/scamDetector";
 import { LOAN_FEE_FLAG, PRIZE_FEE_FLAG, REMOVAL_FEE_FLAG } from "../packages/detect/src/signals/upfrontFee";
 
-const RECOVERY = "Says your lost money has been recovered";
+const RECOVERY = "Says your lost money was found";
 const FLAGS = [PRIZE_FEE_FLAG, LOAN_FEE_FLAG, REMOVAL_FEE_FLAG, RECOVERY];
 
 const both = (text: string) => [

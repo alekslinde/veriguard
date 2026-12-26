@@ -99,13 +99,13 @@ describe("the registry holds what has been converted, and only that", () => {
     const phoneChecker = src.slice(src.indexOf("export function checkPhone"));
     const body = phoneChecker.slice(0, phoneChecker.indexOf("\n}"));
     for (const fragment of [
-      "Premium rate number",
-      "VoIP / virtual number",
-      "Wangiri scam",
-      "frequently used as a base for scam operations",
-      "Free-call numbers are routinely spoofed",
-      "Shared-cost numbers are commonly spoofed",
-      "Fixed-line area code",
+      "Expensive number to call",
+      "Internet phone number",
+      "Looks like the one-ring scam",
+      "scammers who target your region",
+      "Free-call number — scammers often fake these",
+      "Shared-cost number — scammers often fake these",
+      "Landline number — it may look local",
     ]) {
       expect(body, `checkPhone still scores "${fragment}" inline`).not.toContain(fragment);
     }

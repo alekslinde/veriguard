@@ -83,7 +83,7 @@ export const FR: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in France and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the police or via Cybermalveillance.gouv.fr.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in France, and never contact anyone to demand money. Report it to the police or via Cybermalveillance.gouv.fr.",
 
   // France transfers on IBAN; no separate routing identifier equivalent to a
   // BSB or sort code, so the composite falls back to base phrasing.
@@ -93,7 +93,7 @@ export const FR: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the AMF publishes a public blacklist of unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the AMF publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -126,17 +126,17 @@ export const FR: RegionDefinition = {
     // toll-free is 0800/0805.
     premiumPrefixes: ["0891", "0892", "0897", "0899"],
     premiumFlag:
-      "Premium rate number — French 089x numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — French 089x numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 15 (SAMU/medical), 17 (police) and 18 (fire) are France's own emergency
     // numbers and are NOT in the universal EMERGENCY_NUMBERS set (which
     // carries 112 but not these three). Matched by exact equality.
     emergencyNumbers: ["15", "17", "18"],
     // France's toll-free range is 0800, not the NANP 800.
     tollFreeFlag:
-      "Free-call 0800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 081x/082x is the shared-cost range, billed to the caller at a published
     // rate above the standard call price.
     sharedCostFlag:
-      "French 081x and 082x shared-cost numbers are billed to you at a published rate above a standard call — a message pressing you to call one for a refund or to 'confirm' anything is a common cost-shifting tactic",
+      "French 081x and 082x numbers cost more than a normal call — be careful if a message pushes you to call one for a refund or to 'confirm' something",
   },
 };

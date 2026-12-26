@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import { checkEmail, checkSms } from "@veriguard/detect/scamDetector";
 import { INVESTMENT_GROUP_FLAG, INVESTMENT_MENTOR_FLAG } from "../packages/detect/src/signals/investmentTip";
 
-const JOB = "Task/job recruitment pattern";
-const PAYROLL = "Payment details presented as recently changed";
+const JOB = "Offers easy online work";
+const PAYROLL = "Says the payment details have changed";
 const FLAGS = [JOB, PAYROLL, INVESTMENT_GROUP_FLAG, INVESTMENT_MENTOR_FLAG];
 
 const both = (text: string) => [

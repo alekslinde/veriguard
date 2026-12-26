@@ -101,10 +101,9 @@ function isMacClickFix(text: string): boolean {
 }
 
 /**
- * The reader-facing rows. Wording unchanged by the conversion, deliberately:
- * one change at a time is what makes "observationally identical" checkable.
+ * The reader-facing rows.
  *
- * These are the two strings `UNDISCOUNTED_COMPOSITES` matched by prefix, and
+ * These are the two rows `UNDISCOUNTED_COMPOSITES` matched by prefix, and
  * `scamDetector.ts` no longer imports either. That is the small, concrete
  * result of the conversion: the flag text used to be shared machinery — a
  * handle the email path held so it could find a row it had just discounted and
@@ -114,10 +113,10 @@ function isMacClickFix(text: string): boolean {
  * Exported for tests, which assert the wording a reader is shown.
  */
 export const WIN_CLICKFIX_FLAG =
-  "'Press Win+R' instruction detected — this is ClickFix social engineering: scammers trick you into running malware on your own computer disguised as a 'human verification' step";
+  "Asks you to press Win+R or run a command — this puts harmful software on your computer. Scammers dress it up as a check that you're human.";
 
 export const MAC_CLICKFIX_FLAG =
-  "'Open Terminal and paste this' instruction detected — this is the macOS ClickFix variant: a fake CAPTCHA or 'browser fix' overlay talks you into running the attacker's command yourself, usually via Spotlight and Terminal. No legitimate site or verification step ever asks for this.";
+  "Asks you to open Terminal and paste something — this runs the scammer's command on your own Mac. It may look like a check that you're human, or a fix for your browser. No real website ever asks for this.";
 
 /**
  * Both variants, at 50 on every channel they run on.

@@ -60,7 +60,7 @@ export const ES: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Spain and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the Policía Nacional or via INCIBE.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Spain, and never contact anyone to demand money. Report it to the Policía Nacional or via INCIBE.",
 
   bankIdentifiers: ["iban"],
 
@@ -68,7 +68,7 @@ export const ES: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the CNMV publishes public warnings about unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the CNMV publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -102,17 +102,17 @@ export const ES: RegionDefinition = {
     // SHARED_COST, and 900 as TOLL_FREE — all at national length 9.
     premiumPrefixes: ["0803", "0806", "0807"],
     premiumFlag:
-      "Premium rate number — Spanish 803/806/807 numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Spanish 803/806/807 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 091 (Policía Nacional) and 062 (Guardia Civil) are Spain's own emergency
     // numbers and are NOT in the universal EMERGENCY_NUMBERS set. Matched by
     // exact equality.
     emergencyNumbers: ["091", "062"],
     // Spain's toll-free range is 900.
     tollFreeFlag:
-      "Free-call 900 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 900 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 901/902 is the shared-cost range, billed to the caller above a standard
     // call rate.
     sharedCostFlag:
-      "Spanish 901/902 shared-cost numbers are billed to you above a standard call rate — a message pressing you to call one for a refund or to 'confirm' anything is a common cost-shifting tactic",
+      "Spanish 901/902 numbers cost more than a normal call — be careful if a message pushes you to call one for a refund or to 'confirm' something",
   },
 };

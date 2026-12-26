@@ -107,7 +107,7 @@ export const ZA: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in South Africa and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the SAPS or the FSCA.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in South Africa, and never contact anyone to demand money. Report it to the SAPS or the FSCA.",
 
   // South African domestic transfers use a bank account number plus a branch
   // code, which is a routing identifier in the same sense as a BSB or a sort
@@ -118,7 +118,7 @@ export const ZA: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the FSCA publishes public warnings about unauthorised financial service providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the FSCA publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -171,7 +171,7 @@ export const ZA: RegionDefinition = {
     // are in the same category, and SG is the exception that made it visible.
     premiumPrefixes: ["0862", "0900"],
     premiumFlag:
-      "Premium rate number — South African 0862 and 0900 numbers bill the caller at elevated rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — South African 0862 and 0900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 10111 (police) and 10177 (ambulance) are South Africa's own emergency
     // numbers and are NOT in the universal EMERGENCY_NUMBERS set, which
     // carries 112 but not these. Matched by exact equality, so whole numbers
@@ -180,7 +180,7 @@ export const ZA: RegionDefinition = {
     // South Africa's toll-free range is 0800. libphonenumber classifies the
     // line type, so this copy fires without an authored prefix.
     tollFreeFlag:
-      "Free-call 0800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 0860 share-call: billed to the caller at local rates.
     //
     // Names 0860 ONLY, deliberately. 0861 is also a ZA share-call range and the
@@ -196,6 +196,6 @@ export const ZA: RegionDefinition = {
     // Giving UAN its own branch is a base-layer change affecting every region
     // and wants its own probe, so it is out of scope for a data-only pack.
     sharedCostFlag:
-      "South African 0860 share-call numbers are billed to you at a local rate — a message pressing you to call one to 'verify' an account or claim a refund is a common cost-shifting tactic",
+      "South African 0860 numbers cost you a local call — be careful if a message pushes you to call one to 'verify' an account or get a refund",
   },
 };

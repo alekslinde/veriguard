@@ -13,7 +13,7 @@ import {
   SEXTORTION_FLAG,
 } from "../packages/detect/src/signals/coercionScripts";
 
-const CODE_FLAG = "Asks you to pass on a verification code";
+const CODE_FLAG = "Asks you to pass on a code that was sent to you";
 const FLAGS = [SAFE_ACCOUNT_FLAG, SEXTORTION_FLAG, ISOLATION_FLAG, REFUND_CARD_FLAG, CODE_FLAG];
 const asEmail = (body: string) => `From: Sam <sam@example.invalid>\nSubject: hello\n\n${body}`;
 

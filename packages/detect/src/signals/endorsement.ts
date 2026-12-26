@@ -37,7 +37,7 @@
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
-export const ENDORSEMENT_FLAG = "Investment pitch borrowing a public figure's name";
+export const ENDORSEMENT_FLAG = "Uses a famous person's name to sell an investment";
 
 /** Half 1, the pack-free branch: the fake-news credential. */
 const AS_SEEN_ON = /\bas\s+(?:seen|featured)\s+on\b/i;
@@ -68,7 +68,7 @@ const GROUP_INVITE =
 
 /** The reader-facing row. */
 const ENDORSEMENT_ROW =
-  `${ENDORSEMENT_FLAG} — regulators warn that scammers fake videos and news articles of well-known people to sell investments, then move victims into WhatsApp or Telegram groups. Public figures do not promote trading platforms in ads or group chats. Check the platform against your financial regulator's warning list before sending anything.`;
+  `${ENDORSEMENT_FLAG} — regulators warn that scammers fake videos and news stories of famous people, then move you to a WhatsApp or Telegram group. Famous people don't promote trading platforms in ads or group chats. Check your financial regulator's warning list before you send anything.`;
 
 /**
  * The composite, at 30 on sms and email, the channels the other gated

@@ -56,7 +56,7 @@ import { checkSms, checkEmail, checkCustom } from "@veriguard/detect/scamDetecto
 // every decision and every verdict and still change what each one is worth.
 
 /** How a reader identifies the row. Deliberately the prose, not an id. */
-const FLAG = "Earnings held behind a task you must pay to complete";
+const FLAG = "Asks you to pay before you can get money you earned";
 
 const asEmail = (body: string) =>
   `From: Payroll <hr.team.9912@gmail.com>\nSubject: hi\n\n${body}`;
@@ -605,5 +605,5 @@ function expectRow(
   // The claim that actually defeats this scam is that no employer charges you to
   // be paid, so it is pinned as something a reader sees rather than left to the
   // flag prefix above.
-  expect(rows[0].text).toMatch(/deposit funds to release your own wages/i);
+  expect(rows[0].text).toMatch(/asks you to pay to get your wages/i);
 }

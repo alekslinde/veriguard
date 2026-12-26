@@ -15,7 +15,7 @@ import { checkSms, checkEmail } from "@veriguard/detect/scamDetector";
 // where it names an identifier (AU, by its BSB), and not otherwise.
 
 const redirectFlag = (flags: string[]) =>
-  flags.find((f) => f.startsWith("Payment details presented as recently changed"));
+  flags.find((f) => f.startsWith("Says the payment details have changed"));
 
 describe("#566 — changed account, business payment, time pressure", () => {
   it.each([

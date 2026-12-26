@@ -20,11 +20,11 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 // the proposed phrases would have double-scored against them.
 
 const codeFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Asks you to pass on a verification code"));
+  r.flags.find((f) => f.startsWith("Asks you to pass on a code that was sent to you"));
 const statusFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Claims a messaging account has been flagged"));
+  r.flags.find((f) => f.startsWith("Says there is a problem with your messaging account"));
 const gateFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Earnings held behind a task"));
+  r.flags.find((f) => f.startsWith("Asks you to pay before you can get money you earned"));
 
 describe("#227 — verification-code harvesting", () => {
   const scams: [string, string][] = [
@@ -163,7 +163,7 @@ describe("#227 — messaging-app status lures", () => {
     // The quishing regex scored this at 20 before #227. The status lure adds
     // the pretext; the QR prompt must not be scored twice.
     const r = checkSms("Your Signal account has been flagged. Scan this QR code to link your device.", undefined, "AU");
-    const qr = r.flags.filter((f) => f.startsWith("QR code scan prompt"));
+    const qr = r.flags.filter((f) => f.startsWith("Asks you to scan a QR code"));
     expect(qr).toHaveLength(1);
   });
 });
@@ -209,7 +209,7 @@ describe("#226 — task-scam payment gate", () => {
       undefined,
       "AU",
     );
-    expect(r.flags.some((f) => f.startsWith("Task/job recruitment pattern"))).toBe(true);
+    expect(r.flags.some((f) => f.startsWith("Offers easy online work"))).toBe(true);
     expect(gateFlag(r)).toBeFalsy();
   });
 });

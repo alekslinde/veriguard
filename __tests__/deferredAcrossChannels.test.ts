@@ -36,8 +36,8 @@ describe("deferred signals settle against the whole email, not just its body", (
     const result = checkEmail(impersonation, undefined, "au");
 
     // The corroborated wording, not the "nothing else unusual" alone wording.
-    expect(result.flags.join(" ")).toContain("verify directly via official channels");
-    expect(result.flags.join(" ")).not.toContain("nothing else unusual");
+    expect(result.flags.join(" ")).toContain("check with the agency yourself");
+    expect(result.flags.join(" ")).not.toContain("nothing else looks unusual");
 
     const agency = result.signals?.find((s) => s.text.includes("government agency"));
     expect(agency?.points).toBeGreaterThan(0);
@@ -60,7 +60,7 @@ describe("deferred signals settle against the whole email, not just its body", (
 
     const agency = alone.signals?.find((s) => s.text.includes("government agency"));
     expect(agency?.points ?? 0).toBe(0);
-    expect(alone.flags.join(" ")).toContain("nothing else unusual");
+    expect(alone.flags.join(" ")).toContain("nothing else looks unusual");
   });
 
   it("does not let a deferred row corroborate itself across the channel boundary", () => {
