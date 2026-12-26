@@ -1707,7 +1707,25 @@ describe("decodeWords", () => {
 
 // Mail to the check inbox may be up to 1 MB.
 describe("the cost grows no faster than the input", () => {
-  const N = 100_000;
+  const layouts = (unit: string, length: number) => {
+    const text = unit.repeat(Math.ceil(length / unit.length));
+    const line = text.replace(/\n/g, " ");
+    return [
+      text,
+      `From: a@b.example\nTo: ${line.slice(0, 1000)}\nSubject: Fwd: x\n\nFrom: a@b.example\nSent: x\nTo: ${text}`,
+      `From: ${line}\nTo: ${line}\nSubject: ${line}\n\n${GMAIL}\nFrom: ${line}\nTo: ${line}\n\nx`,
+      `From: a@b.example\nTo: b@b.example\nSubject: Re: x\n\nFrom: a@b.example\nSent: x\nTo: ${line}x\nSubject: ${line}x\n\n${text}`,
+      `${text}no\n\nFrom: a@b.example\nSent: x\nTo: b@b.example\n\n${text}`,
+      `${SAM}\n${line}\n2 messages\n${SAM} ${line}9:00\n${text}\n${BAD} 9:00\nTo: ${line}\n\n${text}`,
+    ];
+  };
+  const cost = (raw: string) => {
+    const start = performance.now();
+    unwrapForwarded(raw, { forwarded: true });
+    distillEmailContent(raw);
+    return performance.now() - start;
+  };
+
   it.each([
     "From: a@b.example\nSent: x\n", "From: a@b.example\n\n", "From:\n", "From: x,\n", "To: a,\n", "a,\n", `${GMAIL}\n`, "-----Original Message-----\n",
     "-", "- ", "=", "_", ">", "> ", "*", "* ", "From: ", "From: a To: b ", "From: a Sent: b ", "Sent:", "Begin forwarded message", "=?utf-8?B?", "[", "[a] ",
@@ -1720,20 +1738,12 @@ describe("the cost grows no faster than the input", () => {
     "Content-Type: x\n", "Content-Type: x\n\n", "From: a@b.example\nContent-Type: x\n\n", "&", "&a", "<a", "<a ", "Outlook\n", "You don't often get email from ",
     "a ", "scam ", "scam a ", "got this ", "got this in a", " in a", "check this ", "To Sam\n",
   ])("%j", (unit) => {
-    const text = unit.repeat(Math.ceil(N / unit.length));
-    const line = text.replace(/\n/g, " ");
-    for (const raw of [
-      text,
-      `From: a@b.example\nTo: ${line.slice(0, 1000)}\nSubject: Fwd: x\n\nFrom: a@b.example\nSent: x\nTo: ${text}`,
-      `From: ${line}\nTo: ${line}\nSubject: ${line}\n\n${GMAIL}\nFrom: ${line}\nTo: ${line}\n\nx`,
-      `From: a@b.example\nTo: b@b.example\nSubject: Re: x\n\nFrom: a@b.example\nSent: x\nTo: ${line}x\nSubject: ${line}x\n\n${text}`,
-      `${text}no\n\nFrom: a@b.example\nSent: x\nTo: b@b.example\n\n${text}`,
-      `${SAM}\n${line}\n2 messages\n${SAM} ${line}9:00\n${text}\n${BAD} 9:00\nTo: ${line}\n\n${text}`,
-    ]) {
-      const start = performance.now();
-      unwrapForwarded(raw, { forwarded: true });
-      distillEmailContent(raw);
-      expect(performance.now() - start).toBeLessThan(1500);
+    const short = layouts(unit, 10_000);
+    for (const [i, long] of layouts(unit, 40_000).entries()) {
+      // Four times the text takes four times as long, or 16 times where it is read again from every place in it.
+      // Other work on the computer can spoil a measurement, so one that looks slow is repeated.
+      const isSlow = () => cost(long) > Math.max(100, 8 * cost(short[i]));
+      expect([1, 2, 3, 4].every(isSlow), `layout ${i}`).toBe(false);
     }
   });
 
