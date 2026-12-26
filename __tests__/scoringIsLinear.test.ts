@@ -175,15 +175,30 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     label: "a run of verbs that never reach a password",
     build: (n) => "password. " + "confirm enter ".repeat(Math.ceil(n / 14)),
   },
+  // A pattern that starts with `\s*` is tried from every character of a run of
+  // whitespace.
+  { label: "a run of line breaks", build: (n) => `Hi${"\n".repeat(n)}there` },
+  { label: "a run of spaces", build: (n) => `Hi${" ".repeat(n)}there` },
+  { label: "blank lines with spaces in them", build: (n) => `Hi${" \r\n".repeat(Math.ceil(n / 3))}there` },
+  { label: "a run of tabs between a greeting and a name", build: (n) => `Hi. Hey${"\t".repeat(n)}mum${"\t".repeat(n)}x` },
+  {
+    // Links without a scheme were trimmed with `/[.,;:!?)]+$/` after the schemed
+    // path had moved to an index scan, so the own-site case above passed while
+    // "auspost.com.au/!!!…x" was still quadratic: a run of 40,000 took 1.6s and
+    // 99,000 took 7.9s. Both kinds of link share the one index scan now.
+    label: "schemeless link with a long run of punctuation inside it",
+    build: (n) => "Track your parcel at auspost.com.au/" + "!".repeat(2 * n) + "x",
+  },
 ];
 
 /** Median of three runs, so one scheduling hiccup does not decide the result. */
-function medianMs(run: () => void): number {
-  const samples = [0, 1, 2].map(() => {
+async function medianMs(run: () => unknown): Promise<number> {
+  const samples: number[] = [];
+  for (let i = 0; i < 3; i++) {
     const t0 = performance.now();
-    run();
-    return performance.now() - t0;
-  });
+    await run();
+    samples.push(performance.now() - t0);
+  }
   return samples.sort((a, b) => a - b)[1];
 }
 
@@ -193,8 +208,28 @@ const LARGE = 8_000;
 const MAX_GROWTH = 8;
 /** Below this, the ratio is measuring timer noise rather than the algorithm. */
 const FLOOR_MS = 2;
+/** A busy machine can spoil one measurement. A slow pattern is slow in all of them. */
+const TRIES = 3;
 
-// All three message entry points, `checkEmail` included.
+async function expectLinear(name: string, run: (text: string) => unknown, build: (n: number) => string): Promise<void> {
+  let result = "";
+  for (let i = 0; i < TRIES; i++) {
+    const small = await medianMs(() => run(build(SMALL)));
+    const large = await medianMs(() => run(build(LARGE)));
+
+    // Too fast to measure is a pass: the defect this guards against is not
+    // subtle at these sizes — it was 5 seconds — so an unmeasurably quick
+    // result cannot be hiding it.
+    if (large < FLOOR_MS) return;
+
+    const growth = large / Math.max(small, 0.05);
+    if (growth < MAX_GROWTH) return;
+    result = `${name} took ${small.toFixed(1)}ms at ${SMALL} chars and ${large.toFixed(1)}ms at ${LARGE} — ${growth.toFixed(1)}× for 4× the input, which is superlinear`;
+  }
+  expect.fail(result);
+}
+
+// Every message entry point, `checkEmail` included.
 //
 // It was excluded for one commit, because it carried a *second* polynomial
 // blowup of its own: the four SVG-attachment patterns, each using three
@@ -208,68 +243,28 @@ const FLOOR_MS = 2;
 // file quietly covering two of three entry points is the "partial check
 // reporting a clean sweep" shape, and the engine's one remaining `.*?` and every
 // variable-length lookbehind in the scoring path are now gone.
+//
+// `analyzeContent` is the entry point behind a paste. Only it undoes defanging
+// and collects links written without a scheme.
 const entryPoints: Array<[string, (t: string) => unknown]> = [
   ["checkSms", (t) => checkSms(t, undefined, "AU")],
   ["checkEmail", (t) => checkEmail(t, undefined, "AU")],
   ["checkCustom", (t) => checkCustom(t, undefined, "AU")],
+  ["analyzeContent", (t) => analyzeContent(t, undefined, "AU")],
 ];
 
 describe("scoring cost grows linearly in the length of the input", () => {
   for (const [name, check] of entryPoints) {
-    it.each(adversarial)(`${name} — $label`, ({ build }) => {
-      const small = medianMs(() => check(build(SMALL)));
-      const large = medianMs(() => check(build(LARGE)));
-
-      // Too fast to measure is a pass: the defect this guards against is not
-      // subtle at these sizes — it was 5 seconds — so an unmeasurably quick
-      // result cannot be hiding it.
-      if (large < FLOOR_MS) return;
-
-      const growth = large / Math.max(small, 0.05);
-      expect(
-        growth,
-        `${name} took ${small.toFixed(1)}ms at ${SMALL} chars and ${large.toFixed(1)}ms at ${LARGE} — ${growth.toFixed(1)}× for 4× the input, which is superlinear`,
-      ).toBeLessThan(MAX_GROWTH);
-    });
+    it.each(adversarial)(`${name} — $label`, ({ build }) => expectLinear(name, check, build));
   }
 
-  // `analyzeContent` is the entry point behind a paste, and the only one that
-  // collects links written without a scheme. Those were trimmed with
-  // `/[.,;:!?)]+$/` after the schemed path had moved to an index scan, so the
-  // own-site case above passed while "auspost.com.au/!!!…x" was still quadratic:
-  // a run of 40,000 took 1.6s and 99,000 took 7.9s. No `check*` function reaches
-  // that trim with this input, which is why it has its own case; both kinds of
-  // link share the one index scan now. Timed in sequence rather than through
-  // `medianMs` because the call is async.
-  it("analyzeContent — schemeless link with a long run of punctuation inside it", async () => {
-    const build = (n: number) => "Track your parcel at auspost.com.au/" + "!".repeat(2 * n) + "x";
-    const medianAsyncMs = async (text: string) => {
-      const samples: number[] = [];
-      for (let i = 0; i < 3; i++) {
-        const t0 = performance.now();
-        await analyzeContent(text, undefined, "AU");
-        samples.push(performance.now() - t0);
-      }
-      return samples.sort((a, b) => a - b)[1];
-    };
-    const small = await medianAsyncMs(build(SMALL));
-    const large = await medianAsyncMs(build(LARGE));
-    if (large < FLOOR_MS) return;
-
-    const growth = large / Math.max(small, 0.05);
-    expect(
-      growth,
-      `analyzeContent took ${small.toFixed(1)}ms at ${SMALL} chars and ${large.toFixed(1)}ms at ${LARGE} — ${growth.toFixed(1)}× for 4× the input, which is superlinear`,
-    ).toBeLessThan(MAX_GROWTH);
-  });
-
-  it("scores a large adversarial input in a time a request can afford", () => {
+  it("scores a large adversarial input in a time a request can afford", async () => {
     // The ratio test above cannot see a cost that is linear but enormous, so
     // one absolute bound, set loosely enough to be about the algorithm rather
     // than the machine. The pre-fix figure here was ~5s at a quarter of this
     // length.
     const text = "12:34" + " ".repeat(32_000) + "-" + " ".repeat(32_000) + "x";
-    expect(medianMs(() => checkSms(text, undefined, "AU"))).toBeLessThan(2_000);
+    expect(await medianMs(() => checkSms(text, undefined, "AU"))).toBeLessThan(2_000);
   });
 
   // The email path does strictly more work than the SMS path — it runs the SMS
@@ -282,10 +277,10 @@ describe("scoring cost grows linearly in the length of the input", () => {
   // within noise of each other at every size: 22ms vs 23ms at 16 KB, 89ms vs
   // 88ms at 64 KB, 178ms vs 176ms at 128 KB. Before them, email was 8.1s against
   // SMS's 193ms at 128 KB.
-  it("does not cost disproportionately more than the SMS path", () => {
+  it("does not cost disproportionately more than the SMS path", async () => {
     const text = "12:34" + " ".repeat(16_000) + "-" + " ".repeat(16_000) + "x";
-    const sms = medianMs(() => checkSms(text, undefined, "AU"));
-    const email = medianMs(() => checkEmail(text, undefined, "AU"));
+    const sms = await medianMs(() => checkSms(text, undefined, "AU"));
+    const email = await medianMs(() => checkEmail(text, undefined, "AU"));
     expect(
       email,
       `email took ${email.toFixed(1)}ms against SMS ${sms.toFixed(1)}ms on the same text`,
