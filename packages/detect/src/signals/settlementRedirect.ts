@@ -47,7 +47,7 @@
 // email, and before this rule the whole body was discounted there (one lure
 // scored 65 by SMS and 45 by email).
 
-import { namesBankCode } from "../bankDetails";
+import { ACCOUNT_NO, namesBankCode } from "../bankDetails";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
@@ -87,7 +87,7 @@ const CHANGED_ACCOUNT = [
  * down. The region's own bank code comes from the same place.
  */
 const BANK_ASK =
-  /\b(?:bank\s+details|account\s+(?:number|no\b|details)|acc(?:ount)?\s*(?:#|no\.?)\s*\d|account\s*:?\s*\d{6,})/i;
+  /\b(?:bank\s+details|account\s+(?:number|details)|acc(?:ount)?\s*(?:#|no\.?)\s*\d|account\s*:?\s*\d{6,})/i;
 const TRANSFER = /\b(?:transfer|remit|deposit|wire|pay)\w*\b/i;
 
 /**
@@ -126,7 +126,10 @@ export const SETTLEMENT_REDIRECT_SIGNALS: readonly SignalDef[] = [
       const fires =
         SETTLEMENT_CONTEXT.test(text) &&
         CHANGED_ACCOUNT.some((re) => re.test(text)) &&
-        (BANK_ASK.test(text) || namesBankCode(ctx) || TRANSFER.test(text));
+        (BANK_ASK.test(text) ||
+          ACCOUNT_NO.test(text) ||
+          namesBankCode(ctx) ||
+          TRANSFER.test(text));
       return fires ? [{ text: SETTLEMENT_REDIRECT_ROW, source: "message" }] : [];
     },
   },

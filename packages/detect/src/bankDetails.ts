@@ -20,7 +20,10 @@ import { firstMentioned } from "./signals/shared";
 export const namesBankCode = (ctx: Context): boolean =>
   firstMentioned(ctx, ctx.pack.bankIdentifiers) !== undefined;
 
-const BANK_DETAILS = /bank details|account number|account no\b/i;
+/** "Account no 1234", but not "the old account no longer works". */
+export const ACCOUNT_NO = /\baccount\s+no\b(?!\s+(?:longer|one|more|matter)\b)/i;
+
+const BANK_DETAILS = /bank details|account number/i;
 
 export const mentionsBankDetails = (ctx: Context): boolean =>
-  BANK_DETAILS.test(ctx.original) || namesBankCode(ctx);
+  BANK_DETAILS.test(ctx.original) || ACCOUNT_NO.test(ctx.original) || namesBankCode(ctx);

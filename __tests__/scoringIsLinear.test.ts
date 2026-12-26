@@ -175,6 +175,7 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     label: "a run of verbs that never reach a password",
     build: (n) => "password. " + "confirm enter ".repeat(Math.ceil(n / 14)),
   },
+  { label: "many small fees beside larger amounts", build: (n) => "parcel pay $45 a $2.15 fee ".repeat(Math.ceil(n / 27)) },
   // A pattern that starts with `\s*` is tried from every character of a run of
   // whitespace.
   { label: "a run of line breaks", build: (n) => `Hi${"\n".repeat(n)}there` },

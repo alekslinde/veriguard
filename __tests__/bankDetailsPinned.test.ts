@@ -116,10 +116,10 @@ const cases: Array<{
     custom: { score: 10, rows: [] },
   },
   {
-    label: "only the first amount is read",
+    label: "a small customs fee beside a larger amount",
     text: "Your $45 order has a $2.15 customs fee.",
-    sms: { score: 10, rows: [] },
-    email: { score: 7, rows: [] },
+    sms: { score: 30, rows: [[FEE, 20]] },
+    email: { score: 21, rows: [[FEE, 14]] },
     custom: { score: 8, rows: [] },
   },
   // ── A small fee: a bill is not a demand ──
