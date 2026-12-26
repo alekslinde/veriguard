@@ -112,16 +112,19 @@ const RELATION_AS_SUBJECT = String.raw`(?:'s|s'|\s+(?:said|says|is|was|of|will|h
  * family member never writes.
  */
 function isAddressedAsFamily(anchor: string): boolean {
+  // One character for each run of whitespace. The vocative may start at any line
+  // break, and a `\n\s*` there would read the rest of a long run from each one.
+  const collapsed = anchor.replace(/\s+/g, (run) => (run.includes("\n") ? "\n" : " "));
   return FAMILY_RELATION_TERMS.some((r) => {
     const opening = new RegExp(
       `^\\W{0,3}(?:(?:hi|hey|hello|good\\s+\\w+)[\\s,!.]*)?\\b${r}\\b(?!${RELATION_AS_SUBJECT})`,
       "i",
     );
     const vocative = new RegExp(
-      `(?:^|[.!?]\\s+|\\n\\s*)(?:(?:hi|hey|hello|good\\s+\\w+)[\\s,!.]*)?\\b${r}\\b(?!${RELATION_AS_SUBJECT})\\s*[,!]`,
+      `(?:^|[.!?]\\s|\\n)(?:(?:hi|hey|hello|good\\s+\\w+)[\\s,!.]*)?\\b${r}\\b(?!${RELATION_AS_SUBJECT})\\s*[,!]`,
       "i",
     );
-    return opening.test(anchor) || vocative.test(anchor);
+    return opening.test(anchor) || vocative.test(collapsed);
   });
 }
 

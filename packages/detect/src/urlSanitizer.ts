@@ -67,21 +67,32 @@ export function defang(url: string): string {
 // string would leave the common case unrefanged.
 const REFANG_SCHEME = /\bh(?:xx|xt|\*\*)(ps?|tps?)?:\/\//gi;
 const REFANG_FTP = /\bfxp:\/\//gi;
+// Bracketed separators, with the whitespace that is part of the obfuscation.
+//
+// Deliberately NOT handling the unbracketed " dot " form: it rewrites ordinary
+// English ("I dot my i" → "I.my i"). Bracketed forms are unambiguous
+// obfuscation; a bare "dot" between words is usually a word.
+const BRACKETED: ReadonlyArray<[RegExp, string]> = [
+  [/[[({]\s*(?:\.|dot)\s*[\])}]\s*/i, "."],
+  [/[[({]\s*:\s*\/\s*\/\s*[\])}]\s*/, "://"],
+  [/[[({]\s*:\s*[\])}]\s*/, ":"],
+  [/[[({]\s*(?:@|at)\s*[\])}]\s*/i, "@"],
+];
+
+/**
+ * Puts `plain` in place of `bracketed` and of any whitespace in front of it. A
+ * leading `\s*` in the pattern would do the same, but the engine would try it
+ * from every space of a long run.
+ */
+function unbracket(text: string, [bracketed, plain]: readonly [RegExp, string]): string {
+  const parts = text.split(bracketed);
+  return parts.map((part, i) => (i < parts.length - 1 ? part.trimEnd() : part)).join(plain);
+}
 
 export function refang(text: string): string {
-  return text
-    // Scheme first, so a mangled scheme does not survive dot-replacement.
-    .replace(REFANG_SCHEME, (m) => (/s/i.test(m) ? "https://" : "http://"))
-    .replace(REFANG_FTP, "ftp://")
-    // Bracketed separators. The spaced "dot" form needs its own pass because
-    // the surrounding whitespace is part of the obfuscation.
-    .replace(/\s*[[({]\s*(?:\.|dot)\s*[\])}]\s*/gi, ".")
-    // Deliberately NOT handling the unbracketed " dot " form: it rewrites
-    // ordinary English ("I dot my i" → "I.my i"). Bracketed forms are
-    // unambiguous obfuscation; a bare "dot" between words is usually a word.
-    .replace(/\s*[[({]\s*:\s*\/\s*\/\s*[\])}]\s*/g, "://")
-    .replace(/\s*[[({]\s*:\s*[\])}]\s*/g, ":")
-    .replace(/\s*[[({]\s*(?:@|at)\s*[\])}]\s*/gi, "@");
+  // Scheme first, so a mangled scheme does not survive dot-replacement.
+  const schemed = text.replace(REFANG_SCHEME, (m) => (/s/i.test(m) ? "https://" : "http://")).replace(REFANG_FTP, "ftp://");
+  return BRACKETED.reduce(unbracket, schemed);
 }
 
 /**

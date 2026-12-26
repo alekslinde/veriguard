@@ -41,6 +41,13 @@ describe("refang — restoring defanged URLs for analysis", () => {
     expect(refang("user[@]evil[.]tk")).toBe("user@evil.tk");
   });
 
+  it("takes the whitespace around a bracketed separator, and no other", () => {
+    expect(refang("  evil \n[.]\t tk  ok ")).toBe("  evil.tk  ok ");
+    expect(refang("https [ :// ] evil [ DOT ] tk { : } 80")).toBe("https://evil.tk:80");
+    expect(refang("user [ at ] evil ( . ) tk")).toBe("user@evil.tk");
+    expect(refang(" [.] [.] a [.]")).toBe("..a.");
+  });
+
   it("is case-insensitive about the scheme", () => {
     expect(refang("HXXPS://EVIL[.]TK/a")).toBe("https://EVIL.TK/a");
   });
