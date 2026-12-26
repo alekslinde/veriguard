@@ -48,6 +48,8 @@ import {
   REQUEST_SIGNALS,
   REWARD_SIGNALS,
 } from "./signals/rewardAndRequest";
+import { BANK_DETAIL_SIGNALS, PAYMENT_CHANGE_SIGNALS } from "./signals/bankDetailAsks";
+import { SMALL_FEE_SIGNALS } from "./signals/smallFee";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
@@ -69,7 +71,6 @@ import { bodyAfterHeaders } from "./messageBody";
 // Re-exported for the tests that import it from here.
 export { containsLoose } from "./looseMatch";
 import { containsLoose } from "./looseMatch";
-import { KEYS_BY_POST_PHRASES } from "./regions/base";
 import type { CheckResult, HostLookup, Signal, SignalSource } from "./engineTypes";
 
 // ScamType and CheckResult live in engineTypes.ts to break the import cycle
@@ -2511,10 +2512,7 @@ export function checkSms(
 ): CheckResult {
   const channel = options?.channel ?? "sms";
   const PACK = resolveRegionPack(region);
-  const {
-    brandMentions: BRAND_MENTIONS,
-    bankIdentifiers: BANK_IDENTIFIERS,
-  } = PACK;
+  const BRAND_MENTIONS = PACK.brandMentions;
   const CRYPTO_TOAD_BRANDS = PACK.cryptoExchanges;
   const sig = new Signals();
   const lower = text.toLowerCase();
@@ -2545,70 +2543,10 @@ export function checkSms(
   addKeywordSignals(sig, text, PACK, URGENCY_SIGNALS, channel);
   addKeywordSignals(sig, text, PACK, SECRECY_SIGNALS, channel);
 
-  // Small-fee payment lure. A trivial amount — a few dollars of "customs",
-  // "redelivery" or "processing" fee — attached to a payment demand. The money
-  // is not the point: the amount is chosen to be too small to argue with, so
-  // the card details entered to pay it are the actual take.
-  //
-  // The size test is what carries the signal, which is why it is a rule of its
-  // own rather than another urgencyWords entry. A large sum reads as a scam to
-  // most people unaided and trips the existing money rules; $2.15 is the one
-  // that gets paid without a second thought. Capped at $20 — above that the
-  // "too trivial to question" property stops holding.
-  //
-  // The amount must be matched WHOLE. A pattern that reads a prefix inverts the
-  // rule: "$1,250.00" matched as "$1" and "$1500" as "$15", so the largest
-  // demands were the ones flagged as too small to question. Hence the boundary
-  // on both ends — no thousands separator, no further digit, and no bare
-  // trailing digits after a decimal group. ("$450" truncating to 45 is why the
-  // first large-fee test passed while the rule was broken; it now uses figures
-  // that cannot truncate into range.)
-  //
-  // The lookahead rejects a following digit or comma, and a period only when a
-  // digit follows it — so "$3.20." ending a sentence still matches, while
-  // "$1,250.00" and "$1500" do not.
-  //
-  // Deliberately does NOT require a currency symbol to be adjacent — "a fee of
-  // 2.15" and "$2.15 customs fee" are the same lure — but it does require a
-  // decimal or a symbol somewhere, since a bare "2" in prose is usually a count.
-  const SMALL_FEE = /(?:[$£€]\s?(\d{1,2}(?:\.\d{2})?)|\b(\d{1,2}\.\d{2}))(?![\d,]|\.\d)/;
-
-  // The framing must be a DEMAND, not a line item. "delivery fee $3.99" on a
-  // food order and "monthly service fee" on a subscription name a cost the
-  // reader has already agreed to; the lure asks them to pay something now to
-  // release something they are waiting on. So the bare "<word> fee" alternative
-  // is limited to the deliverable-release vocabulary, and the everyday billing
-  // words (delivery, service, handling, shipping) are accepted only alongside an
-  // explicit pay/release ask. Without this split a Netflix renewal notice scored
-  // 20/suspicious carrying the lure flag.
-  //
-  // "admin(?:in)?" was a typo — it matched the nonexistent "adminin fee" and
-  // missed "administration fee", which is the wording the lure actually uses.
-  const RELEASE_FEE = /\b(?:customs|import|admin(?:istration)?|clearance|release|redelivery|re-?delivery|processing|small)\s+fees?\b/i;
-  const BILLING_FEE = /\b(?:delivery|shipping|handling|service)\s+fees?\b/i;
-  const PAYMENT_ASK = /\b(?:pay|paid|payment|settle|clear|release|unlock|confirm)\b/i;
-  const feeFraming =
-    RELEASE_FEE.test(lower) ||
-    (BILLING_FEE.test(lower) && PAYMENT_ASK.test(lower)) ||
-    /\bfees?\s+(?:of|is|due)\b/i.test(lower) ||
-    /\bpay\b[^.]{0,40}\bfees?\b/i.test(lower) ||
-    /\bfees?\b[^.]{0,40}\bpay\b/i.test(lower);
-
-  const feeAmount = SMALL_FEE.exec(text);
-  if (feeAmount && feeFraming) {
-    const amount = parseFloat(feeAmount[1] ?? feeAmount[2] ?? "");
-    if (Number.isFinite(amount) && amount > 0 && amount <= 20) {
-      sig.add(
-        "message",
-        "Asks you to pay a small fee — the amount is kept low so that you don't question it. What they really want is your card details",
-        20,
-      );
-    }
-  }
-
+  addKeywordSignals(sig, text, PACK, SMALL_FEE_SIGNALS, channel);
   addKeywordSignals(sig, text, PACK, PARCEL_ADDRESS_SIGNALS, channel);
 
-  // Worked out once, because the brand rule and the veterans' benefit rule below
+  // Worked out once, because the veterans' benefit rule and the brand rule below
   // read it as well as the two rules here. See `rewardsAndAsks`.
   const wording = readRewardsAndAsks({
     text,
@@ -2623,49 +2561,7 @@ export function checkSms(
   addKeywordSignals(sig, text, PACK, REWARD_SIGNALS, channel, wording);
   addKeywordSignals(sig, text, PACK, REQUEST_SIGNALS, channel, wording);
 
-  // Rental/property bond redirect fraud (D5 / #105). Composite: a rental
-  // context plus a bank-detail ask. Neither half scores here on its own —
-  // "rental bond" is ordinary tenancy language and "bsb" already sits in
-  // REQUEST_WORDS — but together they're the signature of bond redirection.
-  //
-  // The bank-ask half draws its national identifier from the pack: "bsb" is
-  // Australian and means nothing in the UK, where the equivalent ask is a sort
-  // code. Hardcoding either would silently drop half the composite in the other
-  // region, leaving only the generic phrasings.
-  const hasRentalContext = /rental bond|holding deposit|lease agreement|property manager/i.test(text);
-  const hasBankAsk = /bank details|account number|account no\b/i.test(text) ||
-    mentionsAny(lower, BANK_IDENTIFIERS);
-  if (hasRentalContext && hasBankAsk) {
-    sig.add("message", "Asks about bank details for a rental bond — scammers break into these conversations to steal the bond. If bank details change, call the agency on the number on its official website, never one in the message.", 25);
-  }
-
-  // Keys-by-post, gated (D3 / #180). On its own this is an ordinary move-in
-  // message, so it never scores alone. Alongside a deposit ask it completes the
-  // remote-landlord script — no viewing, no handover, money up front — which is
-  // the part that makes the scam work. Scored modestly: the deposit phrasing in
-  // REQUEST_WORDS already carries the main weight, and this only corroborates.
-  const hasDepositAsk = /deposit/i.test(text);
-  if (mentionsAny(lower, KEYS_BY_POST_PHRASES) && (hasDepositAsk || hasBankAsk)) {
-    sig.add("message", "Offers to post you the keys once you pay a deposit — a fake landlord is always away, so nobody can show you the home. Never pay a deposit until you, or someone you trust, has been inside.", 15);
-  }
-
-  // Benefit-programme lures, gated (D6 / #274 / FTC consumer alert 24 Aug 2026).
-  // Currently only the US pack populates gatedBenefitPhrases (veterans' benefit
-  // programmes), but the rule reads it from the pack like every other list, so
-  // another region can fill the same slot without touching this file — and the
-  // phrases stay inside the packShadowing / entryOverlap invariants.
-  //
-  // Gated on a link or an information ask because the phrasing alone is shared
-  // with legitimate VA and veteran-charity correspondence, which already picks
-  // up +25 from the "va" authority mention. Requiring the delivery mechanism is
-  // what separates "your entitlement review is pending, confirm your SSN at
-  // <link>" from "your claim assistance appointment is confirmed for Tuesday".
-  if (
-    mentionsAny(lower, PACK.gatedBenefitPhrases) &&
-    (/https?:\/\//i.test(text) || wording.asks.length > 0 || hasBankAsk)
-  ) {
-    sig.add("message", "Offers help with veterans' benefits — scammers pretend to be the VA to get your details or a fee. The VA never charges you to make a claim and never asks for your details by text. Check your claim at va.gov, or call the VA on 1-800-827-1000.", 25);
-  }
+  addKeywordSignals(sig, text, PACK, BANK_DETAIL_SIGNALS, channel, wording);
 
   // Family impersonation, the "Hi Mum" script (D2 / #251). Scored from the
   // registry — see `signals/familyImpersonation` for the three halves, why the
@@ -2684,57 +2580,7 @@ export function checkSms(
     addFamilyImpersonationSignals(sig, text, PACK, channel);
   }
 
-  // Payment details presented as *changed* — the core of redirect fraud (D5 /
-  // #105 and invoice/BEC fraud generally). Legitimate businesses rarely change
-  // payment details mid-relationship and essentially never announce it by SMS.
-  //
-  // This is scored as its own signal rather than by listing "updated bank
-  // details" in requestWords, where it overlapped the plain "bank details"
-  // entry and silently double-scored one phrase. The qualifier is a real signal;
-  // it just has to be matched as one instead of inflating another. Requires an
-  // account-detail noun nearby so "updated your address" doesn't score.
-  const changedPaymentDetails =
-    /\b(updated?|new|changed|amended|revised)\s+(bank|payment|account|remittance)\s*(details|account|number|info)?/i.test(text) ||
-    /\b(bank|payment|account)\s+details\s+have\s+(been\s+)?(updated|changed|amended)/i.test(text);
-
-  // Invoice and payroll redirection (2026-12-06 sweep, #566). The row above
-  // needs a bank-detail ask, and in most regions that means a national
-  // identifier in the text. A supplier or payroll redirect often has none: the
-  // new account is "in the attached invoice", or the ask is simply "pay to the
-  // new account". So a changed account in a business-payment frame qualifies
-  // too, but only under time pressure. A calm "we have moved banks, update
-  // your records when convenient" is what a genuine supplier sends, and the
-  // deadline is what the scam adds so nobody phones to check. CommBank/AFP
-  // (3 Dec 2026) report AU payment-redirection reports nearly doubled year on
-  // year.
-  //
-  // Stricter than `changedPaymentDetails`, which reads any "new account" or
-  // "new payment" as a change: harmless there, where a bank-detail ask is also
-  // required, but here it put "Welcome! Your new account is ready. Your first
-  // invoice is due today." at 30. A change has to be stated outright.
-  const changedAccount =
-    /\b(bank(ing)?|payment|account|remittance)\s+details\s+(have\s+|has\s+)?(been\s+)?(updated|changed|amended)/i.test(text) ||
-    /\b(updated?|new|changed|amended|revised)\s+(bank(ing)?|remittance)\s+(details|account)\b/i.test(text) ||
-    /\bnew\s+account\s+(details|number)\b|\bto\s+(our|my|the)\s+new\s+(bank\s+)?account\b/i.test(text) ||
-    /\b(changed|switched)\s+banks?\b|\bmoved\s+to\s+a\s+new\s+bank\b/i.test(text);
-  const businessPaymentFrame =
-    /\binvoices?\b|\bpayroll\b|\bpay\s*run\b|\bsuppliers?\b|\bremit(tance)?\b|\bdirect\s+deposit\b|\bsalary\b|\boutstanding\s+(balance|payments?|amounts?)\b/i.test(text);
-  const timePressure =
-    /\burgent(ly)?\b|\bimmediately\b|\basap\b|\btoday\b|\boverdue\b|\bwithin\s+(24|48)\s+hours\b|\bbefore\s+(monday|tuesday|wednesday|thursday|friday|close\s+of\s+business|cob|end\s+of\s+(the\s+)?day|this\s+pay\s*run|the\s+deadline)\b|\bavoid\s+(late\s+fees?|penalt|delays?|disruption|suspension)/i.test(text);
-  // "I switched banks, can you update my direct deposit? I'll send the numbers."
-  // A fake employee needs no deadline: payday is one. Staff do write this, so it
-  // needs both the request and the new numbers, and not a question about the HR
-  // portal, which is where a real change is made.
-  const payrollRedirect =
-    changedAccount &&
-    /\b(?:update|change|switch|move)\s+my\s+(?:direct\s+deposit|payroll|salary|wages?|pay)\b/i.test(text) &&
-    /\b(?:routing|account|sort\s+code|bsb|iban|new\s+(?:bank\s+)?details)\b[^.!?]{0,40}\b(?:numbers?|now|below|attached|here|details|is|are)\b/i.test(text) &&
-    !/\b(?:portal|self[- ]service|intranet|workday)\b/i.test(text);
-  const invoiceRedirect = (changedAccount && businessPaymentFrame && timePressure) || payrollRedirect;
-
-  if ((changedPaymentDetails && hasBankAsk) || invoiceRedirect) {
-    sig.add("message", "Says the payment details have changed — scammers break into real email conversations and put in their own account. Before you pay, call the organisation on a number you already had, never one from the message.", invoiceRedirect ? 30 : 20);
-  }
+  addKeywordSignals(sig, text, PACK, PAYMENT_CHANGE_SIGNALS, channel);
 
   // Property-settlement redirection (#521) — settlement context, a changed
   // account, and somewhere to pay — the crypto-wallet update lure (#543) and

@@ -214,7 +214,7 @@ const REQUEST_WORDS = [
   // filtering — it only inflated the score. The two entries below carry no such
   // overlap ("account details" and "bank account" are not listed alone), so the
   // redirect-fraud signal is unaffected; the rental *context* is what escalates
-  // it, via the bond composite in checkSms.
+  // it, via the rental-bond rule in signals/bankDetailAsks.
   "new account details", "changed bank account",
   // Fake-landlord accommodation-deposit fraud (D3 / #180 / An Garda Síochána
   // advisory Aug 2026, seasonal college-intake spike). The script: the
@@ -274,7 +274,7 @@ const REQUEST_WORDS = [
 // alongside the rest of the remote-landlord script. The issue left the
 // fire-alone-or-gate decision to implementation; these are gated, because a
 // flat REQUEST_WORDS entry would flag legitimate move-in mail. Consumed by the
-// rental composite in scamDetector, never scored by themselves.
+// keys-by-post rule in signals/bankDetailAsks, never scored by themselves.
 export const KEYS_BY_POST_PHRASES = [
   "keys will be sent by post", "keys will be posted to you",
   "post the keys to you",

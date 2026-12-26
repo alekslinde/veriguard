@@ -9,7 +9,7 @@ a message without sending it anywhere.
 
 Documentation: [veriguard.app/packages](https://veriguard.app/packages).
 
-*Last reviewed: 2026-12-26.*
+*Last reviewed: 2026-12-27.*
 
 ```bash
 npm install @veriguard/detect
@@ -99,9 +99,10 @@ src/
                         coercion-script, investment-tip, upfront-fee and
                         pressure-script composites on sms and email; the enrolment-host rule on
                         url; the keyword rules that need only their own list,
-                        such as urgency words and named fake platforms; and the
-                        reward and request words. Everything else is still
-                        scored in scamDetector.ts
+                        such as urgency words and named fake platforms; the
+                        reward and request words; and the small-fee and
+                        bank-detail rules. Everything else is still scored in
+                        scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
@@ -113,6 +114,7 @@ src/
   linkWrappers.ts     ← the real address inside a Proofpoint, Outlook or Barracuda security link
   everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
   rewardsAndAsks.ts   ← which reward and request words in a message count
+  bankDetails.ts      ← whether a message mentions bank details, in the region's own terms
   jobOffer.ts         ← whether a job offers a day's pay for next to no work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
