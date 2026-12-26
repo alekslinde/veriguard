@@ -80,7 +80,10 @@
 //   4. The remaining single-condition signals, a list at a time. Begun with the
 //      rules that need only their own list (`signals/listedPhrases`), then the
 //      reward and request words, whose shared judgements arrive on the context
-//      (`rewardsAndAsks`). These are the ones the email discount is for, so
+//      (`rewardsAndAsks`), then the small fee and the rules that pair bank
+//      details with a story (`signals/bankDetailAsks`). What those share needs
+//      nothing the context lacks, so it is a function they call (`bankDetails`)
+//      and not a field. These are the ones the email discount is for, so
 //      unlike step 3 they stay inside the discounted pass: see
 //      `signals/keywordWeight` for how the declared weight and that discount are
 //      kept to one number, applied once.
@@ -145,6 +148,7 @@ import type { SignalSource } from "./engineTypes";
 import type { PhoneIntel } from "./phoneIntel";
 import type { RegionPack } from "./regions";
 import type { RewardsAndAsks } from "./rewardsAndAsks";
+import { BANK_DETAIL_SIGNALS, PAYMENT_CHANGE_SIGNALS } from "./signals/bankDetailAsks";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -172,6 +176,7 @@ import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
 import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
+import { SMALL_FEE_SIGNALS } from "./signals/smallFee";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 
@@ -628,7 +633,9 @@ export function unsatisfiableReads(
  * composites were written here
  * from the start rather than converted. The keyword rules that need only their
  * own list (`signals/listedPhrases`) are in, and so are the reward and request
- * words (`signals/rewardAndRequest`); `scamDetector.ts` still owns the rest.
+ * words (`signals/rewardAndRequest`), the small fee (`signals/smallFee`) and the
+ * bank-detail rules (`signals/bankDetailAsks`); `scamDetector.ts` still owns the
+ * rest.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -656,6 +663,9 @@ export const SIGNALS: readonly SignalDef[] = [
   ...REWARD_SIGNALS,
   ...REQUEST_SIGNALS,
   ...FREE_TEXT_WORDS_SIGNALS,
+  ...SMALL_FEE_SIGNALS,
+  ...BANK_DETAIL_SIGNALS,
+  ...PAYMENT_CHANGE_SIGNALS,
 ];
 
 /**

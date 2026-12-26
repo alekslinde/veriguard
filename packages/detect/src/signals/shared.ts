@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Aleksandr Linde
 // SPDX-License-Identifier: Apache-2.0
 
-// What the script composites have in common: which words are the sender's own,
-// sentence by sentence, and whether the message is advice about a scam.
+// What the signals have in common: which words are the sender's own, sentence by
+// sentence, whether a listed phrase is used, and whether the message is advice
+// about a scam.
 
 import { bodyAfterHeaders } from "../messageBody";
 import type { Context, Hit } from "../signalRegistry";
@@ -12,6 +13,10 @@ export const said = (ctx: Context): string =>
   ctx.channel === "email" ? bodyAfterHeaders(ctx.original) : ctx.original;
 
 export const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+|\n+/);
+
+/** The first phrase in `list` that the message uses, if any. */
+export const firstMentioned = (ctx: Context, list: readonly string[]): string | undefined =>
+  list.find((phrase) => ctx.matches?.(ctx.body, phrase));
 
 /** One message row, or none. */
 export const row = (fires: boolean, text: string): Hit[] => (fires ? [{ text, source: "message" }] : []);

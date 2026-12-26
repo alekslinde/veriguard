@@ -14,8 +14,8 @@
 //
 // ## Why a new composite, not a wider rental-bond gate
 //
-// The rental-bond composite in `checkSms` fires on rental context plus ANY
-// bank-detail ask. A genuine conveyancer's settlement email has settlement
+// The rental-bond rule (`signals/bankDetailAsks`) fires on rental context plus
+// ANY bank-detail ask. A genuine conveyancer's settlement email has settlement
 // context and a BSB and account number as a matter of course, so widening that
 // gate to settlement vocabulary would flag every one of them. What separates
 // the fraud is the claim that the details CHANGED, so that is a required half
@@ -47,6 +47,7 @@
 // email, and before this rule the whole body was discounted there (one lure
 // scored 65 by SMS and 45 by email).
 
+import { namesBankCode } from "../bankDetails";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
@@ -78,7 +79,13 @@ const CHANGED_ACCOUNT = [
   /\b(?:moved|changed|switched)\s+(?:our\s+|their\s+)?banks?\b/i,
 ];
 
-/** Half 3 — somewhere for the money to go. */
+/**
+ * Half 3 — somewhere for the money to go.
+ *
+ * Wider than `mentionsBankDetails`: "account details" and a bare run of digits
+ * count too, because the other two halves have already narrowed the message
+ * down. The region's own bank code comes from the same place.
+ */
 const BANK_ASK =
   /\b(?:bank\s+details|account\s+(?:number|no\b|details)|acc(?:ount)?\s*(?:#|no\.?)\s*\d|account\s*:?\s*\d{6,})/i;
 const TRANSFER = /\b(?:transfer|remit|deposit|wire|pay)\w*\b/i;
@@ -114,18 +121,12 @@ export const SETTLEMENT_REDIRECT_SIGNALS: readonly SignalDef[] = [
     weight: 25,
     kind: "structural",
     evaluate: (ctx: Context): Hit[] => {
-      // No matcher, no match — the pack's bank identifiers need it. See the
-      // note on `Context.matches`.
-      const matches = ctx.matches;
-      if (!matches) return [];
       const text = ctx.original;
       if (PROTECTIVE_WORDING.test(text)) return [];
-      const hasBankAsk =
-        BANK_ASK.test(text) || ctx.pack.bankIdentifiers.some((id) => matches(ctx.body, id));
       const fires =
         SETTLEMENT_CONTEXT.test(text) &&
         CHANGED_ACCOUNT.some((re) => re.test(text)) &&
-        (hasBankAsk || TRANSFER.test(text));
+        (BANK_ASK.test(text) || namesBankCode(ctx) || TRANSFER.test(text));
       return fires ? [{ text: SETTLEMENT_REDIRECT_ROW, source: "message" }] : [];
     },
   },

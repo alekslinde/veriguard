@@ -15,11 +15,7 @@ import { containsLoose } from "../looseMatch";
 import { SCAM_COACHING_PHRASES, TRANSFER_SECRECY_PHRASES } from "../regions/base";
 import type { Context } from "../signalRegistry";
 import { keywordWeight, type KeywordSignalDef } from "./keywordWeight";
-import { row } from "./shared";
-
-/** The first phrase in `list` that the message uses, if any. */
-const firstMentioned = (ctx: Context, list: readonly string[]): string | undefined =>
-  list.find((phrase) => ctx.matches?.(ctx.body, phrase));
+import { firstMentioned, row } from "./shared";
 
 // ── Urgency ─────────────────────────────────────────────────────────────────
 

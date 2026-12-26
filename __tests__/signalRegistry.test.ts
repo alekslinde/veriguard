@@ -627,20 +627,33 @@ describe("reads makes overlap and missing inputs visible", () => {
     expect(modules.length).toBeGreaterThan(0);
 
     const readsIn = (src: string) => [...src.matchAll(/\bctx\.([a-zA-Z]+)/g)].map((m) => m[1]);
-    // shared.ts holds helpers, not signals. `said(ctx)` reads `original` for
-    // whoever calls it, so the caller has to declare it. A helper that read
-    // anything else would need the same treatment below.
+    // Helpers, not signals. What one reads, it reads for whoever calls it, so
+    // the caller has to declare it. The two files are pinned as well, so a helper
+    // that starts reading something else has to be updated here.
+    const helperReads: Record<string, string[]> = {
+      said: ["original"],
+      firstMentioned: ["body", "matches"],
+      namesBankCode: ["body", "matches"],
+      mentionsBankDetails: ["original", "body", "matches"],
+    };
     const HELPERS = "shared.ts";
     expect(new Set(readsIn(readFileSync(`${dir}/${HELPERS}`, "utf8")))).toEqual(
-      new Set(["channel", "original"]),
+      new Set(["channel", "original", "body", "matches"]),
     );
+    expect(new Set(readsIn(readFileSync(`${dir}/../bankDetails.ts`, "utf8")))).toEqual(
+      new Set(["pack", "original"]),
+    );
+    const readsThroughHelpers = (src: string) =>
+      Object.entries(helperReads).flatMap(([name, reads]) =>
+        new RegExp(`\\b${name}\\(ctx\\b`).test(src) ? reads : [],
+      );
 
     for (const file of modules.filter((f) => f !== HELPERS)) {
       const src = readFileSync(`${dir}/${file}`, "utf8");
       // `ctx.x`, and the destructured local the family gate uses
       // (`const matches = ctx.matches`) reads as `ctx.matches` too.
       const touched = new Set(
-        [...readsIn(src), ...(/\bsaid\(ctx\)/.test(src) ? ["original"] : [])]
+        [...readsIn(src), ...readsThroughHelpers(src)]
           .map((read) => asRead[read])
           .filter((r): r is string => r !== undefined),
       );
@@ -656,6 +669,39 @@ describe("reads makes overlap and missing inputs visible", () => {
           `${file} reads ctx.${read} without declaring it in reads`,
         ).toBe(true);
       }
+    }
+  });
+
+  // The check above is per file, so one signal's declaration can cover for its
+  // neighbour's. This one is per signal, on messages that make the rules look.
+  it("declares every context field the signal itself reads", () => {
+    const texts = [
+      "Urgent: do not tell your bank. Update your address for the parcel.",
+      "Send the rental bond to this BSB, and I will post the keys to you.",
+      "Your va benefits claim assistance is ready.",
+      "Our bank details have changed. Pay the $2 processing fee.",
+    ];
+    for (const def of SIGNALS.filter((d) => runsOn(d, "sms"))) {
+      const undeclared = new Set<string>();
+      for (const text of texts) {
+        const full = ctx({
+          pack: resolveRegionPack(text.includes("va benefits") ? "US" : "AU"),
+          original: text,
+          body: text.toLowerCase(),
+          matches: (body, entry) => body.includes(entry),
+          rewardsAndAsks: { rewards: [], asks: [], services: [], friendlyApps: new Set<string>() },
+        });
+        def.evaluate(
+          new Proxy(full, {
+            get(target, field, receiver) {
+              const free = ["channel", "pack", ...def.reads] as string[];
+              if (!free.includes(String(field))) undeclared.add(String(field));
+              return Reflect.get(target, field, receiver);
+            },
+          }),
+        );
+      }
+      expect([...undeclared], def.id).toEqual([]);
     }
   });
 
@@ -896,6 +942,9 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("reward.", "REWARD_SIGNALS"),
     keywordList("request.", "REQUEST_SIGNALS"),
     keywordList("freetext.", "FREE_TEXT_WORDS_SIGNALS"),
+    keywordList("fee.", "SMALL_FEE_SIGNALS"),
+    keywordList("bank.", "BANK_DETAIL_SIGNALS"),
+    keywordList("change.", "PAYMENT_CHANGE_SIGNALS"),
   ];
 
   /** The channel a call names: the literal, or the variable it passes on. */
