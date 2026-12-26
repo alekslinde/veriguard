@@ -525,6 +525,18 @@ describe("reads makes overlap and missing inputs visible", () => {
     ]);
   });
 
+  it("skips a signal that needs the reward and request words when nobody read them", () => {
+    const reader = fires({ reads: ["rewardsAndAsks"], channels: ["sms", "custom"] });
+    const nothing = { rewards: [], asks: [], services: [], friendlyApps: new Set<string>() };
+    expect(registryScore(ctx(), [reader])).toEqual([]);
+    expect(registryScore(ctx({ rewardsAndAsks: nothing }), [reader])).toHaveLength(1);
+    // Free text never works them out, so a signal there could never fire.
+    expect(unsatisfiableReads(fires({ reads: ["rewardsAndAsks"], channels: ["sms"] }))).toEqual([]);
+    expect(unsatisfiableReads(fires({ reads: ["rewardsAndAsks"], channels: ["custom"] }))).toEqual([
+      "rewardsAndAsks",
+    ]);
+  });
+
   it("answers from what is present, not from the channel", () => {
     // An SMS carrying a link has a hostname, and an email whose headers failed
     // to parse does not have headers. Inferring either from the channel would
@@ -608,6 +620,7 @@ describe("reads makes overlap and missing inputs visible", () => {
       headers: "headers",
       phone: "phone",
       matches: "matches",
+      rewardsAndAsks: "rewardsAndAsks",
     };
     const dir = "packages/detect/src/signals";
     const modules = readdirSync(dir).filter((f) => f.endsWith(".ts"));
@@ -880,7 +893,16 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("foreign.", "FOREIGN_AUTHORITY_SIGNALS"),
     keywordList("platform.", "FAKE_PLATFORM_SIGNALS"),
     keywordList("identity.", "IDENTITY_REREG_SIGNALS"),
+    keywordList("reward.", "REWARD_SIGNALS"),
+    keywordList("request.", "REQUEST_SIGNALS"),
+    keywordList("freetext.", "FREE_TEXT_WORDS_SIGNALS"),
   ];
+
+  /** The channel a call names: the literal, or the variable it passes on. */
+  const channelOf = (args: string): string => {
+    const named = args.split(",").map((arg) => arg.trim());
+    return named.find((arg) => /^"(url|sms|email|phone|custom)"$/.test(arg)) ?? "channel";
+  };
 
   // A row per converted signal, or the check does not run on it.
   //
@@ -914,13 +936,12 @@ describe("a declared channel is a channel some entry point actually scores", () 
       );
       expect(calls.length, `${helper} is never called with ${list ?? "its list"}`).toBeGreaterThan(0);
       // Twice on one channel would score the rule twice.
-      const perCall = calls.map((call) => call[1].split(",").pop()?.trim());
+      const perCall = calls.map((call) => channelOf(call[1]));
       expect(new Set(perCall).size, `${helper} repeats a channel`).toBe(perCall.length);
 
       const scored = new Set<Channel>();
       for (const call of calls) {
-        const last = call[1].split(",").pop()?.trim() ?? "";
-        const literal = last.match(/^"(url|sms|email|phone|custom)"$/);
+        const literal = channelOf(call[1]).match(/^"(\w+)"$/);
         if (literal) {
           scored.add(literal[1] as Channel);
         } else {

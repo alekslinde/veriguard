@@ -19,8 +19,8 @@ import { linksStayWithSender, readsAsPasswordNotice } from "./passwordNotice";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
-import { freeMeansAvailable, isEverydayMoneyTalk } from "./everydayMoney";
 import { offersEasyMoneyJob } from "./jobOffer";
+import { askClauses, NEGATED_ASK, readRewardsAndAsks, type RewardsAndAsks } from "./rewardsAndAsks";
 import { registryScore, type Channel, type SignalDef } from "./signalRegistry";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -43,6 +43,11 @@ import {
   SECRECY_SIGNALS,
   URGENCY_SIGNALS,
 } from "./signals/listedPhrases";
+import {
+  FREE_TEXT_WORDS_SIGNALS,
+  REQUEST_SIGNALS,
+  REWARD_SIGNALS,
+} from "./signals/rewardAndRequest";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
@@ -1456,32 +1461,8 @@ function scoreLink(
 // SMS checker
 // ────────────────────────────────────────────────────────────────────────────
 
-/**
- * A clause that WARNS against sharing something, rather than asking for it.
- *
- * Module-scoped because two rules need it: the verification-code harvest rule,
- * and the credential-warning filter on REQUEST_WORDS. Evaluated per clause by
- * both — scoped to the whole message it becomes a bypass, since appending one
- * reassurance sentence would disarm the signal ("Send me the code. Never share
- * it with anyone.").
- */
-const NEGATED_ASK =
-  /\b(never|do\s?n'?o?t|don't|no\s+one|nobody|will\s+never|would\s+never)\b[^.!?]{0,40}\b(share|forward|send|give|disclose|reveal|ask|enter|type|provide)\b/i;
 const DISREGARD_NOTICE =
   /\b(if\s+you\s+did\s?n'?o?t\s+request|ignore\s+this\s+message)\b/i;
-
-/**
- * Request phrases that name a secret so sensitive the ordinary consumer use of
- * the term is the warning never to share it. Anti-fraud advice from a wallet
- * vendor, an exchange or a bank uses the exact words a phishing message does,
- * so these are the entries where a negated clause has to suppress the hit.
- *
- * Deliberately narrow: "bank details" and "password" appear in plenty of
- * legitimate asks ("update your bank details in the portal"), so a negation
- * guard over the whole REQUEST_WORDS list would weaken real signals. These
- * three have no legitimate ask at all.
- */
-const CREDENTIAL_WARNING_TERMS = ["seed phrase", "recovery phrase", "verification code"];
 
 /**
  * "New Zealand" as organisations write it in a domain: New Zealand Post is at
@@ -2109,30 +2090,6 @@ export interface MessageCheckOptions {
 }
 
 /**
- * Entries that name a service rather than request something.
- *
- * Derived from the pack, not hardcoded: a word listed in BOTH requestWords and
- * authorityMentions is by definition the name of a body, so "asks for sensitive
- * info: mygov" is a false statement about a message that merely named it. The
- * two lists already carry that fact, and reading it beats maintaining a third
- * list — an AU-only constant here missed the US "social security", which scored
- * a genuine Social Security notice at 40/suspicious.
- *
- * The crypto entries are the exception the rule does not reach: "crypto" and
- * "bitcoin" name a subject rather than a body, so they are not in
- * authorityMentions but are equally not an ask.
- */
-const SUBJECT_NOT_ASK = new Set(["crypto", "bitcoin"]);
-
-function serviceNames(pack: RegionPack): Set<string> {
-  const authorities = new Set(pack.authorityMentions.map((a) => a.toLowerCase()));
-  return new Set([
-    ...SUBJECT_NOT_ASK,
-    ...pack.requestWords.filter((w) => authorities.has(w.toLowerCase())),
-  ]);
-}
-
-/**
  * Score the family-impersonation gate from the registry, on whichever channel
  * is asking.
  *
@@ -2246,9 +2203,10 @@ function addKeywordSignals(
   pack: RegionPack,
   defs: readonly KeywordSignalDef[],
   channel: Channel,
+  rewardsAndAsks?: RewardsAndAsks,
 ): void {
   for (const row of registryScore(
-    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions },
+    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions, rewardsAndAsks },
     defs,
     channel === "email" ? "sms" : channel,
   )) {
@@ -2554,8 +2512,6 @@ export function checkSms(
   const channel = options?.channel ?? "sms";
   const PACK = resolveRegionPack(region);
   const {
-    rewardWords: REWARD_WORDS,
-    requestWords: REQUEST_WORDS,
     brandMentions: BRAND_MENTIONS,
     bankIdentifiers: BANK_IDENTIFIERS,
   } = PACK;
@@ -2652,103 +2608,20 @@ export function checkSms(
 
   addKeywordSignals(sig, text, PACK, PARCEL_ADDRESS_SIGNALS, channel);
 
-  // "claim" is a prize word in "claim your prize" and an ordinary noun in "your
-  // claim has been processed" — a Medicare or insurance claim, which is what the
-  // real sender writes. Dropped only as that noun, so the verb sense every
-  // reward lure uses still scores, and counted PER OCCURRENCE: a whole-text
-  // test let one appended sentence defuse a live lure, dropping
-  // "Congratulations! Claim your $1000 prize now. Your claim is ready." from 40
-  // to 24.
-  //
-  // The compound-noun use ("benefits claim assistance", "claim status") needs
-  // the trailing noun to disambiguate — it is administrative vocabulary, and it
-  // scored +12 on ordinary VA correspondence, reaching 37/suspicious alongside
-  // the authority mention. A reward lure says "claim your prize", never "claim
-  // assistance".
-  const CLAIM_AS_NOUN =
-    /\b(?:your|the|this|a|my|their|our)\s+claims?\b|\bclaims?\s+(?:has|have|was|were|is|are)\b|\bclaims?\s+(?:assistance|status|number|reference|form|history|decision|department|centre|center|processing|adjuster|handler|id)\b/gi;
-  const claimIsAlwaysNoun =
-    /\bclaims?\b/i.test(text) &&
-    (text.match(/\bclaims?\b/gi) ?? []).length === (text.match(CLAIM_AS_NOUN) ?? []).length;
-  // "Never share your PIN or password" is a bank's safety tip when the message
-  // offers nowhere to go. With a link or a number it may be there to reassure.
-  const offersNowhereToGo =
-    !/https?:\/\//i.test(text) && !hasDialableNumber(text) &&
-    extractBareHosts(text, PACK.suspiciousTlds).length === 0;
-  const everydayMoney = isEverydayMoneyTalk(text, !offersNowhereToGo);
-  const freeIsTime = everydayMoney && freeMeansAvailable(text);
-  const rewardHits = REWARD_WORDS.filter(
-    (w) =>
-      mentions(lower, w) &&
-      !(w === "claim" && claimIsAlwaysNoun) &&
-      !(w === "free" && freeIsTime) &&
-      // "Cash App" is a payment app, not cash on offer.
-      !(w === "cash" && everydayMoney && !/\bcash\b(?! app\b)/i.test(text)),
-  );
-  if (rewardHits.length > 0) {
-    sig.add("message", `Talks about a prize or reward: "${rewardHits.slice(0, 2).join('", "')}"`, Math.min(rewardHits.length * 12, 40));
-  }
-
-  // Service names are matched but not counted as an ask.
-  //
-  // "medicare", "mygov", "ato" sit in requestWords because naming one is part
-  // of the impersonation, not because anything was asked for. The flag said
-  // "Asks for sensitive info: mygov" about a message reading "you have a new
-  // myGov message, sign in to read it" — a false statement about the text in
-  // front of the reader, since every genuine myGov notification names myGov.
-  // They still contribute via the authority-mention rule below, which is where
-  // "this message is about a government service" belongs.
-  // A credential term inside a "never share your …" clause is anti-fraud
-  // advice, not an ask. Ledger, exchanges and banks all publish exactly this
-  // wording, and it scored 30/suspicious — flagging the warning that protects
-  // people is worse than missing it, because it teaches them the verdict is
-  // noise. Evaluated per clause, so a scam cannot buy the exemption by
-  // appending a reassurance sentence to a real ask.
-  //
-  // Split on coordinating conjunctions as well as sentence punctuation. On
-  // punctuation alone, "Enter your seed phrase to restore access but never
-  // share it with anyone" was ONE clause, so the trailing negation covered the
-  // ask and the message scored 0/safe — the evasion this guard exists to
-  // prevent, just without a full stop. Splitting here costs nothing: a genuine
-  // warning ("never share your seed phrase or recovery phrase") keeps the
-  // negation and the term in the same fragment.
-  const clauses = text.split(/[.!?\n]+|\b(?:but|however|though|although|and then)\b/i);
-  const warnedTerms = new Set(
-    [...CREDENTIAL_WARNING_TERMS, ...(offersNowhereToGo ? ["password", "pin"] : [])].filter((term) =>
-      clauses.some((c) => NEGATED_ASK.test(c) && mentions(c.toLowerCase(), term)) &&
-      !clauses.some((c) => !NEGATED_ASK.test(c) && mentions(c.toLowerCase(), term)),
-    ),
-  );
-  // A password notice whose every link goes to the site it is about.
-  const passwordIsNews = mentions(lower, "password") && isOwnPasswordNotice(text, channel, blocklist, region);
-  const requestHits = REQUEST_WORDS.filter(
-    (w) =>
-      mentions(lower, w) &&
-      !warnedTerms.has(w) &&
-      !(passwordIsNews && w === "password") &&
-      // Between friends a gift card is a present, not a payment being demanded.
-      !(everydayMoney && w === "gift card" && rewardHits.every((hit) => hit === "gift card")),
-  );
-  const SERVICE = serviceNames(PACK);
-  // A payment app is on both the request and the brand list. Between friends one
-  // mention is one fact: "Interac e-Transfer" is not two asks, and it is not a
-  // company claiming to write to you either (see the brand rule below).
-  const paymentApps = new Set(
-    everydayMoney ? REQUEST_WORDS.filter((w) => BRAND_MENTIONS.substring.includes(w)) : [],
-  );
-  const firstApp = requestHits.find((w) => paymentApps.has(w));
-  const genuineAsks = requestHits.filter(
-    (w) => !SERVICE.has(w) && (!paymentApps.has(w) || w === firstApp),
-  );
-  const namedServices = requestHits.filter((w) => SERVICE.has(w));
-  if (genuineAsks.length > 0) {
-    // A service name alongside a real ask still counts — "confirm your myGovID
-    // and tax file number" is a stronger signal than the ask by itself, because
-    // the pairing is the whole scam shape. It just cannot score on its own, so
-    // it is added to the weight rather than to the count that gates the row.
-    const weight = Math.min(genuineAsks.length * 15 + namedServices.length * 15, 50);
-    sig.add("message", `Asks for private details: "${[...genuineAsks, ...namedServices].slice(0, 2).join('", "')}"`, weight);
-  }
+  // Worked out once, because the brand rule and the veterans' benefit rule below
+  // read it as well as the two rules here. See `rewardsAndAsks`.
+  const wording = readRewardsAndAsks({
+    text,
+    pack: PACK,
+    matches: mentions,
+    hasDestination:
+      /https?:\/\//i.test(text) ||
+      hasDialableNumber(text) ||
+      extractBareHosts(text, PACK.suspiciousTlds).length > 0,
+    isOwnPasswordNotice: () => isOwnPasswordNotice(text, channel, blocklist, region),
+  });
+  addKeywordSignals(sig, text, PACK, REWARD_SIGNALS, channel, wording);
+  addKeywordSignals(sig, text, PACK, REQUEST_SIGNALS, channel, wording);
 
   // Rental/property bond redirect fraud (D5 / #105). Composite: a rental
   // context plus a bank-detail ask. Neither half scores here on its own —
@@ -2789,7 +2662,7 @@ export function checkSms(
   // <link>" from "your claim assistance appointment is confirmed for Tuesday".
   if (
     mentionsAny(lower, PACK.gatedBenefitPhrases) &&
-    (/https?:\/\//i.test(text) || genuineAsks.length > 0 || hasBankAsk)
+    (/https?:\/\//i.test(text) || wording.asks.length > 0 || hasBankAsk)
   ) {
     sig.add("message", "Offers help with veterans' benefits — scammers pretend to be the VA to get your details or a fee. The VA never charges you to make a claim and never asks for your details by text. Check your claim at va.gov, or call the VA on 1-800-827-1000.", 25);
   }
@@ -3100,6 +2973,7 @@ export function checkSms(
   const STRAY_CODE = /\b(?:(?:4|5|6|four|five|six)[\s-]?digit|verification|one[\s-]?time|login)\s(?:code|number|pin)\b[^.!?]{0,40}\b(?:to|on)\s+your\s+(?:phone|number|mobile)\b/i;
   const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|accidentally|mistakenly)\b/i;
   const READ_IT_OUT = /\b(?:tell|send|text|give|forward)\s+(?:me|it\s+to\s+me)\b|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
+  const clauses = askClauses(text);
   const strayCodeAsk = clauses.some(
     (clause) => READ_IT_OUT.test(clause) && !NEGATED_ASK.test(clause) && !DISREGARD_NOTICE.test(clause),
   ) && STRAY_CODE.test(text) && BY_MISTAKE.test(text);
@@ -3381,7 +3255,7 @@ export function checkSms(
       !gluedOnlyOnListedBrandSites(lower, glued, brandLabels, PACK.brandSuffixes)
     );
   });
-  if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => !paymentApps.has(b) && containsLoose(lower, b))) {
+  if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => !wording.friendlyApps.has(b) && containsLoose(lower, b))) {
     // Deferred for the same reason as the agency mention above: naming a brand
     // is what a genuine message from that brand does. Left scored, it also
     // became the agency mention's corroboration — postal operators sit in BOTH
@@ -3987,30 +3861,13 @@ export function checkPhone(number: string, region?: RegionInput): CheckResult {
 
 export function checkCustom(text: string, blocklist?: HostLookup, region?: RegionInput): CheckResult {
   const PACK = resolveRegionPack(region);
-  const {
-    urgencyWords: URGENCY_WORDS,
-    rewardWords: REWARD_WORDS,
-    requestWords: REQUEST_WORDS,
-  } = PACK;
   const sig = new Signals();
-  const lower = text.toLowerCase();
 
   // Homoglyph splicing — the pasted-text path carries the same evasion as
   // checkSms, and is the likelier one for a message copied out of a client.
   addSplicedWordingSignals(sig, text, PACK, "custom");
 
-  const allSignals = [...URGENCY_WORDS, ...REWARD_WORDS, ...REQUEST_WORDS];
-  // Matched through mentions() for parity with checkSms (#233). A raw
-  // includes() here meant the same pasted text scored differently depending on
-  // which box it was pasted into — "pin" fired inside "spins", "ato" inside
-  // "atomic" — and, unlike checkSms, every list was flattened into one count,
-  // so the collisions stacked: "The atomic superstore has unclaimed freebies;
-  // won't last" reached suspicious (40) on four phantom hits.
-  const hits = allSignals.filter((w) => mentions(lower, w));
-
-  if (hits.length > 0) {
-    sig.add("message", `Uses words that are common in scams: "${hits.slice(0, 4).join('", "')}"`, Math.min(hits.length * 8, 60));
-  }
+  addKeywordSignals(sig, text, PACK, FREE_TEXT_WORDS_SIGNALS, "custom");
 
   // Check for embedded URLs
   const urls = text.match(/https?:\/\/[^\s]+/gi);

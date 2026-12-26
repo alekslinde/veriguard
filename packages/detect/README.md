@@ -99,8 +99,9 @@ src/
                         coercion-script, investment-tip, upfront-fee and
                         pressure-script composites on sms and email; the enrolment-host rule on
                         url; the keyword rules that need only their own list,
-                        such as urgency words and named fake platforms.
-                        Everything else is still scored in scamDetector.ts
+                        such as urgency words and named fake platforms; and the
+                        reward and request words. Everything else is still
+                        scored in scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
@@ -111,6 +112,7 @@ src/
   hostname.ts         ← one spelling of a hostname, so that "Evil.tk." and "evil.tk" compare equal
   linkWrappers.ts     ← the real address inside a Proofpoint, Outlook or Barracuda security link
   everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
+  rewardsAndAsks.ts   ← which reward and request words in a message count
   jobOffer.ts         ← whether a job offers a day's pay for next to no work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping

@@ -78,10 +78,12 @@
 // Remaining:
 //
 //   4. The remaining single-condition signals, a list at a time. Begun with the
-//      rules that need only their own list (`signals/listedPhrases`). These are
-//      the ones the email discount is for, so unlike step 3 they stay inside the
-//      discounted pass: see `signals/keywordWeight` for how the declared weight
-//      and that discount are kept to one number, applied once.
+//      rules that need only their own list (`signals/listedPhrases`), then the
+//      reward and request words, whose shared judgements arrive on the context
+//      (`rewardsAndAsks`). These are the ones the email discount is for, so
+//      unlike step 3 they stay inside the discounted pass: see
+//      `signals/keywordWeight` for how the declared weight and that discount are
+//      kept to one number, applied once.
 //   5. Serialise the registry in CI as the signal inventory.
 //
 // ## The order-dependence question, answered
@@ -142,6 +144,7 @@ import type { EmailHeaders } from "./emailHeaders";
 import type { SignalSource } from "./engineTypes";
 import type { PhoneIntel } from "./phoneIntel";
 import type { RegionPack } from "./regions";
+import type { RewardsAndAsks } from "./rewardsAndAsks";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -156,6 +159,11 @@ import {
 } from "./signals/listedPhrases";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
+import {
+  FREE_TEXT_WORDS_SIGNALS,
+  REQUEST_SIGNALS,
+  REWARD_SIGNALS,
+} from "./signals/rewardAndRequest";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
@@ -232,7 +240,9 @@ export type Reads =
    * is already looking. Step 4 converts 75 keyword rules that all consult a pack
    * list, so this is the input most of the registry will end up declaring.
    */
-  | "matches";
+  | "matches"
+  /** Which reward and request words count, as `rewardsAndAsks` decided it. */
+  | "rewardsAndAsks";
 
 /**
  * A signal's weight, per channel where it differs.
@@ -351,6 +361,16 @@ export interface Context {
    * not redundant: it is what narrows the type, and deleting it is a type error.
    */
   matches?: (text: string, entry: string) => boolean;
+
+  /**
+   * Which reward and request words count in this message.
+   *
+   * A finding rather than an input, and here because four rules share it and one
+   * part of it checks links against the blocklist, which no signal can do. The
+   * entry point works it out once, so the rules cannot disagree. Absent on free
+   * text, which counts every listed word.
+   */
+  rewardsAndAsks?: RewardsAndAsks;
 }
 
 /**
@@ -367,6 +387,7 @@ function available(ctx: Context): Set<Reads> {
   const set = new Set<Reads>(["original", "body"]);
   if (ctx.words !== undefined) set.add("words");
   if (ctx.matches !== undefined) set.add("matches");
+  if (ctx.rewardsAndAsks !== undefined) set.add("rewardsAndAsks");
   if (ctx.hostname !== undefined) set.add("hostname");
   if (ctx.url !== undefined) set.add("url");
   if (ctx.headers !== undefined) set.add("headers");
@@ -574,6 +595,9 @@ export function unsatisfiableReads(
       // it on `phone` alone can never fire.
       case "matches":
         return channels.some((c) => c !== "phone");
+      // Worked out by the message pass, which serves texts and emails.
+      case "rewardsAndAsks":
+        return channels.some((c) => c === "sms" || c === "email");
       // A link can appear in an SMS, an email or free text, and is the whole
       // input on the url channel. Never on the phone channel.
       case "hostname":
@@ -603,8 +627,8 @@ export function unsatisfiableReads(
  * wallet-update (#543), endorsement (#547), false-alert and enrolment-host
  * composites were written here
  * from the start rather than converted. The keyword rules that need only their
- * own list (`signals/listedPhrases`) are in; `scamDetector.ts` still owns the
- * rest.
+ * own list (`signals/listedPhrases`) are in, and so are the reward and request
+ * words (`signals/rewardAndRequest`); `scamDetector.ts` still owns the rest.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -629,6 +653,9 @@ export const SIGNALS: readonly SignalDef[] = [
   ...FOREIGN_AUTHORITY_SIGNALS,
   ...FAKE_PLATFORM_SIGNALS,
   ...IDENTITY_REREG_SIGNALS,
+  ...REWARD_SIGNALS,
+  ...REQUEST_SIGNALS,
+  ...FREE_TEXT_WORDS_SIGNALS,
 ];
 
 /**
