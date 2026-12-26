@@ -18,9 +18,9 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 // shipped behaviour deliberately differs from the filing.
 
 const requestFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Asks for sensitive info"));
+  r.flags.find((f) => f.startsWith("Asks for private details"));
 const urgencyFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Urgency language detected"));
+  r.flags.find((f) => f.startsWith("Uses words that push you to act"));
 
 describe("#272 base — crypto seed-phrase solicitation", () => {
   it("flags a seed-phrase ask as a sensitive-info request", () => {
@@ -179,7 +179,7 @@ describe("#274 US — veterans benefit lures (gated)", () => {
       undefined,
       "US",
     );
-    expect(r.flags.join(" ")).toContain("Veterans-benefit lure");
+    expect(r.flags.join(" ")).toContain("Offers help with veterans' benefits");
   });
 
   it("flags a veterans lure that carries a link", () => {
@@ -188,7 +188,7 @@ describe("#274 US — veterans benefit lures (gated)", () => {
       undefined,
       "US",
     );
-    expect(r.flags.join(" ")).toContain("Veterans-benefit lure");
+    expect(r.flags.join(" ")).toContain("Offers help with veterans' benefits");
   });
 
   it("stays clean on legitimate VA correspondence with no ask or link", () => {
@@ -199,7 +199,7 @@ describe("#274 US — veterans benefit lures (gated)", () => {
       undefined,
       "US",
     );
-    expect(r.flags.join(" ")).not.toContain("Veterans-benefit lure");
+    expect(r.flags.join(" ")).not.toContain("Offers help with veterans' benefits");
   });
 
   it("is scoped to the US pack", () => {
@@ -208,7 +208,7 @@ describe("#274 US — veterans benefit lures (gated)", () => {
       undefined,
       "GB",
     );
-    expect(r.flags.join(" ")).not.toContain("Veterans-benefit lure");
+    expect(r.flags.join(" ")).not.toContain("Offers help with veterans' benefits");
   });
 });
 
@@ -227,7 +227,7 @@ describe("#271 IE — NTMA / State Savings impersonation", () => {
       "IE",
     );
     expect(r.verdict).not.toBe("safe");
-    expect(r.flags.join(" ")).toContain("Prize/reward language");
+    expect(r.flags.join(" ")).toContain("Talks about a prize or reward");
   });
 
   it("adds the no-link-sender signal when a link accompanies the NTMA name", () => {
@@ -252,7 +252,7 @@ describe("#271 IE — NTMA / State Savings impersonation", () => {
     for (const host of ["https://statesavings.ie", "https://ntma.ie"]) {
       const r = checkSms(`Log in at ${host} to check your account.`, undefined, "IE");
       expect(r.score).toBeLessThanOrEqual(baseline.score);
-      expect(r.flags.join(" ")).not.toContain("looks dodgy");
+      expect(r.flags.join(" ")).not.toContain("looks suspicious");
     }
   });
 
@@ -421,7 +421,7 @@ describe("#307 US — FEMA impersonation", () => {
       "US",
     );
     expect(withLink.score).toBeGreaterThan(withoutLink.score);
-    expect(withLink.flags.join(" ")).toContain("never initiate contact by text");
+    expect(withLink.flags.join(" ")).toContain("never contacts you first by text");
   });
 
   it("leaves bare FEMA mentions and lone urgency phrasing below threshold", () => {
@@ -450,7 +450,7 @@ describe("#307 US — FEMA impersonation", () => {
     for (const host of ["https://fema.gov", "https://disasterassistance.gov"]) {
       const r = checkSms(`Log in at ${host} to check your account.`, undefined, "US");
       expect(r.verdict).toBe("safe");
-      expect(r.flags.join(" ")).not.toContain("looks dodgy");
+      expect(r.flags.join(" ")).not.toContain("looks suspicious");
     }
   });
 

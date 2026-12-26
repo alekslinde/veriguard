@@ -37,7 +37,7 @@
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
-export const CALLBACK_SMS_FLAG = "Fake transaction callback scam";
+export const CALLBACK_SMS_FLAG = "Says you paid for something, and gives a number to call";
 
 /**
  * A completed transaction: "has been charged/debited/placed/…". Not a future
@@ -109,7 +109,7 @@ export const CALLBACK_SMS_SIGNALS: readonly SignalDef[] = [
       isTransactionCallback(ctx.original)
         ? [
             {
-              text: `${CALLBACK_SMS_FLAG} — this claims a payment or order has already gone through and invites you to ring a number to dispute it. The number reaches the scammer, not your bank or the retailer. Don't call it — contact the business directly through their official app or website instead.`,
+              text: `${CALLBACK_SMS_FLAG} — the number goes to the scammer, not to your bank or the shop. Don't call it. Open the company's official app or website yourself instead.`,
               source: "message",
             },
           ]

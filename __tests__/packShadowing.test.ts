@@ -190,7 +190,7 @@ describe("short scored entries do not fire inside longer words", () => {
     // The entries exist for a reason — this is the behaviour being preserved.
     const scam = "ATO: confirm your TFN and PIN to release your refund";
     const result = checkSms(scam, undefined, "AU");
-    expect(result.flags.some((f) => /Asks for sensitive info/i.test(f))).toBe(true);
+    expect(result.flags.some((f) => /Asks for private details/i.test(f))).toBe(true);
     expect(result.score).toBeGreaterThan(0);
   });
 
@@ -202,6 +202,6 @@ describe("short scored entries do not fire inside longer words", () => {
   it("still catches a free-prize lure", () => {
     const scam = "You have won a free prize! Claim now at http://prize.tk";
     const result = checkSms(scam, undefined, "AU");
-    expect(result.flags.some((f) => /Prize\/reward language/i.test(f))).toBe(true);
+    expect(result.flags.some((f) => /Talks about a prize or reward/i.test(f))).toBe(true);
   });
 });

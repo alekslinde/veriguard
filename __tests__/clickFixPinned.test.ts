@@ -39,8 +39,8 @@ import { checkSms, checkEmail, checkCustom } from "@veriguard/detect/scamDetecto
 //     loosens a half fails here, not in a probe months later.
 
 /** The opening words of each variant's row, which is how a reader identifies it. */
-const WIN = "'Press Win+R' instruction detected";
-const MAC = "'Open Terminal and paste this' instruction detected";
+const WIN = "Asks you to press Win+R";
+const MAC = "Asks you to open Terminal and paste something";
 
 const asEmail = (body: string) =>
   `From: Someone <someone@example.invalid>\nSubject: hi\n\n${body}`;

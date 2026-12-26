@@ -18,8 +18,8 @@ import { checkSms, checkEmail, checkCustom } from "@veriguard/detect/scamDetecto
 //   · Two other rules stand down when the callback composite fires. They do so on
 //     email too, where the composite is scored outside the body pass.
 
-const HIJACK = "Claims a messaging account has been flagged or restricted";
-const CALLBACK = "Fake transaction callback scam";
+const HIJACK = "Says there is a problem with your messaging account";
+const CALLBACK = "Says you paid for something, and gives a number to call";
 
 const asEmail = (body: string) =>
   `From: Someone <someone@example.invalid>\nSubject: hi\n\n${body}`;
@@ -354,7 +354,7 @@ describe("messaging-hijack and callback-SMS scoring", () => {
         checkEmail(asEmail(text), undefined, region),
       ]) {
         expect(points(r, "Asks you to call a number")).toEqual([]);
-        expect(points(r, "Crypto exchange asking you to phone them")).toEqual([]);
+        expect(points(r, "Wants you to phone a crypto company")).toEqual([]);
       }
     },
   );

@@ -121,7 +121,7 @@ describe("GB SMS detection", () => {
       undefined,
       "GB",
     );
-    expect(flagText(r)).toContain("never ask for personal or payment details by text");
+    expect(flagText(r)).toContain("never asks for details by text");
   });
 
   it("detects the pension-release lure", () => {
@@ -172,7 +172,7 @@ describe("GB SMS detection", () => {
       undefined,
       "GB",
     );
-    expect(flagText(r)).toContain("property bond fraud");
+    expect(flagText(r)).toContain("asks about bank details for a rental bond");
   });
 
   // Code review, finding 4 — "three" as a brand word fired on ordinary English.
@@ -190,14 +190,14 @@ describe("GB SMS detection", () => {
       undefined,
       "GB",
     );
-    expect(flagText(r)).not.toContain("asking you to phone them");
+    expect(flagText(r)).not.toContain("wants you to phone a crypto company");
   });
 
   it.each(["02079460000", "+442079460000"])(
     "still fires the TOAD composite for the dialable number %s",
     (number) => {
       const r = checkSms(`Coinbase: suspicious login. Call support on ${number} to resolve.`, undefined, "GB");
-      expect(flagText(r)).toContain("asking you to phone them");
+      expect(flagText(r)).toContain("wants you to phone a crypto company");
     },
   );
 
@@ -222,19 +222,19 @@ describe("GB URL detection", () => {
     for (const url of ["https://www.gov.uk/vehicle-tax", "https://tax.service.gov.uk/account"]) {
       const r = checkUrl(url, undefined, "GB");
       expect(r.verdict).toBe("safe");
-      expect(flagText(r)).toContain("verified uk government");
+      expect(flagText(r)).toContain("a real uk government");
     }
   });
 
   it("flags a DVLA typosquat", () => {
     const r = checkUrl("http://dvla-vehicle-tax-refund.top/login", undefined, "GB");
     expect(r.verdict).toBe("likely_scam");
-    expect(flagText(r)).toContain("impersonates \"dvla\"");
+    expect(flagText(r)).toContain('uses the name "dvla" in a web address');
   });
 
   it("flags a UK bank typosquat", () => {
     const r = checkUrl("http://barclays-secure-login.xyz", undefined, "GB");
-    expect(flagText(r)).toContain("impersonates \"barclays\"");
+    expect(flagText(r)).toContain('uses the name "barclays" in a web address');
   });
 
   it("does not flag a brand on its own national domain", () => {
@@ -245,8 +245,8 @@ describe("GB URL detection", () => {
 
   it("matches short brands on separator boundaries, not substrings", () => {
     // "bt" must hit bt-billing but not subtleshop; same rule as the AU "agl" case.
-    expect(flagText(checkUrl("http://bt-billing-refund.top", undefined, "GB"))).toContain("impersonates \"bt\"");
-    expect(flagText(checkUrl("https://subtleshop.com/x", undefined, "GB"))).not.toContain("impersonates");
+    expect(flagText(checkUrl("http://bt-billing-refund.top", undefined, "GB"))).toContain('uses the name "bt" in a web address');
+    expect(flagText(checkUrl("https://subtleshop.com/x", undefined, "GB"))).not.toContain("in a web address that isn't theirs");
   });
 
   // Code review, finding 1 — the blocker. Trusted suffixes suppress brand
@@ -261,14 +261,14 @@ describe("GB URL detection", () => {
     ["http://secure-barclays.co.uk", "barclays"],
   ])("flags a typosquat on the open registration %s", (url, brand) => {
     const r = checkUrl(url, undefined, "GB");
-    expect(flagText(r)).toContain(`impersonates "${brand}"`);
+    expect(flagText(r)).toContain(`uses the name "${brand}" in a web address`);
     expect(r.verdict).toBe("likely_scam");
   });
 
   it("still exempts eligibility-restricted suffixes", () => {
     // .gov.uk and .nhs.uk are vetted registries, so a brand name is genuine.
     for (const url of ["https://www.hmrc.gov.uk/", "https://www.nhs.uk/"]) {
-      expect(flagText(checkUrl(url, undefined, "GB"))).not.toContain("impersonates");
+      expect(flagText(checkUrl(url, undefined, "GB"))).not.toContain("in a web address that isn't theirs");
     }
   });
 
@@ -282,13 +282,13 @@ describe("GB URL detection", () => {
     "https://www.britishgas.co.uk/",
     "https://personal.natwest.com/",
   ])("does not flag the genuine site %s", (url) => {
-    expect(flagText(checkUrl(url, undefined, "GB"))).not.toContain("impersonates");
+    expect(flagText(checkUrl(url, undefined, "GB"))).not.toContain("in a web address that isn't theirs");
   });
 
   it("flags a brand used as a subdomain of another registrable domain", () => {
     // The brand owns the label only on its real site; here "evil" does.
     const r = checkUrl("http://barclays.co.uk.evil.top/login", undefined, "GB");
-    expect(flagText(r)).toContain("impersonates \"barclays\"");
+    expect(flagText(r)).toContain('uses the name "barclays" in a web address');
   });
 
   // Code review, finding 3 — "three" was in the substring list, contradicting
@@ -297,7 +297,7 @@ describe("GB URL detection", () => {
   it.each(["https://threefold.network/about", "https://threema.ch/en"])(
     "does not flag %s as brand impersonation",
     (url) => {
-      expect(flagText(checkUrl(url, undefined, "GB"))).not.toContain("impersonates");
+      expect(flagText(checkUrl(url, undefined, "GB"))).not.toContain("in a web address that isn't theirs");
     },
   );
 });
@@ -310,7 +310,7 @@ describe("GB email detection", () => {
       "GB",
     );
     expect(r.verdict).toBe("likely_scam");
-    expect(flagText(r)).toContain("domain doesn't match");
+    expect(flagText(r)).toContain("the address doesn't match");
   });
 
   it("forwards the region to the SMS body scorer", () => {
@@ -326,8 +326,8 @@ describe("GB email detection", () => {
     const gb = checkEmail(body, undefined, "GB");
     const au = checkEmail(body, undefined, "AU");
     expect(gb.score).toBeGreaterThan(au.score);
-    expect(flagText(gb)).toContain("urgency language");
-    expect(flagText(au)).not.toContain("urgency language");
+    expect(flagText(gb)).toContain("uses words that push you to act");
+    expect(flagText(au)).not.toContain("uses words that push you to act");
   });
 });
 
@@ -416,8 +416,8 @@ describe("region isolation", () => {
   it("does not treat .com.au as trusted for a UK check, or .co.uk for an AU one", () => {
     // Each region's trusted suffixes must not leak — otherwise a typosquat
     // hides behind the other country's domain convention.
-    expect(flagText(checkUrl("http://barclays-login.com.au", undefined, "GB"))).toContain("impersonates");
-    expect(flagText(checkUrl("http://commbank-login.co.uk", undefined, "AU"))).toContain("impersonates");
+    expect(flagText(checkUrl("http://barclays-login.com.au", undefined, "GB"))).toContain("in a web address that isn't theirs");
+    expect(flagText(checkUrl("http://commbank-login.co.uk", undefined, "AU"))).toContain("in a web address that isn't theirs");
   });
 
   it("scopes crypto-exchange TOAD copy to the matched brand", () => {

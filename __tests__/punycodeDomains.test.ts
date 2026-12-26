@@ -27,12 +27,12 @@ describe("mixed-script (homoglyph) domains", () => {
 
   it("flags a Latin word carrying a Cyrillic homoglyph", () => {
     const r = checkUrl(CYRILLIC_A, undefined, "AU");
-    expect(r.flags.join(" ")).toContain("Mixed-script");
+    expect(r.flags.join(" ")).toContain("Mixes in letters that only look ordinary");
     expect(r.verdict).toBe("likely_scam");
   });
 
   it("flags it wherever the homoglyph sits in the label", () => {
-    expect(checkUrl(CYRILLIC_P, undefined, "AU").flags.join(" ")).toContain("Mixed-script");
+    expect(checkUrl(CYRILLIC_P, undefined, "AU").flags.join(" ")).toContain("Mixes in letters that only look ordinary");
   });
 
   it("does not blame hyphens the domain does not have", () => {
@@ -50,14 +50,14 @@ describe("legitimate internationalised domains", () => {
     ["Japanese", "https://日本語.jp/"],
   ])("does not accuse %s of being mixed-script", (_name, url) => {
     const r = checkUrl(url, undefined, "AU");
-    expect(r.flags.join(" ")).not.toContain("Mixed-script");
+    expect(r.flags.join(" ")).not.toContain("Mixes in letters that only look ordinary");
     expect(r.verdict).toBe("safe");
   });
 
   it("still names the address as internationalised", () => {
     // Worth saying, just not worth accusing over.
     expect(checkUrl("https://münchen.de/info", undefined, "AU").flags.join(" "))
-      .toContain("Internationalised");
+      .toContain("letters from outside the English alphabet");
   });
 
   // A Latin label touching a Greek letter that shares no shape with any
@@ -74,7 +74,7 @@ describe("legitimate internationalised domains", () => {
     ["Greek delta (δ), no Latin lookalike", "https://vectorδx.com/"],
   ])("does not accuse %s of being mixed-script", (_name, url) => {
     const r = checkUrl(url, undefined, "AU");
-    expect(r.flags.join(" ")).not.toContain("Mixed-script");
+    expect(r.flags.join(" ")).not.toContain("Mixes in letters that only look ordinary");
   });
 
   // Sigma IS a Latin lookalike (it is in CONFUSABLE_LETTERS, the same set
@@ -84,7 +84,7 @@ describe("legitimate internationalised domains", () => {
   // deliberate exclusion like beta or delta above.
   it("flags a Latin word carrying a Greek sigma (σ) lookalike", () => {
     const r = checkUrl("https://paypaσl.com/verify", undefined, "AU");
-    expect(r.flags.join(" ")).toContain("Mixed-script");
+    expect(r.flags.join(" ")).toContain("Mixes in letters that only look ordinary");
   });
 });
 
@@ -151,7 +151,7 @@ describe("every path that scores a URL sees the original", () => {
     // The bare-URL branch: no scheme, so the URL regex misses it and the whole
     // string is assessed as a URL. This branch threw a ReferenceError before.
     const r = await worst("www.аuspost-redelivery.bond/pay");
-    expect(r.flags.join(" ")).toContain("Mixed-script");
+    expect(r.flags.join(" ")).toContain("Mixes in letters that only look ordinary");
   });
 
   it("detects a homoglyph behind a shortener", async () => {
@@ -164,7 +164,7 @@ describe("every path that scores a URL sees the original", () => {
       headers: { get: (n: string) => (n.toLowerCase() === "location" ? expandTo : null) },
     })) as never;
     const r = await worst("https://bit.ly/3xQz9Lm", fetcher);
-    expect(r.flags.join(" ")).toContain("Mixed-script");
+    expect(r.flags.join(" ")).toContain("Mixes in letters that only look ordinary");
   });
 });
 

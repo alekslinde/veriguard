@@ -213,7 +213,7 @@ describe("analysePhone — emergency numbers are never suspicious", () => {
       expect(
         result.flags.join(" "),
         `${number} in ${home}`,
-      ).not.toContain("too short to be real");
+      ).not.toContain("Too short to be a real number");
     }
   });
 
@@ -272,7 +272,7 @@ describe("analysePhone — scam heuristics stay ours", () => {
   it("softens elevated-volume origins to medium with balanced wording", () => {
     const intel = analysePhone("+919876543210", "AU");
     expect(intel.spoofingRisk).toBe("medium");
-    expect(intel.spoofingNotes.join(" ")).toContain("perfectly legitimate");
+    expect(intel.spoofingNotes.join(" ")).toContain("most calls from there are genuine");
   });
 
   it("rejects fabricated numbers", () => {
@@ -388,7 +388,7 @@ describe("short codes are not evidence of fabrication", () => {
     expect(result.verdict).toBe("unknown");
     expect(result.score).toBe(15);
     expect(result.phoneIntel?.shortCode).toBe(true);
-    expect(result.flags.join(" ")).not.toMatch(/fabricated|manipulated|too short/i);
+    expect(result.flags.join(" ")).not.toMatch(/made up|disguised|too short/i);
   });
 
   it.each([

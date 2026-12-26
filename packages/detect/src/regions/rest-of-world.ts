@@ -57,7 +57,7 @@ export const REST_OF_WORLD: RegionDefinition = {
   // Regulator-warned platform names are jurisdictional; the base list of
   // globally-promoted fake platforms still applies, so keep the wording generic.
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — financial regulators have issued specific warnings that this is a scam. Do not invest.`,
+    `Names a known investment scam ("${platform}") — financial regulators have warned people about it. Don't invest.`,
 
   // No NATIONAL brand list. Impersonated brands are the most region-specific
   // signal we have, and inventing a local one for an unauthored country would

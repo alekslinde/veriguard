@@ -10,7 +10,7 @@ import { BRAND_OWN_SITES } from "@veriguard/detect/regions/brandOwnSites";
 // A company's own site can carry more than its brand: lloydsbank.com. The brand
 // rules read the extra word as a squat and scored each of these 45 / likely_scam.
 
-const accused = (r: { flags: string[] }) => r.flags.some((f) => /^Impersonates|mistyped letter/.test(f));
+const accused = (r: { flags: string[] }) => r.flags.some((f) => /^Uses the name .* that isn't theirs|^One letter away from/.test(f));
 const SITES = [...BRAND_OWN_SITES];
 
 describe("companies' own sites", () => {

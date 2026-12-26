@@ -460,27 +460,27 @@ describe("coverage claims match the shipped detector", () => {
   // scores are scaled and rebalanced, so a threshold here would break on
   // unrelated tuning while proving less. The flag firing is the coverage claim.
   const SAMPLES: Array<{ id: string; text: string; flag: RegExp }> = [
-    { id: "quishing", text: "The attached PDF contains a QR code — scan it to pay your invoice.", flag: /QR code scan prompt/i },
-    { id: "rental-bond-fraud", text: "Your rental bond is due - our bank details have changed, new account number below", flag: /property bond fraud/i },
-    { id: "foreign-authority-diaspora", text: "This is the Chinese Police. A parcel in your name contained contraband.", flag: /foreign police or government authority/i },
+    { id: "quishing", text: "The attached PDF contains a QR code — scan it to pay your invoice.", flag: /Asks you to scan a QR code/i },
+    { id: "rental-bond-fraud", text: "Your rental bond is due - our bank details have changed, new account number below", flag: /asks about bank details for a rental bond/i },
+    { id: "foreign-authority-diaspora", text: "This is the Chinese Police. A parcel in your name contained contraband.", flag: /another country's police/i },
     { id: "toll-road-smishing", text: "Linkt: you have an unpaid toll of $4.80. Pay now to avoid a $195 fine.", flag: /toll/i },
-    { id: "reportcyber-cold-storage", text: "Quote the ReportCyber reference and transfer everything to the cold storage account today.", flag: /Asks for sensitive info/i },
-    { id: "stock-tips-group", text: "You're invited to our exclusive trading group, guaranteed returns — join our stock tips group.", flag: /Prize\/reward language/i },
-    { id: "courier-collection", text: "Your account is compromised. A courier will collect your card for safekeeping.", flag: /Asks for sensitive info/i },
+    { id: "reportcyber-cold-storage", text: "Quote the ReportCyber reference and transfer everything to the cold storage account today.", flag: /Asks for private details/i },
+    { id: "stock-tips-group", text: "You're invited to our exclusive trading group, guaranteed returns — join our stock tips group.", flag: /Talks about a prize or reward/i },
+    { id: "courier-collection", text: "Your account is compromised. A courier will collect your card for safekeeping.", flag: /Asks for private details/i },
     // The escalation phase, not the opener — the opener is the documented gap
     // that makes this entry `partial`. Sampling the opener here would assert a
     // signal we don't have; sampling the escalation asserts the half we do.
-    { id: "hi-mum", text: "Hi Mum, I've been in an accident and need bail money urgently", flag: /urgency/i },
-    { id: "property-settlement-redirect", text: "Ahead of Friday's property settlement please note our trust account has moved banks. Please use the new BSB 062-000, account 12345678.", flag: /Property settlement funds redirected/i },
+    { id: "hi-mum", text: "Hi Mum, I've been in an accident and need bail money urgently", flag: /push you to act/i },
+    { id: "property-settlement-redirect", text: "Ahead of Friday's property settlement please note our trust account has moved banks. Please use the new BSB 062-000, account 12345678.", flag: /bank details for a property settlement have changed/i },
     { id: "centrelink-bonus-payment", text: "You are eligible for a new Centrelink bonus payment. Confirm your myGov details to receive your bonus payment now.", flag: /bonus payment/i },
     // An invented name, so the "as seen on" branch carries it alone, with the
     // link as the call to action. `covered` again since the 2026-12-20
     // promotion; the no-link half is asserted separately below.
-    { id: "deepfake-investment", text: "BREAKING: As seen on 9News. Jane Smith reveals the AI trading platform making Aussies rich. Guaranteed returns, limited spots. https://news9-invest.com/article", flag: /Investment pitch borrowing a public figure's name/i },
+    { id: "deepfake-investment", text: "BREAKING: As seen on 9News. Jane Smith reveals the AI trading platform making Aussies rich. Guaranteed returns, limited spots. https://news9-invest.com/article", flag: /Uses a famous person's name to sell an investment/i },
     { id: "stock-tips-group", text: "I'm a senior analyst at CommSec. Join our exclusive trading group on WhatsApp for daily stock tips.", flag: /well-known company/i },
     { id: "easypark-parking-payment", text: "EasyPark: there was a problem with your parking payment. Update your card details at https://easypark-au-billing.com to avoid a fine.", flag: /well-known company/i },
-    { id: "invoice-payment-redirect", text: "Our banking details have changed. Please remit all outstanding invoices to the new account before Friday to avoid late fees.", flag: /Payment details presented as recently changed/i },
-    { id: "crypto-wallet-update", text: "MetaMask: a mandatory update is required by 1 December or you will lose access to your wallet. Update now: https://metamask-update.io", flag: /Fake crypto-wallet update/i },
+    { id: "invoice-payment-redirect", text: "Our banking details have changed. Please remit all outstanding invoices to the new account before Friday to avoid late fees.", flag: /Says the payment details have changed/i },
+    { id: "crypto-wallet-update", text: "MetaMask: a mandatory update is required by 1 December or you will lose access to your wallet. Update now: https://metamask-update.io", flag: /update your crypto wallet by a deadline/i },
   ];
 
   it("covers every sampled entry with a live signal", async () => {
@@ -510,14 +510,14 @@ describe("coverage claims match the shipped detector", () => {
     // 2026-08-10 — this test failed the moment the rule shipped, which is what
     // pinning a gap is for. Kept as a regression guard on the fix instead.
     const flags = checkSms("This is the Chinese Embassy. Pay a bond to clear your name.").flags;
-    expect(flags.some((f) => /foreign police or government authority/i.test(f))).toBe(true);
+    expect(flags.some((f) => /another country's police/i.test(f))).toBe(true);
 
     // Cloned storefronts: a lookalike is caught only for a retailer the pack
     // lists, and a ghost store has no brand to match at all (probed
     // 2026-12-22). The first assertion is the half that IS covered, so the
     // badge cannot quietly become `none` either.
     const impersonates = (url: string) =>
-      checkUrl(url, undefined, "AU").flags.some((f) => /Impersonates/i.test(f));
+      checkUrl(url, undefined, "AU").flags.some((f) => /in a web address that isn't theirs/i.test(f));
     expect(impersonates("https://ikea-australia-sale.com")).toBe(true);
     // Harvey Norman is named in the same reporting and is not listed. When it
     // is, this fails, and the entry's `detection` sentence should name it.
@@ -540,7 +540,7 @@ describe("coverage claims match the shipped detector", () => {
       undefined,
       "AU",
     );
-    expect(bare.flags.some((f) => /public figure/i.test(f))).toBe(false);
+    expect(bare.flags.some((f) => /famous person's name/i.test(f))).toBe(false);
     expect(bare.verdict).toBe("safe");
   });
 

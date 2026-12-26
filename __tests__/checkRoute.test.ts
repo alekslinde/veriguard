@@ -96,7 +96,7 @@ describe("POST /api/check region resolution", () => {
     const json = await res.json();
     expect(json.region).toBe("ZZ");
     // Universal signals still fire — the .xyz link is caught regardless.
-    expect(JSON.stringify(json.results)).toContain("Dodgy top-level domain");
+    expect(JSON.stringify(json.results)).toContain("The web address ends in");
   });
 
   it("ignores a non-string region without erroring", async () => {

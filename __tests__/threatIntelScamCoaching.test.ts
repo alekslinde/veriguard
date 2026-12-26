@@ -20,9 +20,9 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 //   in all six.
 
 const coachingFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Tells you to keep this from your bank"));
+  r.flags.find((f) => f.startsWith("Tells you to hide this from your bank"));
 const urgencyFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Urgency language detected"));
+  r.flags.find((f) => f.startsWith("Uses words that push you to act"));
 
 describe("#423 base — scam coaching", () => {
   it("flags an instruction to keep the bank out of it", () => {

@@ -408,11 +408,11 @@ export const IE: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "Revenue, the Department of Social Protection, An Post, the NTMA (State Savings) and An Garda Síochána all state they never send texts with links asking for personal or payment details — a message from one of these with a clickable link is a scam. Gardaí send Fixed Charge Notices by post only. Log in at revenue.ie, gov.ie or statesavings.ie directly instead, and contact your local Garda station about anything Garda-related.",
+    "Has a link, but this sender never asks for details that way — Revenue, the Department of Social Protection, An Post, the NTMA (State Savings) and An Garda Síochána all say so. A text from one of them with a link is a scam. Gardaí send fines (Fixed Charge Notices) by post only. Go to revenue.ie, gov.ie or statesavings.ie yourself, and ask your local Garda station about anything from the Gardaí.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Ireland and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to your local Garda station or FraudSMART.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Ireland, and never contact anyone to demand money. Report it to your local Garda station or FraudSMART.",
 
   // Ireland uses IBAN for domestic transfers rather than a sort-code-style
   // routing identifier, though legacy sort codes still appear in older systems.
@@ -420,10 +420,10 @@ export const IE: RegionDefinition = {
 
   identityRereg: IDENTITY_REREG,
   identityReregFlag:
-    "MyGovID / Revenue myAccount re-registration lure — Revenue and MyGovID never send unsolicited requests to 're-verify' or 'reactivate' your account. Go to revenue.ie or mygovid.ie directly, never via a message link.",
+    "Asks you to confirm or reactivate your MyGovID or Revenue myAccount — Revenue and MyGovID never ask for this out of the blue. Go to revenue.ie or mygovid.ie yourself, not through a link in a message.",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the Central Bank of Ireland has warned that platforms of this kind are scams, and it maintains a public list of unauthorised firms. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the Central Bank of Ireland warns that platforms like this are scams, and keeps a public list of firms with no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only. `.gov.ie` is limited to government bodies, so a
@@ -456,9 +456,9 @@ export const IE: RegionDefinition = {
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 
   legitDomains: LEGIT_DOMAINS,
-  legitDomainFlag: "Verified Irish government or public-body domain",
+  legitDomainFlag: "A real Irish government or public-body website",
   legitDomainDetails:
-    "This looks like a legitimate Irish government website. Still be cautious about what you're entering.",
+    "This looks like a real Irish government website. Still be careful about what you type in.",
 
   // senderIdFlag deliberately omitted. Ireland has no equivalent of the ACMA
   // Sender ID register — ComReg introduced an SMS sender-ID registry that blocks
@@ -471,7 +471,7 @@ export const IE: RegionDefinition = {
   // officers and ask a victim to continue the "case" there — modelled on the
   // AU authorityMessagingAppFlag, which this pack lacked.
   authorityMessagingAppFlag:
-    "Claims to be from An Garda Síochána or another Irish agency and asks you to continue on WhatsApp or Telegram — Gardaí have warned scammers set a Garda crest as a WhatsApp profile photo to run this exact script. Report it to FraudSMART.",
+    "Says it's from An Garda Síochána or another Irish agency and asks you to move to WhatsApp or Telegram — Gardaí warn that scammers do this with a Garda crest as their profile photo. Report it to FraudSMART.",
 
   reportingBody: "An Garda Síochána (or FraudSMART)",
   // FraudSMART is the dedicated report-a-fraud portal (BPFI, linked by the
@@ -483,7 +483,7 @@ export const IE: RegionDefinition = {
     // range and 0818 is shared-cost, both handled below rather than as premium.
     premiumPrefixes: ["15"],
     premiumFlag:
-      "Premium rate number — calling or texting a 15xx number costs significantly more than a standard call",
+      "Expensive number to call — calling or texting a 15xx number costs much more than a normal call",
     // 076 is ComReg's nomadic/VoIP range. Number portability makes carrier
     // attribution unreliable, so this only nudges risk rather than asserting.
     voipMobilePrefixes: ["076"],
@@ -493,9 +493,9 @@ export const IE: RegionDefinition = {
     // covered, so only the national additions are listed here.
     emergencyNumbers: ["116117", "116000"],
     tollFreeFlag:
-      "Freephone 1800 numbers are commonly faked by scammers posing as banks, Revenue or An Post — always verify by calling the number printed on your card or on the organisation's official website",
+      "Freephone 1800 numbers are often faked by scammers who pretend to be banks, Revenue or An Post — to check, call the number on your card or on the organisation's official website",
     sharedCostFlag:
-      "0818 numbers are used by government bodies and businesses and are commonly faked by scammers posing as Revenue or the Department of Social Protection — verify by calling the number listed on gov.ie",
+      "0818 numbers belong to government bodies and businesses, but scammers often fake them — they pretend to be Revenue or the Department of Social Protection. To check, call the number on gov.ie",
   },
 
   callbackBrands: CALLBACK_BRANDS,

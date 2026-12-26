@@ -77,7 +77,7 @@ export const KE: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Kenya and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the DCI or the National Police Service.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Kenya, and never contact anyone to demand money. Report it to the DCI or the National Police Service.",
 
   bankIdentifiers: [],
 
@@ -85,7 +85,7 @@ export const KE: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the Capital Markets Authority publishes public warnings about unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the Capital Markets Authority publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 

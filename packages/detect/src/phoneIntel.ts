@@ -576,14 +576,14 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
       wangiriRisk: false,
       highScamCountry: false,
       spoofingRisk: "very_high",
-      spoofingNotes: ["Number is too short to be real — caller ID has been manipulated"],
+      spoofingNotes: ["Too short to be a real number — the number you see has been faked"],
       normalised: raw.trim(),
     };
   }
 
   // Obvious fake patterns
   if (/^(\d)\1{5,}$/.test(cleaned)) {
-    spoofingNotes.push("Repetitive digit pattern — this number is almost certainly fabricated");
+    spoofingNotes.push("The same digit over and over — this number is almost certainly made up");
     bump("very_high");
   }
 
@@ -671,7 +671,7 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
   // (AU 13 22 58, IT 892 424) keeps its own line type. A repeated digit has
   // already been called fabricated above and keeps that reading.
   if (isShortCode && !parsed?.isValid() && spoofingRisk === "low") {
-    spoofingNotes.push("Short number — helplines, directory services and business texts use these, but the number alone doesn't show who runs it. Check it on the organisation's own website before you call or reply, and check the cost");
+    spoofingNotes.push("Short number — helplines and businesses use these, but the number alone doesn't show who runs it. Look it up on the organisation's own website before you call or reply, and check what it costs");
     return {
       lineType: "unknown",
       // Short codes only work inside one country's network, so the home country
@@ -689,7 +689,7 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
 
   // ── Unparseable ────────────────────────────────────────────────────────────
   if (!parsed || !parsed.isValid()) {
-    spoofingNotes.push("Number doesn't match any known phone number format — it may be fabricated or disguised");
+    spoofingNotes.push("Doesn't look like a real phone number — it may be made up or disguised");
     bump("high");
     return {
       lineType: "unknown",
@@ -760,13 +760,13 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
     if (type && MOBILE_TYPES.has(type)) {
       const isVoip = plan.voipMobilePrefixes?.some((p) => national.startsWith(p)) ?? false;
       if (isVoip) {
-        spoofingNotes.push("This number range is commonly used by internet phone and virtual number services — the caller's real identity is easily hidden");
+        spoofingNotes.push("Numbers like this often belong to internet phone services — the person calling can easily hide who they are");
         bump("medium");
       }
       return {
         lineType: isVoip ? "voip_likely" : "mobile",
         region: `${domesticName(parsed)} mobile`,
-        carrierHint: isVoip ? "VoIP / virtual number provider (likely)" : undefined,
+        carrierHint: isVoip ? "Internet phone service (likely)" : undefined,
         country: domesticName(parsed),
         isDomestic,
         wangiriRisk: false,
@@ -779,7 +779,7 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
 
     if (type === "FIXED_LINE") {
       const area = areaFor(plan, national);
-      spoofingNotes.push("Landline numbers are easy to fake — a local area code doesn't mean the caller is actually nearby or who they claim to be");
+      spoofingNotes.push("Landline numbers are easy to fake — a local area code doesn't mean the caller is nearby, or is who they say they are");
       return {
         lineType: "fixed",
         region: area,
@@ -794,11 +794,11 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
     }
 
     if (type === "VOIP") {
-      spoofingNotes.push("This number range is commonly used by internet phone and virtual number services — the caller's real identity is easily hidden");
+      spoofingNotes.push("Numbers like this often belong to internet phone services — the person calling can easily hide who they are");
       bump("medium");
       return {
         lineType: "voip_likely",
-        carrierHint: "VoIP / virtual number provider (likely)",
+        carrierHint: "Internet phone service (likely)",
         country: domesticName(parsed),
         isDomestic,
         wangiriRisk: false,
@@ -867,13 +867,13 @@ function analyseInternational(
 
   const isWangiri = WANGIRI_PREFIXES.some((p) => intl.startsWith(p));
   if (isWangiri) {
-    spoofingNotes.push("Country frequently used in Wangiri ('one ring') scams — you receive one ring, call back, and are charged international premium rates");
+    spoofingNotes.push("Numbers from this country are often used for one-ring scams — if you call back, you pay a high international rate");
     bump("very_high");
   }
 
   const highScamEntry = Object.entries(HIGH_SCAM_COUNTRY_CODES).find(([code]) => intl.startsWith(code));
   if (highScamEntry) {
-    spoofingNotes.push(`International call from ${highScamEntry[1]} — a country frequently associated with scam call operations targeting your region`);
+    spoofingNotes.push(`International call from ${highScamEntry[1]} — many scam calls to your region start there`);
     bump("high");
   }
 
@@ -883,7 +883,7 @@ function analyseInternational(
     ? Object.entries(ELEVATED_VOLUME_COUNTRY_CODES).find(([code]) => intl.startsWith(code))
     : undefined;
   if (elevatedEntry) {
-    spoofingNotes.push(`International call from ${elevatedEntry[1]} — a common origin for scam call centres, though most calls from here are perfectly legitimate. Be cautious only if the caller pressures you or asks for money or personal details.`);
+    spoofingNotes.push(`International call from ${elevatedEntry[1]} — many scam call centres are there, but most calls from there are genuine. Be careful only if the caller pressures you or asks for money or personal details.`);
     bump("medium");
   }
 

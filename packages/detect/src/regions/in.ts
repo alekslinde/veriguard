@@ -82,7 +82,7 @@ export const IN: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in India and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the National Cyber Crime Reporting Portal.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in India, and never contact anyone to demand money. Report it to the National Cyber Crime Reporting Portal.",
 
   // Indian domestic transfers are addressed by IFSC code (branch routing) or
   // by UPI ID, so unlike DE there are real routing identifiers to name.
@@ -92,7 +92,7 @@ export const IN: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — SEBI publishes public warnings about unregistered investment advisers and platforms of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — SEBI publishes public warnings about sellers like this that aren't registered. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -146,6 +146,6 @@ export const IN: RegionDefinition = {
     // type, so naming the right national range is all this copy must do —
     // telling an Indian user about "800 numbers" is the SG tollFreeFlag defect.
     tollFreeFlag:
-      "Free-call 1800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 1800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
   },
 };

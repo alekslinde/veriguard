@@ -342,20 +342,20 @@ export const CA: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "The CRA, Service Canada and Canada Post all state they never send texts or emails with links asking for personal or financial information — a message from one of these with a clickable link is a scam. Sign in at canada.ca directly instead.",
+    "Has a link, but this sender never asks for details that way — the CRA, Service Canada and Canada Post all say they never send links asking for personal or financial information. A message from one of them with a link is a scam. Go to canada.ca yourself instead.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over Canadian residents and never contact individuals to demand payment, and foreign police and consular officials have no jurisdiction in Canada. Report it to the Canadian Anti-Fraud Centre.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over Canadian residents, and never contact anyone to demand money. Report it to the Canadian Anti-Fraud Centre.",
 
   bankIdentifiers: ["transit number", "institution number"],
 
   identityRereg: IDENTITY_REREG,
   identityReregFlag:
-    "CRA My Account / Service Canada re-registration lure — the CRA and Service Canada never send unsolicited requests to 're-verify' or 'reactivate' your account. Go to canada.ca directly, never via a message link.",
+    "Asks you to confirm or reactivate your CRA or Service Canada account — they never ask for this out of the blue. Go to canada.ca yourself, not through a link in a message.",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the Canadian securities regulators and the Canadian Anti-Fraud Centre have warned that platforms of this kind are scams, and the provincial commissions maintain public warning lists. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the Canadian securities regulators and the Canadian Anti-Fraud Centre warn that platforms like this are scams. Your province keeps a public warning list. Don't invest.`,
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only. `.gc.ca` is limited to the Government of Canada
@@ -380,9 +380,9 @@ export const CA: RegionDefinition = {
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 
   legitDomains: LEGIT_DOMAINS,
-  legitDomainFlag: "Verified Canadian government domain",
+  legitDomainFlag: "A real Canadian government website",
   legitDomainDetails:
-    "This looks like a legitimate Canadian government website. Still be cautious about what you're entering.",
+    "This looks like a real Canadian government website. Still be careful about what you type in.",
 
   // senderIdFlag deliberately omitted. Canada has no equivalent of the ACMA
   // Sender ID register — the CRTC regulates originating traffic rather than
@@ -400,13 +400,13 @@ export const CA: RegionDefinition = {
     // numbers as invalid, so the range could never reach a reader.
     premiumPrefixes: ["0900"],
     premiumFlag:
-      "Premium rate number — 900 numbers bill the caller at a premium rate, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — 900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 911 is already in the universal EMERGENCY_NUMBERS set in phoneIntel; 988
     // (Suicide Crisis Helpline) and 211/311 (social services and municipal
     // non-emergency) are Canadian additions, matching the US numbering.
     emergencyNumbers: ["988", "211", "311"],
     tollFreeFlag:
-      "Toll-free 800/833/844/855/866/877/888 numbers are trivially spoofed and are commonly faked by scammers posing as banks, the CRA or Amazon — always verify by calling the number printed on your card or on the organisation's official website",
+      "Toll-free numbers (800/833/844/855/866/877/888) are easy to fake — scammers use them to pretend to be banks, the CRA or Amazon. To check, call the number on your card or on the organisation's official website",
     // No sharedCostFlag: the NANP has no shared-cost tier equivalent to AU's
     // 13xx or the UK's 03xx, so there is nothing to describe.
   },

@@ -96,7 +96,7 @@ export const JP: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Japan and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to your local police or the Consumer Affairs Agency.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Japan, and never contact anyone to demand money. Report it to your local police or the Consumer Affairs Agency.",
 
   // Japanese domestic transfers are addressed by bank, branch and account
   // number rather than by a single routing code, so there is no BSB/sort-code
@@ -107,7 +107,7 @@ export const JP: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — Japan's Financial Services Agency publishes public warnings about unregistered financial operators of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — Japan's Financial Services Agency publishes public warnings about sellers like this that aren't registered. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -172,7 +172,7 @@ export const JP: RegionDefinition = {
     // are in the same category, and SG is the exception that made it visible.
     premiumPrefixes: ["0990"],
     premiumFlag:
-      "Premium rate number — Japanese 0990 numbers bill the caller at elevated rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Japanese 0990 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 110 (police) and 119 (fire/ambulance) are already in the universal
     // EMERGENCY_NUMBERS set. 188 is the Consumer Affairs Agency's consumer
     // hotline and 189 the child-welfare line; both are short official numbers
@@ -182,7 +182,7 @@ export const JP: RegionDefinition = {
     // Japan's toll-free range is 0120 (and 0800). libphonenumber classifies the
     // line type, so this copy only has to name the right national range.
     tollFreeFlag:
-      "Free-call 0120 and 0800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0120 and 0800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // sharedCostFlag deliberately OMITTED, and this is a finding rather than an
     // oversight — recorded here because the next pack author will reach for it.
     //

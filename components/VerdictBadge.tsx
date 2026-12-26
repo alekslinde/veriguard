@@ -250,7 +250,7 @@ function PhoneIntelPanel({ intel, reporting }: { intel: PhoneIntel; reporting: R
 // Trim a signal down to something quotable inside another sentence.
 //
 // Signal text is written to stand alone in an evidence row, so it often carries
-// a colon and the matched terms in their own quotes — "Asks for sensitive info:
+// a colon and the matched terms in their own quotes — "Asks for private details:
 // \"bitcoin\", \"gift card\"". Quoting that whole string nests quotes inside
 // quotes and reads as a mistake. The clause before the colon is the finding;
 // the list after it is already visible in the row above.

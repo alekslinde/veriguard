@@ -171,7 +171,7 @@ describe("checkPhone — scores pinned before the registry conversion", () => {
     // change to the quietest, most common result.
     const result = checkPhone("0412 345 678", "AU");
     expect(result.flags).toHaveLength(1);
-    expect(result.flags[0]).toContain("No obvious red flags");
+    expect(result.flags[0]).toContain("Nothing about the number itself looks wrong");
   });
 
   it("gives the floor to a number whose only evidence is a spoofing note", () => {
@@ -200,12 +200,12 @@ describe("checkPhone — scores pinned before the registry conversion", () => {
     // change even when the score is identical.
     for (const number of ["+234 802 123 4567", "+381 11 123 4567"]) {
       const signals = checkPhone(number, "AU").signals ?? [];
-      expect(signals[0].text, `${number} first row`).toContain("Call originates from");
+      expect(signals[0].text, `${number} first row`).toContain("A number from");
       expect(signals[0].points, `${number} country row should not score`).toBe(0);
     }
     // And the fixed-line row follows it rather than preceding it.
     const fixed = (checkPhone("+381 11 123 4567", "AU").signals ?? []).map((s) => s.text);
-    expect(fixed[1]).toContain("Fixed-line area code");
+    expect(fixed[1]).toContain("Landline number — it may look local");
   });
 
   it("names the country it is reporting on", () => {
@@ -220,7 +220,7 @@ describe("checkPhone — scores pinned before the registry conversion", () => {
     // read emits "Call originates from undefined". Asserting the full row is
     // what makes that fail.
     expect(checkPhone("+234 802 123 4567", "AU").flags[0]).toBe(
-      "Call originates from Nigeria — frequently used as a base for scam operations targeting your region",
+      "A number from Nigeria — scammers who target your region often call from there",
     );
   });
 

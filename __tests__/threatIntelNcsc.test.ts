@@ -14,7 +14,7 @@ import { inferTargetRegion } from "@/lib/targetRegion";
 // this was written, and the current URL still resolves to the successor body.
 
 const authorityFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Claims to be from a government agency"));
+  r.flags.find((f) => f.startsWith("Says it's from a government agency"));
 
 describe("#428 NZ — NCSC impersonation", () => {
   it("names the NCSC by acronym", () => {

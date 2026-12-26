@@ -23,7 +23,7 @@ const agencyFlag = (r: CheckResult) => r.flags.find((f) => /government agency/i.
 /** Brand named, own-site link, nothing else: the link may not settle it. */
 function expectUncorroborated(r: CheckResult, text: string) {
   expect(brandRow(r)?.points, text).toBe(0);
-  expect(brandRow(r)?.text, text).toMatch(/^Names a well-known company, with nothing else unusual/);
+  expect(brandRow(r)?.text, text).toMatch(/^Mentions a well-known company, and nothing else looks unusual/);
   expect(r.score, text).toBe(15);
   expect(r.verdict, text).toBe("safe");
 }
@@ -31,7 +31,7 @@ function expectUncorroborated(r: CheckResult, text: string) {
 /** Brand row settled by evidence — the lookalike and corroborated cases. */
 function expectBrandScored(r: CheckResult, text: string) {
   expect(brandRow(r)?.points, text).toBe(20);
-  expect(brandRow(r)?.text, text).toMatch(/^Claims to be from a well-known company/);
+  expect(brandRow(r)?.text, text).toMatch(/^Says it's from a well-known company/);
   expect(r.verdict, text).not.toBe("safe");
 }
 

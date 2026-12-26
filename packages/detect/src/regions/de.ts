@@ -86,7 +86,7 @@ export const DE: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Germany and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to your local police or to the BSI.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Germany, and never contact anyone to demand money. Report it to your local police or to the BSI.",
 
   // Germany transfers on IBAN; there is no separate routing identifier
   // equivalent to a BSB or sort code. The composite falls back to base phrasing.
@@ -96,7 +96,7 @@ export const DE: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — BaFin publishes public warnings about unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — BaFin publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   // No national brand knowledge — the defining property of the tier. buildPack
   // still unions in BaseSignals.typosquatBrands, which is the global list every
@@ -161,7 +161,7 @@ export const DE: RegionDefinition = {
     // are in the same category, and SG is the exception that made it visible.
     premiumPrefixes: ["0900", "0137"],
     premiumFlag:
-      "Premium rate number — German 0900 and 0137 numbers bill the caller at elevated rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — German 0900 and 0137 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 110 (police) and 112 (Europe-wide emergency) are already in the universal
     // EMERGENCY_NUMBERS set in phoneIntel, so nothing is added here. Matched by
     // exact equality rather than as a prefix, so this field takes whole numbers
@@ -172,9 +172,9 @@ export const DE: RegionDefinition = {
     // prefix — which makes naming the right national range the only thing this
     // field has to get right.
     tollFreeFlag:
-      "Free-call 0800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 0180 is the shared-cost range, billed to the caller at a published tariff.
     sharedCostFlag:
-      "German 0180 shared-cost numbers are billed to you at a published rate — a message pressing you to call one for a refund or to 'confirm' anything is a common cost-shifting tactic",
+      "German 0180 numbers are not free — be careful if a message pushes you to call one for a refund or to 'confirm' something",
   },
 };

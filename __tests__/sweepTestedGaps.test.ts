@@ -89,7 +89,7 @@ describe("parking fines (GB)", () => {
 });
 
 describe("job offers with unrealistic pay", () => {
-  const JOB = "Task/job recruitment pattern";
+  const JOB = "Offers easy online work";
   it.each([
     "Hi! We are hiring Christmas staff, earn £250 a day, no experience needed. Reply YES to apply",
     "Part time remote work, £150-£400 a day, no experience necessary. Reply 1 if interested",
@@ -175,7 +175,7 @@ describe("email security wrappers", () => {
 });
 
 describe("every link in a message", () => {
-  const DODGY = "...and that link looks dodgy too";
+  const DODGY = "...and that link looks suspicious too";
   it("is checked, not only the first", () => {
     const r = checkSms("Your parcel is held. Info https://www.bbc.co.uk pay https://royalmail-redelivery.top/x", undefined, "GB");
     expect(has(r, DODGY)).toBe(true);
@@ -216,7 +216,7 @@ describe("a squat's own spelling in a brand list", () => {
   ])("%s: %s is not the real site", (region, host) => {
     const r = checkUrl(`https://${host}/`, undefined, region);
     expect(r.verdict).toBe("likely_scam");
-    expect(r.flags.filter((f) => f.startsWith("Impersonates"))).toHaveLength(1);
+    expect(r.flags.filter((f) => f.includes("in a web address that isn't theirs"))).toHaveLength(1);
   });
   it("lists only entries some pack uses", () => {
     const used = new Set(supportedRegions().flatMap((c) => resolveRegionPack(c).typosquatBrands.substring));
@@ -224,6 +224,6 @@ describe("a squat's own spelling in a brand list", () => {
   });
   it("does not trust mail from one", () => {
     const r = checkEmail("From: USPS <a@usps-tracking.com>\nSubject: Parcel\n\nYour parcel is held.", undefined, "US");
-    expect(r.flags.some((f) => f.includes("domain doesn't match"))).toBe(true);
+    expect(r.flags.some((f) => f.includes("the address doesn't match"))).toBe(true);
   });
 });

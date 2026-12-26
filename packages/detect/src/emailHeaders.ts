@@ -324,7 +324,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   // 1. From ≠ Reply-To (different domains) — replies route elsewhere.
   if (fromDom && replyDom && fromDom !== replyDom) {
     flags.push(
-      `Reply-To address (${replyTo}) goes to a different domain than the sender (${fromAddress}) — replies would secretly go to the scammer`,
+      `Replies go to a different address — the email shows ${fromAddress}, but your answer would go to ${replyTo}`,
     );
     score += 40;
   }
@@ -334,7 +334,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   if (fromDisplay && fromDom) {
     if (impersonatesBrand) {
       flags.push(
-        `Sender name claims to be "${h.fromDisplay}" but the real address is ${fromAddress} — the display name is masking the true sender`,
+        `Says it's from "${h.fromDisplay}", but the address is ${fromAddress} — the name you see isn't who sent it`,
       );
       score += 40;
     }
@@ -343,7 +343,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
     const nameAddr = fromDisplay.match(/[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,255}\.[a-z]{2,24}/);
     if (nameAddr && domainOf(nameAddr[0]) !== fromDom) {
       flags.push(
-        `Display name shows an address (${nameAddr[0]}) that doesn't match the real sender (${fromAddress})`,
+        `Shows one address but was sent from another — the name says ${nameAddr[0]}, the real sender is ${fromAddress}`,
       );
       score += 35;
     }
@@ -375,7 +375,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   const dmarcPassed = (h.dmarc ?? "").toLowerCase().startsWith("pass");
   if (fromDom && returnDom && fromDom !== returnDom && !relatedDomains && !dmarcPassed) {
     flags.push(
-      `Return-Path (${returnPath}) doesn't match the From domain — common in spoofed mail`,
+      `The return address (${returnPath}) doesn't match the sender — this is common in faked emails`,
     );
     score += 20;
   }
@@ -391,13 +391,13 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   //    machine isn't authorised for this domain. Strong spoof signal.
   if (spf === "fail" || spf === "softfail") {
     flags.push(
-      `SPF ${spf === "fail" ? "failed" : "soft-failed"} — the sending server isn't authorised to send for ${fromDom || "this domain"}`,
+      `May not really come from ${fromDom || "the address it shows"} — the server that sent it isn't on that address's list of allowed senders (SPF ${spf === "fail" ? "failed" : "soft-failed"})`,
     );
     score += 35;
   }
   if (dmarc === "fail") {
     flags.push(
-      `DMARC failed — the message isn't aligned with ${fromDom || "the From domain"}, a hallmark of spoofing`,
+      `Failed a check for faked senders — it can't show that it really came from ${fromDom || "the address you see"} (DMARC failed)`,
     );
     score += 40;
   }
@@ -407,7 +407,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   //    these lookalikes. Easily mistaken for a clean result, hence worth saying.
   if (dmarc === "none" && impersonatesBrand) {
     flags.push(
-      `The sending domain ${fromDom} publishes no DMARC enforcement (dmarc=none), so it can freely send "${h.fromDisplay}" lookalikes — the real ${brand} is protected, this isn't`,
+      `Nothing stops people faking email from ${fromDom} (DMARC none) — it uses the name "${h.fromDisplay}", but the real ${brand} is protected against this`,
     );
     score += 25;
   }
@@ -421,7 +421,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
     (!!dkimDom && fromDom.endsWith(`.${dkimDom}`));
   if (dkim === "pass" && dkimDom && fromDom && !aligned) {
     flags.push(
-      `DKIM is signed by ${dkimDom}, a domain unrelated to the sender ${fromDom} — the mail was authorised by someone other than ${fromDom}`,
+      `Signed by someone other than the sender — the email shows ${fromDom}, but ${dkimDom} signed it (DKIM)`,
     );
     score += 15;
   }
@@ -430,7 +430,7 @@ export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalys
   //    brand whose customers expect English — e.g. an Australian gov service.
   if (impersonatesBrand && acceptLanguage && !acceptLanguage.toLowerCase().startsWith("en")) {
     flags.push(
-      `The email was composed in a non-English locale (${acceptLanguage}) while posing as ${brand} — inconsistent with a genuine Australian sender`,
+      `Written with the language set to ${acceptLanguage}, while using the name ${brand} — a real Australian sender would normally use English`,
     );
     score += 15;
   }

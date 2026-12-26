@@ -17,11 +17,11 @@ import { inferTargetRegion } from "@/lib/targetRegion";
 //   personal name, so "lornajane" and "netaporter" match as whole label words.
 
 const brandFlag = (flags: string[]) =>
-  flags.find((f) => f.startsWith("Claims to be from a well-known company"));
+  flags.find((f) => f.startsWith("Says it's from a well-known company"));
 const agencyFlag = (flags: string[]) =>
-  flags.find((f) => f.startsWith("Claims to be from a government agency"));
+  flags.find((f) => f.startsWith("Says it's from a government agency"));
 const squatFlag = (flags: string[], brand: string) =>
-  flags.find((f) => f.startsWith(`Impersonates "${brand}" in the domain name`));
+  flags.find((f) => f.startsWith(`Uses the name "${brand}" in a web address`));
 
 describe("#586 AU — cloned retail storefronts", () => {
   it.each([
@@ -40,7 +40,7 @@ describe("#586 AU — cloned retail storefronts", () => {
   it("scores a NET-A-PORTER squat once, whichever spelling it uses", () => {
     for (const host of ["net-a-porter-outlet.shop", "netaporter-sale.com"]) {
       const { flags } = checkUrl(`https://${host}/`, undefined, "AU");
-      expect(flags.filter((f) => f.startsWith("Impersonates"))).toHaveLength(1);
+      expect(flags.filter((f) => f.includes("in a web address that isn't theirs"))).toHaveLength(1);
     }
   });
 
@@ -52,7 +52,7 @@ describe("#586 AU — cloned retail storefronts", () => {
   ])("leaves the retailer's own site %s safe", (url) => {
     const r = checkUrl(url, undefined, "AU");
     expect(r.verdict).toBe("safe");
-    expect(r.flags.some((f) => f.startsWith("Impersonates"))).toBe(false);
+    expect(r.flags.some((f) => f.includes("in a web address that isn't theirs"))).toBe(false);
   });
 
   it.each([

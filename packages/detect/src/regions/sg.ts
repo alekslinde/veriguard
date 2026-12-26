@@ -121,7 +121,7 @@ export const SG: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign police or government authority — Interpol, Europol and Chinese police and consular officials have no jurisdiction over residents of Singapore and never contact individuals to demand payment or transfers. Report it to the police via ScamShield.",
+    "Says it's from another country's police or government — Interpol, Europol and Chinese police and embassy staff have no power over people in Singapore, and never contact anyone to demand money. Report it to the police through ScamShield.",
 
   // Singapore transfers run on PayNow and bank account numbers; there is no
   // separate routing identifier equivalent to a BSB or sort code, so the
@@ -136,7 +136,7 @@ export const SG: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the Monetary Authority of Singapore maintains a public Investor Alert List of unregulated entities of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the Monetary Authority of Singapore keeps a public Investor Alert List of unregulated names like this. Don't invest.`,
 
   // No NATIONAL brand knowledge — the defining property of the tier, and what
   // this field asserts. The pack claims nothing about which brands Singaporean
@@ -203,7 +203,7 @@ export const SG: RegionDefinition = {
     // not do that for SG, so the prefix rule is the only thing that fires here.
     premiumPrefixes: ["01900"],
     premiumFlag:
-      "Premium rate number — Singapore 1900 numbers bill the caller at a premium rate, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Singapore 1900 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 999 (police) and 995 (fire/ambulance) are already in the universal
     // EMERGENCY_NUMBERS set in phoneIntel. 1799 is the ScamShield helpline.
     //
@@ -216,6 +216,6 @@ export const SG: RegionDefinition = {
     // range told a user checking a genuine 1800 line about "800 numbers" —
     // exactly the unverified regional claim this tier's header forbids.
     tollFreeFlag:
-      "Free-call 1800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 1800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
   },
 };

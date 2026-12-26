@@ -24,7 +24,7 @@
 import type { Hit, SignalDef } from "../signalRegistry";
 import { said } from "./shared";
 
-export const INVESTMENT_GROUP_FLAG = "Investment group recruitment pattern";
+export const INVESTMENT_GROUP_FLAG = "Invites you to a group for investment tips";
 export const INVESTMENT_MENTOR_FLAG = "Offers to show you how to make quick money from trading";
 
 const GROUP_PHRASES = [
@@ -72,7 +72,7 @@ export const INVESTMENT_TIP_SIGNALS: readonly SignalDef[] = [
         (FAST_RETURN.test(text) || MULTIPLIED.test(text) || EXPERT_PICKS.test(text));
       if (phrases < 2 && !(phrases === 1 && CRYPTO.test(ctx.original)) && !promises) return [];
       return [{
-        text: `${INVESTMENT_GROUP_FLAG} — scammers use 'private trading tip' groups as an entry point for pig-butchering investment fraud; real investment groups don't recruit via cold messages`,
+        text: `${INVESTMENT_GROUP_FLAG} — scammers use private groups like this to lead people into fake investments. Real investment groups don't message strangers`,
         source: "message",
       }];
     },

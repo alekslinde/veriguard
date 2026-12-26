@@ -346,11 +346,11 @@ export const NZ: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "Inland Revenue, Work and Income, ACC and NZ Post all state they never ask for personal or payment details by text — a message from one of these with a clickable link is a scam. Log in at ird.govt.nz or the agency's own site directly instead.",
+    "Has a link, but this sender never asks for details by text — Inland Revenue, Work and Income, ACC and NZ Post all say so. A text from one of them with a link is a scam. Go to ird.govt.nz or the agency's own site yourself instead.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over New Zealand residents and never contact individuals to demand payment, and foreign police and consular officials have no jurisdiction in New Zealand. Report it to the NCSC or Netsafe.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over New Zealand residents, and never contact anyone to demand money. Report it to the NCSC or Netsafe.",
 
   // NZ bank account numbers embed the bank and branch, so there is no separate
   // routing identifier equivalent to a BSB or sort code — the redirect ask is
@@ -361,10 +361,10 @@ export const NZ: RegionDefinition = {
 
   identityRereg: IDENTITY_REREG,
   identityReregFlag:
-    "RealMe / myIR re-registration lure — Inland Revenue and RealMe never send unsolicited requests to 're-verify' or 'reactivate' your account. Go to ird.govt.nz or realme.govt.nz directly, never via a message link.",
+    "Asks you to confirm or reactivate your RealMe or myIR account — Inland Revenue and RealMe never ask for this out of the blue. Go to ird.govt.nz or realme.govt.nz yourself, not through a link in a message.",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the FMA has warned that platforms of this kind are scams, and it maintains a public warning list. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the FMA warns that platforms like this are scams, and keeps a public warning list. Don't invest.`,
 
   typosquatBrands: { substring: TYPOSQUAT_BRANDS, word: TYPOSQUAT_WORD_BRANDS },
   // Restricted registries only. `.govt.nz` is limited to government agencies and
@@ -387,9 +387,9 @@ export const NZ: RegionDefinition = {
   officialSenderNames: OFFICIAL_SENDER_NAMES,
 
   legitDomains: LEGIT_DOMAINS,
-  legitDomainFlag: "Verified New Zealand government domain",
+  legitDomainFlag: "A real New Zealand government website",
   legitDomainDetails:
-    "This looks like a legitimate New Zealand government website. Still be cautious about what you're entering.",
+    "This looks like a real New Zealand government website. Still be careful about what you type in.",
 
   // senderIdFlag deliberately omitted. New Zealand has no equivalent of the ACMA
   // Sender ID register — the NZTF operates a voluntary industry code rather than
@@ -406,14 +406,14 @@ export const NZ: RegionDefinition = {
     // warning to survive regardless of how the library rates validity.
     premiumPrefixes: ["0900"],
     premiumFlag:
-      "Premium rate number — calling or texting an 0900 number costs significantly more than a standard call",
+      "Expensive number to call — calling or texting an 0900 number costs much more than a normal call",
     areaCodes: NZ_AREA_CODES,
     // 111 is New Zealand's emergency number and is already in the universal
     // EMERGENCY_NUMBERS set in phoneIntel; *555 (non-emergency traffic) and 105
     // (police non-emergency) are NZ-specific additions.
     emergencyNumbers: ["105", "*555"],
     tollFreeFlag:
-      "Free-call 0800 numbers are commonly faked by scammers posing as banks, Inland Revenue or NZ Post — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0800 numbers are often faked by scammers who pretend to be banks, Inland Revenue or NZ Post — to check, call the number on your card or on the organisation's official website",
     // No sharedCostFlag: NZ has no shared-cost tier equivalent to AU's 13xx or
     // the UK's 03xx, so there is nothing to describe.
   },

@@ -23,7 +23,7 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 // below pin both halves.
 
 const urgency = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Urgency language detected"));
+  r.flags.find((f) => f.startsWith("Uses words that push you to act"));
 
 describe("#234 — a phrase is quoted once, not twice", () => {
   // region, text, the deleted phrase that must not be quoted, the surviving

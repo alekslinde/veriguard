@@ -144,7 +144,7 @@ describe("analyseEmailIdentities", () => {
       replyTo: "scammer@other.ru",
     });
     expect(r.score).toBeGreaterThan(0);
-    expect(r.flags.join(" ")).toMatch(/reply-to/i);
+    expect(r.flags.join(" ")).toMatch(/replies go to a different address/i);
   });
 
   it("does NOT flag when From and Reply-To share a domain", () => {
@@ -161,7 +161,7 @@ describe("analyseEmailIdentities", () => {
       fromDisplay: "myGov",
       fromAddress: "noreply@evil.tk",
     });
-    expect(r.flags.join(" ")).toMatch(/masking|display name/i);
+    expect(r.flags.join(" ")).toMatch(/isn't who sent it|sent from another/i);
     expect(r.score).toBeGreaterThan(0);
   });
 
@@ -170,7 +170,7 @@ describe("analyseEmailIdentities", () => {
       fromDisplay: "Uber Eats",
       fromAddress: "noreply@evil.tk",
     });
-    expect(r.flags.join(" ")).toMatch(/masking|display name/i);
+    expect(r.flags.join(" ")).toMatch(/isn't who sent it|sent from another/i);
     expect(r.score).toBeGreaterThan(0);
   });
 
@@ -179,7 +179,7 @@ describe("analyseEmailIdentities", () => {
       fromDisplay: "AustralianSuper",
       fromAddress: "noreply@evil.tk",
     });
-    expect(r.flags.join(" ")).toMatch(/masking|display name/i);
+    expect(r.flags.join(" ")).toMatch(/isn't who sent it|sent from another/i);
     expect(r.score).toBeGreaterThan(0);
   });
 
@@ -196,7 +196,7 @@ describe("analyseEmailIdentities", () => {
       fromDisplay: "service@paypal.com",
       fromAddress: "noreply@evil.tk",
     });
-    expect(r.flags.join(" ")).toMatch(/doesn't match/i);
+    expect(r.flags.join(" ")).toMatch(/the name you see isn't who sent it/i);
   });
 
   it("flags a Return-Path domain mismatch", () => {
@@ -204,7 +204,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "a@bank.com",
       returnPath: "bounce@evil.tk",
     });
-    expect(r.flags.join(" ")).toMatch(/return-path/i);
+    expect(r.flags.join(" ")).toMatch(/the return address/i);
   });
 
   it("returns no flags when only one identity is present", () => {
@@ -229,7 +229,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "linus@uppent.se",
       dmarc: "none",
     });
-    expect(r.flags.join(" ")).toMatch(/no dmarc enforcement/i);
+    expect(r.flags.join(" ")).toMatch(/nothing stops people faking email/i);
   });
 
   it("does NOT flag dmarc=none without brand impersonation", () => {
@@ -247,7 +247,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "billing@mail-refund-portal.xyz",
       dmarc: "none",
     });
-    expect(r.flags.join(" ")).toMatch(/no dmarc enforcement/i);
+    expect(r.flags.join(" ")).toMatch(/nothing stops people faking email/i);
   });
 
   it("flags crypto exchange display-name impersonation (D6 / #123)", () => {
@@ -256,7 +256,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "security@account-verify-portal.com",
       dmarc: "none",
     });
-    expect(r.flags.join(" ")).toMatch(/no dmarc enforcement/i);
+    expect(r.flags.join(" ")).toMatch(/nothing stops people faking email/i);
   });
 
   it("flags DKIM signed by an unrelated domain", () => {
@@ -265,7 +265,7 @@ describe("analyseEmailIdentities", () => {
       dkim: "pass",
       dkimDomain: "markona.onmicrosoft.com",
     });
-    expect(r.flags.join(" ")).toMatch(/dkim is signed by/i);
+    expect(r.flags.join(" ")).toMatch(/signed by someone other than the sender/i);
   });
 
   it("does NOT flag DKIM when the signing domain is aligned", () => {
@@ -283,7 +283,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "linus@uppent.se",
       acceptLanguage: "sv-SE",
     });
-    expect(r.flags.join(" ")).toMatch(/non-english locale/i);
+    expect(r.flags.join(" ")).toMatch(/written with the language set to/i);
   });
 
   it("does NOT flag an English locale", () => {
@@ -292,7 +292,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "linus@uppent.se",
       acceptLanguage: "en-AU",
     });
-    expect(r.flags.join(" ")).not.toMatch(/locale/i);
+    expect(r.flags.join(" ")).not.toMatch(/language set to/i);
   });
 
   it("does NOT flag dmarc=none when the sender's own domain carries the brand substring", () => {
@@ -313,7 +313,7 @@ describe("analyseEmailIdentities", () => {
       fromAddress: "news@snapple.com",
       acceptLanguage: "fr-FR",
     });
-    expect(r.flags.join(" ")).not.toMatch(/locale/i);
+    expect(r.flags.join(" ")).not.toMatch(/language set to/i);
   });
 
   it("stacks the auth signals for the full phishing sample", () => {

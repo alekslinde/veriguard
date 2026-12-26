@@ -121,7 +121,7 @@ export function evidenceFor(
   if (raw > score) {
     signals = [
       ...signals,
-      { text: `Signals total ${raw} — the score is capped at ${score}`, points: score - raw, source: "score" },
+      { text: `The points add up to ${raw} — the score stops at ${score}`, points: score - raw, source: "score" },
     ];
   }
 

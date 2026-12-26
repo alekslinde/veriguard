@@ -58,7 +58,7 @@ export const ID: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Indonesia and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to Polri or via the OJK.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Indonesia, and never contact anyone to demand money. Report it to Polri or via the OJK.",
 
   bankIdentifiers: [],
 
@@ -66,7 +66,7 @@ export const ID: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the OJK (Otoritas Jasa Keuangan) publishes a public warning list of unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the OJK (Otoritas Jasa Keuangan) publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -99,17 +99,17 @@ export const ID: RegionDefinition = {
     // — not named in copy, same reasoning as JP's 0570 and ZA's 0861.
     premiumPrefixes: ["0809"],
     premiumFlag:
-      "Premium rate number — Indonesian 0809 numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Indonesian 0809 numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 110 (police) and 118/119 (ambulance) are already in the universal set.
     // 112 is Indonesia's unified emergency number and is already universal
     // too. No additional national numbers to add.
     emergencyNumbers: [],
     // Indonesia's toll-free range is 0800, not the NANP 800.
     tollFreeFlag:
-      "Free-call 0800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 0800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 0804 is the shared-cost range, billed to the caller above a standard
     // call rate.
     sharedCostFlag:
-      "Indonesian 0804 shared-cost numbers are billed to you above a standard call rate — a message pressing you to call one for a refund or to 'confirm' anything is a common cost-shifting tactic",
+      "Indonesian 0804 numbers cost more than a normal call — be careful if a message pushes you to call one for a refund or to 'confirm' something",
   },
 };

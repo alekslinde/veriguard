@@ -15,7 +15,7 @@ describe("#511 IE — Garda/WhatsApp-crest impersonation", () => {
   it("flags the handoff and reaches likely_scam", () => {
     // Probed 2026-11-02: safe 0.
     const r = checkSms(LURE, undefined, "IE");
-    expect(r.flags.some((f) => f.includes("continue on WhatsApp or Telegram"))).toBe(true);
+    expect(r.flags.some((f) => f.includes("move to WhatsApp or Telegram"))).toBe(true);
     expect(r.verdict).toBe("likely_scam");
   });
 
@@ -29,7 +29,7 @@ describe("#511 IE — Garda/WhatsApp-crest impersonation", () => {
 
   it("needs a named agency — an ordinary WhatsApp mention is untouched", () => {
     const r = checkSms("Hey it's Sinead, message me on WhatsApp when you're free", undefined, "IE");
-    expect(r.flags.some((f) => f.includes("continue on WhatsApp or Telegram"))).toBe(false);
+    expect(r.flags.some((f) => f.includes("move to WhatsApp or Telegram"))).toBe(false);
   });
 });
 

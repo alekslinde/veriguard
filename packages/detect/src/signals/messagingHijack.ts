@@ -25,7 +25,7 @@
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
-export const MESSAGING_HIJACK_FLAG = "Claims a messaging account has been flagged or restricted";
+export const MESSAGING_HIJACK_FLAG = "Says there is a problem with your messaging account";
 
 const STATUS = "(?:flagged|restricted|suspended|locked|limited|deactivated|under\\s+review)";
 
@@ -63,7 +63,7 @@ export const MESSAGING_HIJACK_SIGNALS: readonly SignalDef[] = [
       STATUS_CLAIMS.some((claim) => claim.test(ctx.original))
         ? [
             {
-              text: `${MESSAGING_HIJACK_FLAG} — Signal, WhatsApp and Telegram never send account notices by SMS or email. Anything they need to tell you appears inside the app itself, so a message like this arriving any other way is the scam.`,
+              text: `${MESSAGING_HIJACK_FLAG} — Signal, WhatsApp and Telegram never send account notices by text or email. They only tell you inside the app, so a message like this is the scam.`,
               source: "message",
             },
           ]

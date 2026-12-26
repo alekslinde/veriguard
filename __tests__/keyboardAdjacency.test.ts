@@ -95,7 +95,7 @@ describe("findKeyboardTypo", () => {
 describe("checkUrl — the signal in place", () => {
   it("flags a mistyped brand domain that contains no brand string", () => {
     const result = checkUrl("https://payppal.com/login", undefined, "AU");
-    expect(result.flags.some((f) => f.includes("one mistyped letter away"))).toBe(true);
+    expect(result.flags.some((f) => f.includes("One letter away from"))).toBe(true);
     expect(result.flags.some((f) => f.includes('"paypal"'))).toBe(true);
   });
 
@@ -108,14 +108,14 @@ describe("checkUrl — the signal in place", () => {
 
   it("does not fire on the real brand's own site", () => {
     const result = checkUrl("https://paypal.com/signin", undefined, "AU");
-    expect(result.flags.some((f) => f.includes("one mistyped letter away"))).toBe(false);
+    expect(result.flags.some((f) => f.includes("One letter away from"))).toBe(false);
   });
 
   it("does not double-score a domain that contains the brand verbatim", () => {
     // The substring rule owns this shape. Both firing would score one tell
     // twice and print two flags describing the same thing.
     const result = checkUrl("https://paypal-secure-verify.tk", undefined, "AU");
-    const typoFlags = result.flags.filter((f) => f.includes("one mistyped letter away"));
+    const typoFlags = result.flags.filter((f) => f.includes("One letter away from"));
     expect(typoFlags).toHaveLength(0);
   });
 
@@ -129,7 +129,7 @@ describe("checkUrl — the signal in place", () => {
 
   it("still does not fire on the real word-list brand's site", () => {
     const result = checkUrl("https://startrack.com", undefined, "AU");
-    expect(result.flags.some((f) => f.includes("one mistyped letter away"))).toBe(false);
+    expect(result.flags.some((f) => f.includes("One letter away from"))).toBe(false);
   });
 
   it("suppresses the typo flag only when a brand rule actually scored", () => {
@@ -137,15 +137,15 @@ describe("checkUrl — the signal in place", () => {
     // "netflixx.com" contains "netflix". The substring rule scores it 45 and
     // the typo flag correctly stays silent — one tell, one flag.
     const substringCase = checkUrl("https://netflixx.com", undefined, "AU");
-    expect(substringCase.flags.some((f) => f.includes("Impersonates"))).toBe(true);
-    expect(substringCase.flags.some((f) => f.includes("one mistyped letter away"))).toBe(false);
+    expect(substringCase.flags.some((f) => f.includes("in a web address that isn't theirs"))).toBe(true);
+    expect(substringCase.flags.some((f) => f.includes("One letter away from"))).toBe(false);
 
     // The same shape on a WORD brand is the case that was silently lost: the
     // substring rule never considers "startrack", so nothing scored it, and a
     // raw containment test suppressed a flag with nothing to defer to.
     const wordCase = checkUrl("https://startrackk.com", undefined, "AU");
-    expect(wordCase.flags.some((f) => f.includes("Impersonates"))).toBe(false);
-    expect(wordCase.flags.some((f) => f.includes("one mistyped letter away"))).toBe(true);
+    expect(wordCase.flags.some((f) => f.includes("in a web address that isn't theirs"))).toBe(false);
+    expect(wordCase.flags.some((f) => f.includes("One letter away from"))).toBe(true);
   });
 
   it("fires under ZZ on a globally-squatted brand", () => {
@@ -160,7 +160,7 @@ describe("checkUrl — the signal in place", () => {
     // BaseSignals.typosquatBrands closes that: the globally-squatted names are
     // unioned into every pack.
     const result = checkUrl("https://payppal.com", undefined, "ZZ");
-    expect(result.flags.some((f) => f.includes('one mistyped letter away from "paypal"'))).toBe(true);
+    expect(result.flags.some((f) => f.includes('One letter away from "paypal"'))).toBe(true);
   });
 
   it("still yields no hit under ZZ for a brand only one country authors", () => {
@@ -169,10 +169,10 @@ describe("checkUrl — the signal in place", () => {
     // score in AU and stay silent where nobody has authored it, or the pack
     // boundary has stopped meaning anything.
     const au = checkUrl("https://cimmbank.com", undefined, "AU");
-    expect(au.flags.some((f) => f.includes("one mistyped letter away"))).toBe(true);
+    expect(au.flags.some((f) => f.includes("One letter away from"))).toBe(true);
 
     const zz = checkUrl("https://cimmbank.com", undefined, "ZZ");
-    expect(zz.flags.some((f) => f.includes("one mistyped letter away"))).toBe(false);
+    expect(zz.flags.some((f) => f.includes("One letter away from"))).toBe(false);
   });
 });
 

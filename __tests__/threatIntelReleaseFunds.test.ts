@@ -13,9 +13,9 @@ import { supportedRegions } from "@veriguard/detect/regions";
 // scheme, from safe 15 to suspicious 40. The demand is matched instead.
 
 const heldRow = (r: { flags: string[] }) =>
-  r.flags.filter((f) => f.startsWith("Asks you to pay a fee before money you are owed"));
+  r.flags.filter((f) => f.startsWith("Asks you to pay a fee before you can get money you're owed"));
 const recoveredRow = (r: { flags: string[] }) =>
-  r.flags.filter((f) => f.startsWith("Says your lost money has been recovered"));
+  r.flags.filter((f) => f.startsWith("Says your lost money was found"));
 
 describe("#602 — a fee demanded before held money is released", () => {
   it.each([

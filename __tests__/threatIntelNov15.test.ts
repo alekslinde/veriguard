@@ -16,8 +16,8 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 //   "gold for safekeeping" already matches inside it.
 
 const goldHit = (flags: string[]) =>
-  flags.some((f) => f.startsWith("Asks for sensitive info") && /gold/.test(f));
-const noLinkFlag = (flags: string[]) => flags.find((f) => f.includes("never send texts with links"));
+  flags.some((f) => f.startsWith("Asks for private details") && /gold/.test(f));
+const noLinkFlag = (flags: string[]) => flags.find((f) => f.includes("never asks for details that way"));
 
 describe("#552 base — gold 'safekeeping' courier scam", () => {
   it("gives each filed lure a gold hit", () => {

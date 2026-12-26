@@ -16,7 +16,7 @@
 import { registrableDomain, registrableLabel } from "../publicSuffix";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
-export const ENROLMENT_HOST_FLAG = "A company name in front of a generic sign-in setup address";
+export const ENROLMENT_HOST_FLAG = "A company name stuck onto a general sign-in address";
 
 const SIGN_IN = /(?:sso|mfa|2fa|passkeys?)/;
 const SETUP = /(?:register|enroll?|activate|setup|reset|onetime|verify)/;
@@ -40,7 +40,7 @@ export const ENROLMENT_HOST_SIGNALS: readonly SignalDef[] = [
       const front = host.slice(0, -registrableDomain(host).length - 1).split(".").pop() ?? "";
       if (front === "" || ORDINARY_SUBDOMAIN.test(front)) return [];
       return [{
-        text: `${ENROLMENT_HOST_FLAG} — callers posing as IT support send staff to pages like this to steal their sign-in. Your company's real page is on its own domain. Hang up and contact IT yourself.`,
+        text: `${ENROLMENT_HOST_FLAG} — callers who pretend to be IT support send people to pages like this to steal their sign-in. Your company's real page is on its own address. Hang up and contact IT yourself.`,
         source: "link",
       }];
     },

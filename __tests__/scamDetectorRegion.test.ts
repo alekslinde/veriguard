@@ -78,14 +78,14 @@ describe("the no-link-sender rule is SMS-only", () => {
 
   it("does not fire on a legitimate agency email containing a link", () => {
     const result = checkEmail(AUSPOST_EMAIL, undefined, "AU");
-    expect(result.flags.some((f) => /removed links from their unsolicited SMS/i.test(f))).toBe(false);
+    expect(result.flags.some((f) => /took links out of texts/i.test(f))).toBe(false);
   });
 
   it("still fires on an SMS from a no-link sender that carries a link", () => {
     // The rule's real job — this must keep working.
     const sms = "Australia Post: your parcel is held. Pay the fee at http://auspost-redelivery.tk/fee";
     const result = checkSms(sms, undefined, "AU");
-    expect(result.flags.some((f) => /removed links from their unsolicited SMS/i.test(f))).toBe(true);
+    expect(result.flags.some((f) => /took links out of texts/i.test(f))).toBe(true);
   });
 
   it("scores a legitimate agency email lower than the same text as an SMS", () => {
@@ -128,13 +128,13 @@ describe("authority mentions from the organisation's own domain", () => {
 
   it("does not call a genuine Australia Post email impersonation", () => {
     const result = checkEmail(auspostEmail("noreply@auspost.com.au"), undefined, "AU");
-    expect(result.flags.some((f) => /Claims to be from a government agency/i.test(f))).toBe(false);
+    expect(result.flags.some((f) => /Says it's from a government agency/i.test(f))).toBe(false);
     expect(result.verdict).toBe("safe");
   });
 
   it("accepts a subdomain of an allowlisted sender", () => {
     const result = checkEmail(auspostEmail("noreply@track.auspost.com.au"), undefined, "AU");
-    expect(result.flags.some((f) => /Claims to be from a government agency/i.test(f))).toBe(false);
+    expect(result.flags.some((f) => /Says it's from a government agency/i.test(f))).toBe(false);
   });
 
   it("is not fooled by a lookalike that merely starts with the domain", () => {
@@ -146,7 +146,7 @@ describe("authority mentions from the organisation's own domain", () => {
 
   it("is not fooled by a domain that merely contains the name", () => {
     const result = checkEmail(auspostEmail("noreply@notauspost.com.au"), undefined, "AU");
-    expect(result.flags.some((f) => /Claims to be from a government agency/i.test(f))).toBe(true);
+    expect(result.flags.some((f) => /Says it's from a government agency/i.test(f))).toBe(true);
   });
 
   it("still flags a scam that names the agency from an unrelated domain", () => {
@@ -159,21 +159,21 @@ describe("authority mentions from the organisation's own domain", () => {
     ].join("\n");
     const result = checkEmail(scam, undefined, "AU");
     expect(result.verdict).toBe("likely_scam");
-    expect(result.flags.some((f) => /Claims to be from a government agency/i.test(f))).toBe(true);
+    expect(result.flags.some((f) => /Says it's from a government agency/i.test(f))).toBe(true);
   });
 
   it("recognises a government sender through the national suffix", () => {
     // .gov.au is already in trustedHostSuffixes, so no allowlist entry needed.
     const gov = ["From: noreply@ato.gov.au", "Subject: Your tax return", "", "Log in at https://ato.gov.au/mytax"].join("\n");
     const result = checkEmail(gov, undefined, "AU");
-    expect(result.flags.some((f) => /Claims to be from a government agency/i.test(f))).toBe(false);
+    expect(result.flags.some((f) => /Says it's from a government agency/i.test(f))).toBe(false);
   });
 
   it("does not extend the suppression to SMS, where the sender is unverifiable", () => {
     // A text claiming to be Australia Post proves nothing about its origin.
     const sms = "Australia Post: your parcel is held, pay at http://auspost-redelivery.tk/fee";
     const result = checkSms(sms, undefined, "AU");
-    expect(result.flags.some((f) => /Claims to be from a government agency/i.test(f))).toBe(true);
+    expect(result.flags.some((f) => /Says it's from a government agency/i.test(f))).toBe(true);
   });
 });
 
@@ -265,19 +265,19 @@ describe("AU parcel address-correction lure", () => {
     // The gate's whole purpose. "Confirm your address" is a shipping formality
     // until something says a delivery is being held up by it.
     const result = checkSms("Please confirm your address for our records");
-    expect(result.flags.some((f) => f.includes("release a delivery"))).toBe(false);
+    expect(result.flags.some((f) => f.includes("fix your address to get a parcel"))).toBe(false);
   });
 
   it("fires on the same phrase once a delivery context is present", () => {
     const result = checkSms("Your parcel is waiting. Please confirm your address");
-    expect(result.flags.some((f) => f.includes("release a delivery"))).toBe(true);
+    expect(result.flags.some((f) => f.includes("fix your address to get a parcel"))).toBe(true);
   });
 
   it("does not fire on a delivery context with no address phrase", () => {
     // Both halves are required. "Your redelivery is booked" carries the
     // delivery noun and is a perfectly ordinary courier message.
     const result = checkSms("Your redelivery is booked for Thursday");
-    expect(result.flags.some((f) => f.includes("release a delivery"))).toBe(false);
+    expect(result.flags.some((f) => f.includes("fix your address to get a parcel"))).toBe(false);
   });
 
   it("scores the gated pairing short of likely_scam on its own", () => {

@@ -13,7 +13,7 @@ const DUBAI_HANDOFF =
   "Dubai Police notice: confirm your Emirates ID within 24 hours or face legal action. Contact our officer on WhatsApp +971 50 123 4567.";
 
 const handoffFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.includes("continue on WhatsApp"));
+  r.flags.find((f) => f.includes("move to WhatsApp"));
 
 describe("#445 AE — agency moves contact to WhatsApp/Telegram", () => {
   it("flags an agency asking to continue on WhatsApp", () => {

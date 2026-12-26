@@ -82,7 +82,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.lineType === "premium"
         ? [{
-            text: "Premium rate number — never call or text back, you'll be charged",
+            text: "Expensive number to call — don't call or text back, or you'll be charged",
             source: "phone",
           }]
         : [],
@@ -96,7 +96,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.lineType === "voip_likely"
         ? [{
-            text: "VoIP / virtual number — trivially easy to spoof; real caller identity is hidden",
+            text: "Internet phone number — these are easy to fake, and you can't see who is really calling",
             source: "phone",
           }]
         : [],
@@ -110,7 +110,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.wangiriRisk
         ? [{
-            text: "Wangiri scam: one-ring trick from a premium-rate international number — do NOT call back",
+            text: "Looks like the one-ring scam — the phone rings once so that you call back, and the call costs a lot. Don't call back",
             source: "phone",
           }]
         : [],
@@ -135,7 +135,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.highScamCountry && !ctx.phone.wangiriRisk
         ? [{
-            text: `Call originates from ${ctx.phone.country} — frequently used as a base for scam operations targeting your region`,
+            text: `A number from ${ctx.phone.country} — scammers who target your region often call from there`,
             source: "phone",
           }]
         : [],
@@ -154,7 +154,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.lineType === "freecall"
         ? [{
-            text: "Free-call numbers are routinely spoofed by scammers impersonating banks and government agencies",
+            text: "Free-call number — scammers often fake these to look like a bank or a government agency",
             source: "phone",
           }]
         : [],
@@ -168,7 +168,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.lineType === "shared_cost"
         ? [{
-            text: "Shared-cost numbers are commonly spoofed by scammers impersonating government agencies",
+            text: "Shared-cost number — scammers often fake these to look like a government agency",
             source: "phone",
           }]
         : [],
@@ -182,7 +182,7 @@ export const PHONE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx): Hit[] =>
       ctx.phone?.lineType === "fixed"
         ? [{
-            text: "Fixed-line area code — easy to spoof; a local-looking number doesn't mean a local caller",
+            text: "Landline number — it may look local, but the caller can be anywhere",
             source: "phone",
           }]
         : [],

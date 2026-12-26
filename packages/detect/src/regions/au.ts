@@ -629,21 +629,21 @@ export const AU: RegionDefinition = {
   authorityMentions: AUTHORITY_MENTIONS,
   noLinkSenders: NO_LINK_SENDERS,
   noLinkSendersFlag:
-    "The ATO, myGov, Medicare, Centrelink and Australia Post removed links from their unsolicited SMS messages in 2024 — an SMS from one of these bodies with a clickable link is a scam",
+    "Has a link, but this sender doesn't put links in texts — the ATO, myGov, Medicare, Centrelink and Australia Post took links out of texts you didn't ask for in 2024. A text like that with a link is a scam.",
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign police or government authority — Chinese police, customs, embassy and consulate officials have no law-enforcement powers in Australia and never demand payments, transfers or secrecy. This is a known scam targeting the Chinese-Australian community (AFP warning, May 2026).",
+    "Says it's from another country's police or government — Chinese police, customs and embassy staff have no police powers in Australia. They never ask you for money or tell you to keep it secret. The Australian Federal Police warned in May 2026 that this scam targets Chinese-Australian people.",
 
   bankIdentifiers: ["bsb"],
 
   parcelAddressPhrases: PARCEL_ADDRESS_PHRASES,
   identityRereg: IDENTITY_REREG,
   identityReregFlag:
-    "myID/digital-identity re-registration lure — Services Australia and myID never send unsolicited requests to 're-verify' or 'set up' your digital identity. Go to my.gov.au directly, never via a message link.",
+    "Asks you to set up or confirm your myID again — Services Australia and myID never ask for this out of the blue. Go to my.gov.au yourself, not through a link in a message.",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — ASIC and Scamwatch have issued specific warnings that this is a scam. Do not invest.`,
+    `Names a known investment scam ("${platform}") — ASIC and Scamwatch have warned people about it. Don't invest.`,
 
   // ASIC's Investor Alert List has repeatedly, by name, warned on Yepbit
   // through Sep-Oct 2026 (#509). AU previously set no entries of its own here,
@@ -726,22 +726,22 @@ export const AU: RegionDefinition = {
 
   legitDomains: LEGIT_DOMAINS,
   authorityOwnDomains: AUTHORITY_OWN_DOMAINS,
-  legitDomainFlag: "Verified Australian government domain",
+  legitDomainFlag: "A real Australian government website",
   legitDomainDetails:
-    "This looks like a legit Aussie government website. Still be cautious about what you're entering.",
+    "This looks like a real Australian government website. Still be careful about what you type in.",
 
   // ACMA Sender ID register (D2 / #122). Since 1 July 2026 legitimate AU
   // senders must register their SMS Sender ID, so "ignore the Unverified
   // label" is a scam tell — but only in Australia, hence its place here.
   senderIdFlag:
-    "'Unverified' label override attempt — since 1 July 2026, legitimate Australian senders must register their SMS Sender ID with ACMA. A message asking you to ignore an 'Unverified' label is almost certainly a scam.",
+    "Tells you to ignore an 'Unverified' label — since 1 July 2026, real Australian senders must register the name on their texts with ACMA. A message like this is almost certainly a scam.",
 
   // Agency moves the case onto WhatsApp/Telegram (2026-10-06 roadmap D2 /
   // #426). AUSTRAC's Sep 2026 alert says it never directs people "to
   // communicate through apps such as WhatsApp or Telegram", and no AU federal
   // agency named above runs a case there.
   authorityMessagingAppFlag:
-    "Claims to be from an Australian agency and asks you to continue on WhatsApp or Telegram — Australian government agencies don't move a case onto those apps; AUSTRAC, the ATO and Scamwatch all say so. A message from an 'agency' asking you to continue there is the scam.",
+    "Says it's from an Australian agency and asks you to move to WhatsApp or Telegram — real agencies don't do that. AUSTRAC, the ATO and Scamwatch all say so. This is the scam.",
 
   reportingBody: "Scamwatch",
   reportingUrl: "https://www.scamwatch.gov.au",
@@ -749,14 +749,14 @@ export const AU: RegionDefinition = {
   phonePlan: {
     premiumPrefixes: ["0190"],
     premiumFlag:
-      "Premium rate number — calling or texting this costs significantly more than a standard call",
+      "Expensive number to call — calling or texting it costs much more than a normal call",
     voipMobilePrefixes: AU_VOIP_MOBILE_PREFIXES,
     areaCodes: AU_STD,
     emergencyNumbers: ["000", "112", "106"],
     tollFreeFlag:
-      "Free-call 1800 numbers are commonly faked by scammers pretending to be banks or government — always verify by calling the number from the organisation's official website",
+      "Free-call 1800 numbers are often faked by scammers who pretend to be banks or the government — to check, call the number on the organisation's official website",
     sharedCostFlag:
-      "1300/13xx numbers are commonly faked by scammers pretending to be the ATO, myGov, or Centrelink — verify by calling the number from the government website",
+      "1300 and 13 numbers are often faked by scammers who pretend to be the ATO, myGov or Centrelink — to check, call the number on the government website",
   },
 
   callbackBrands: CALLBACK_BRANDS,

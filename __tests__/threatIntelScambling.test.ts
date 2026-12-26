@@ -23,7 +23,7 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 // "verification". That is what the composite scores.
 
 const gateFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Winnings held behind a verification step"));
+  r.flags.find((f) => f.startsWith("Says you must verify yourself before you can take out your winnings"));
 
 describe("#225 — withdrawal-gate composite", () => {
   it("flags the canonical scambling lure", () => {
@@ -114,7 +114,7 @@ describe("#225 AU — gambling bait words", () => {
       "AU",
     );
     expect(r.verdict).toBe("safe");
-    const reward = r.flags.find((f) => f.startsWith("Prize/reward language"));
+    const reward = r.flags.find((f) => f.startsWith("Talks about a prize or reward"));
     expect(reward).toBeTruthy();
     expect(reward).not.toContain("free spins");
   });

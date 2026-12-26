@@ -216,7 +216,7 @@ describe("pack invariants (every region)", () => {
     // bought, not the brand's real site under a government suffix.
     for (const host of [`${brand}.gov.co`, `${brand}.com.co`, `${brand}.co.io`]) {
       const flags = checkUrl(`http://${host}/login`, undefined, code).flags.join(" | ").toLowerCase();
-      expect({ host, impersonating: flags.includes("impersonates") })
+      expect({ host, impersonating: flags.includes("in a web address that isn't theirs") })
         .toEqual({ host, impersonating: true });
     }
   });
@@ -244,7 +244,7 @@ describe("pack invariants (every region)", () => {
     ];
     for (const host of hosts) {
       const flags = checkUrl(`https://${host}/`, undefined, code).flags.join(" | ").toLowerCase();
-      expect({ host, impersonating: flags.includes("impersonates") })
+      expect({ host, impersonating: flags.includes("in a web address that isn't theirs") })
         .toEqual({ host, impersonating: false });
     }
   });
@@ -278,7 +278,7 @@ describe("pack invariants (every region)", () => {
     for (const text of innocuous) {
       const flags = checkSms(text, undefined, code).flags.join(" | ").toLowerCase();
       expect({ text, flags: flags.includes("government agency") }).toEqual({ text, flags: false });
-      expect({ text, flags: flags.includes("police authority") }).toEqual({ text, flags: false });
+      expect({ text, flags: flags.includes("another country's police") }).toEqual({ text, flags: false });
     }
   });
 
@@ -319,7 +319,7 @@ describe("pack invariants (every region)", () => {
     // future region cannot regress it by overriding the merge.
     const flags = checkUrl("http://paypal-secure-verify.cyou/login", undefined, code)
       .flags.join(" | ").toLowerCase();
-    expect({ code, impersonating: flags.includes('impersonates "paypal"') })
+    expect({ code, impersonating: flags.includes('uses the name "paypal" in a web address') })
       .toEqual({ code, impersonating: true });
   });
 
@@ -329,7 +329,7 @@ describe("pack invariants (every region)", () => {
     // nothing else in the checker can be producing this flag.
     const flags = checkUrl("http://payppal.com/login", undefined, code)
       .flags.join(" | ").toLowerCase();
-    expect({ code, typo: flags.includes('one mistyped letter away from "paypal"') })
+    expect({ code, typo: flags.includes('one letter away from "paypal"') })
       .toEqual({ code, typo: true });
   });
 
@@ -353,7 +353,7 @@ describe("pack invariants (every region)", () => {
     ];
     for (const host of hosts) {
       const flags = checkUrl(`https://${host}/`, undefined, code).flags.join(" | ").toLowerCase();
-      expect({ code, host, impersonating: flags.includes("impersonates") })
+      expect({ code, host, impersonating: flags.includes("in a web address that isn't theirs") })
         .toEqual({ code, host, impersonating: false });
     }
   });
@@ -402,7 +402,7 @@ describe("pack invariants (every region)", () => {
     ];
     for (const host of hosts) {
       const flags = checkUrl(`http://${host}/login`, undefined, code).flags.join(" | ").toLowerCase();
-      expect({ code, host, impersonating: flags.includes("impersonates") })
+      expect({ code, host, impersonating: flags.includes("in a web address that isn't theirs") })
         .toEqual({ code, host, impersonating: true });
     }
   });
@@ -529,7 +529,7 @@ describe("foreign-authority mentions", () => {
       "Chinese police have opened a case against you.",
     ]) {
       const flags = checkSms(claim).flags.join(" | ");
-      expect(/foreign police or government authority/i.test(flags), claim.slice(0, 44)).toBe(true);
+      expect(/another country's police/i.test(flags), claim.slice(0, 44)).toBe(true);
     }
   });
 
@@ -544,7 +544,7 @@ describe("foreign-authority mentions", () => {
       "The Chinese government published new tariff schedules today.",
     ]) {
       const flags = checkSms(legit).flags.join(" | ");
-      expect(/foreign police or government authority/i.test(flags), legit.slice(0, 44)).toBe(false);
+      expect(/another country's police/i.test(flags), legit.slice(0, 44)).toBe(false);
     }
   });
 

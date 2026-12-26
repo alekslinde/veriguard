@@ -47,9 +47,9 @@ import { checkEmail } from "@veriguard/detect/scamDetector";
 // regressions, each one a flag a real marketing email used to get.
 
 /** The rule's own row, identified the way a reader would. */
-const SVG_FLAG = "SVG file attached";
+const SVG_FLAG = "Has an .svg file attached";
 /** The generic open-attachment row the dedup suppresses. */
-const ATTACH_FLAG = "Attachment is presented as a document";
+const ATTACH_FLAG = "The attachment is described as a document";
 
 /**
  * One case per distinguishable path.

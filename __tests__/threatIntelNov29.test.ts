@@ -18,9 +18,9 @@ import { checkSms, checkEmail } from "@veriguard/detect/scamDetector";
 //   since keeping a transfer from colleagues is not keeping it from the bank.
 
 const brandFlag = (flags: string[]) =>
-  flags.find((f) => f.startsWith("Claims to be from a well-known company"));
-const secrecyFlag = (flags: string[]) => flags.find((f) => f.startsWith("Tells you to keep this transfer secret"));
-const bankCoachingFlag = (flags: string[]) => flags.find((f) => f.startsWith("Tells you to keep this from your bank"));
+  flags.find((f) => f.startsWith("Says it's from a well-known company"));
+const secrecyFlag = (flags: string[]) => flags.find((f) => f.startsWith("Tells you to keep this payment secret"));
+const bankCoachingFlag = (flags: string[]) => flags.find((f) => f.startsWith("Tells you to hide this from your bank"));
 
 describe("#548 AU — EasyPark parking-payment smishing", () => {
   it("flags EasyPark glued into a lookalike domain and reaches likely_scam", () => {

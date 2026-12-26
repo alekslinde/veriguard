@@ -249,7 +249,7 @@ whenBuilt("built extension bundle", () => {
     // at load time from somewhere else, which in an extension resolves to
     // nothing. Checked by looking for a scoring artefact that could only come
     // from the engine's own source.
-    expect(read("popup.js")).toContain("URL shortener detected");
+    expect(read("popup.js")).toContain("it hides where it really goes");
   });
 });
 

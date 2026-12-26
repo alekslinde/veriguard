@@ -89,7 +89,7 @@ import type { Context, Hit, SignalDef } from "../signalRegistry";
  * declared below, it is only a sentence a reader sees. Exported for the tests
  * that assert the wording.
  */
-export const TASK_PAYMENT_FLAG = "Earnings held behind a task you must pay to complete";
+export const TASK_PAYMENT_FLAG = "Asks you to pay before you can get money you earned";
 
 /**
  * Complete a task, then withdraw what you are owed.
@@ -138,9 +138,9 @@ const UNFINISHED_TASKS = /\byou\s+have\s+(?:\d+\s+)?unfinished\s+tasks?\b/i;
 const MONEY_CONTEXT =
   /\b(withdraw|withdrawal|earnings?|commission|balance|deposit|top\s?up|recharge|unlock|frozen|payout)\b/i;
 
-/** The reader-facing row. Wording unchanged by the conversion, deliberately. */
+/** The reader-facing row. */
 const TASK_PAYMENT_ROW =
-  `${TASK_PAYMENT_FLAG} — this is the moment a task-scam takes the money. A real employer never asks you to deposit funds to release your own wages, and the small payouts that came before exist to make this step feel safe. Anything sent here is gone, and the 'balance' on screen is not real.`;
+  `${TASK_PAYMENT_FLAG} — this is how a task scam takes your money. A real employer never asks you to pay to get your wages. The small amounts they paid you before were there to make you feel safe, and the balance on the screen isn't real. Anything you send is gone.`;
 
 /**
  * The gate, at 40 on both channels it runs on.

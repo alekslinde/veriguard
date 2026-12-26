@@ -57,7 +57,7 @@ export const PL: RegionDefinition = {
 
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
-    "Claims to be a foreign or international police authority — Interpol and Europol have no direct enforcement powers over individuals in Poland and never contact people to demand payment, and foreign police and consular officials have no jurisdiction here. Report it to the Policja or via CERT Polska.",
+    "Says it's from Interpol, Europol or another country's police or embassy — they have no power over people in Poland, and never contact anyone to demand money. Report it to the Policja or via CERT Polska.",
 
   bankIdentifiers: ["iban"],
 
@@ -65,7 +65,7 @@ export const PL: RegionDefinition = {
   identityReregFlag: "",
 
   fakeInvestmentPlatformFlag: (platform: string) =>
-    `Named fraudulent investment platform detected ("${platform}") — the KNF publishes a public warning list of unauthorised investment providers of this kind. Do not invest.`,
+    `Names an investment platform linked to scams ("${platform}") — the KNF publishes public warnings about sellers like this that have no permission to trade. Don't invest.`,
 
   typosquatBrands: { substring: [], word: [] },
 
@@ -98,16 +98,16 @@ export const PL: RegionDefinition = {
     // TOLL_FREE.
     premiumPrefixes: ["0700"],
     premiumFlag:
-      "Premium rate number — Polish 700-range numbers bill the caller at elevated per-minute rates, and a message pushing you to call one is charging you for the privilege",
+      "Expensive number to call — Polish 700-range numbers cost much more than a normal call. If a message pushes you to call one, the call itself takes your money",
     // 112 is already universal. No additional Polish emergency numbers
     // outside the universal set.
     emergencyNumbers: [],
     // Poland's toll-free range is 800.
     tollFreeFlag:
-      "Free-call 800 numbers are commonly faked by scammers posing as banks or government agencies — always verify by calling the number printed on your card or on the organisation's official website",
+      "Free-call 800 numbers are often faked by scammers who pretend to be banks or government agencies — to check, call the number on your card or on the organisation's official website",
     // 801 is the shared-cost range, billed to the caller above a standard
     // call rate.
     sharedCostFlag:
-      "Polish 801 shared-cost numbers are billed to you above a standard call rate — a message pressing you to call one for a refund or to 'confirm' anything is a common cost-shifting tactic",
+      "Polish 801 numbers cost more than a normal call — be careful if a message pushes you to call one for a refund or to 'confirm' something",
   },
 };

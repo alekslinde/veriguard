@@ -29,21 +29,21 @@ describe("naming an agency is not, alone, evidence", () => {
     // Dropping the row entirely would read as "nothing here", which is not the
     // conclusion — the agency name WAS seen and judged unremarkable.
     const r = sms("You have a new message in your myGov Inbox. Sign in to myGov to read it.");
-    expect((r.flags ?? []).join(" ")).toMatch(/names a government agency/i);
+    expect((r.flags ?? []).join(" ")).toMatch(/mentions a government agency/i);
   });
 
   it("scores the mention once something corroborates it", () => {
     // A link, a callback number, urgency or an ask is what separates the scam.
     const withLink = sms("myGov: your account is suspended. Restore access at https://mygov-restore.tk/verify");
     expect(withLink.verdict).toBe("likely_scam");
-    expect((withLink.flags ?? []).join(" ")).toMatch(/claims to be from a government agency/i);
+    expect((withLink.flags ?? []).join(" ")).toMatch(/Says it's from a government agency/i);
   });
 });
 
 describe("naming a service is not asking for anything", () => {
   it("does not claim an ask that is not in the text", () => {
     const r = sms("You have a new message in your myGov Inbox. Sign in to myGov to read it.");
-    expect((r.flags ?? []).join(" ")).not.toMatch(/asks for sensitive info/i);
+    expect((r.flags ?? []).join(" ")).not.toMatch(/Asks for private details/i);
   });
 
   it("still fires, and still reaches likely_scam, on a real ask", () => {
@@ -51,7 +51,7 @@ describe("naming a service is not asking for anything", () => {
     // scam's whole shape, so it still adds weight.
     const r = sms("ATO: confirm your myGovID and tax file number to release your refund");
     expect(r.verdict).toBe("likely_scam");
-    expect((r.flags ?? []).join(" ")).toMatch(/asks for sensitive info/i);
+    expect((r.flags ?? []).join(" ")).toMatch(/Asks for private details/i);
   });
 });
 
@@ -61,14 +61,14 @@ describe("'claim' as a noun is not prize language", () => {
     "Your claim was approved. The payment is on its way.",
     "The claim has been assessed and no further action is needed.",
   ])("does not read an insurance or Medicare claim as a prize: %s", (text) => {
-    expect((sms(text).flags ?? []).join(" ")).not.toMatch(/prize\/reward language/i);
+    expect((sms(text).flags ?? []).join(" ")).not.toMatch(/Talks about a prize or reward/i);
   });
 
   it.each([
     "Congratulations! Claim your $1000 prize now at http://free-money.tk/win",
     "You have been selected. Claim your reward before it expires.",
   ])("still reads the verb sense as prize language: %s", (text) => {
-    expect((sms(text).flags ?? []).join(" ")).toMatch(/prize\/reward language/i);
+    expect((sms(text).flags ?? []).join(" ")).toMatch(/Talks about a prize or reward/i);
   });
 });
 
@@ -105,7 +105,7 @@ describe("the same protections apply outside AU", () => {
     // rule is now "listed in both requestWords and authorityMentions", which
     // the packs already encode, so a new region gets it for free.
     const ssa = checkSms("Social Security: your benefit statement is ready.", undefined, "US" as never);
-    expect((ssa.flags ?? []).join(" ")).not.toMatch(/asks for sensitive info/i);
+    expect((ssa.flags ?? []).join(" ")).not.toMatch(/Asks for private details/i);
 
     const lure = checkSms(
       "IRS: confirm your social security number and bank details at http://irs-refund.tk/verify",

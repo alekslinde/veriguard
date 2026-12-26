@@ -24,10 +24,10 @@ import { checkSms, checkCustom, mentions } from "@veriguard/detect/scamDetector"
 const keywordFlag = (r: { flags: string[] }) =>
   r.flags.find(
     (f) =>
-      f.startsWith("Prize/reward language") ||
-      f.startsWith("Asks for sensitive info") ||
-      f.startsWith("Urgency language") ||
-      f.startsWith("Suspicious keywords"),
+      f.startsWith("Talks about a prize or reward") ||
+      f.startsWith("Asks for private details") ||
+      f.startsWith("Uses words that push you to act") ||
+      f.startsWith("Uses words that are common in scams"),
   );
 
 describe("#233 — entries do not fire inside longer words", () => {
@@ -97,7 +97,7 @@ describe("#233 — short entries do not pick up inflections", () => {
 
   it("still matches those same short entries as whole words", () => {
     const r = checkSms("ATO: confirm your TFN and PIN to release your refund", undefined, "AU");
-    expect(r.flags.some((f) => /Asks for sensitive info/i.test(f))).toBe(true);
+    expect(r.flags.some((f) => /Asks for private details/i.test(f))).toBe(true);
   });
 });
 
@@ -113,7 +113,7 @@ describe("#233 — the half that needs #234", () => {
     // safe by arithmetic rather than by intent.
     const r = checkSms("Unclaimed baggage goes to the storage room.", undefined, "AU");
     expect(r.verdict).toBe("safe");
-    const reward = r.flags.find((f) => f.startsWith("Prize/reward language"));
+    const reward = r.flags.find((f) => f.startsWith("Talks about a prize or reward"));
     expect(reward).toBeTruthy();
     expect(reward).toContain("unclaimed");
     expect(reward).not.toContain('"claim"');
@@ -123,7 +123,7 @@ describe("#233 — the half that needs #234", () => {
 describe("#233 — real signals still fire", () => {
   it("matches an entry as a whole word", () => {
     const r = checkSms("You have won a free prize! Claim now.", undefined, "AU");
-    expect(r.flags.some((f) => f.startsWith("Prize/reward language"))).toBe(true);
+    expect(r.flags.some((f) => f.startsWith("Talks about a prize or reward"))).toBe(true);
   });
 
   it("follows a long entry into its own inflections", () => {

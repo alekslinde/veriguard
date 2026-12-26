@@ -26,7 +26,7 @@ const brandRow = (r: CheckResult) => r.signals?.find((s) => /well-known company/
 /** The hostname rule did not fire: the mention is the unscored note. */
 function expectNoSquat(r: CheckResult, text: string) {
   expect(brandRow(r)?.points, text).toBe(0);
-  expect(brandRow(r)?.text, text).toMatch(/^Names a well-known company, with nothing else unusual/);
+  expect(brandRow(r)?.text, text).toMatch(/^Mentions a well-known company, and nothing else looks unusual/);
   expect(r.score, text).toBe(0);
   expect(r.verdict, text).toBe("safe");
 }
@@ -34,7 +34,7 @@ function expectNoSquat(r: CheckResult, text: string) {
 /** The hostname rule fired, and nothing else in the text scores. */
 function expectSquat(r: CheckResult, text: string) {
   expect(brandRow(r)?.points, text).toBe(20);
-  expect(brandRow(r)?.text, text).toMatch(/^Claims to be from a well-known company/);
+  expect(brandRow(r)?.text, text).toMatch(/^Says it's from a well-known company/);
   expect(r.score, text).toBe(20);
 }
 
@@ -110,7 +110,7 @@ describe("lookalikes keep the hostname row", () => {
     const text = "NBN Co: your new service is ready. Details at nbnco.com.auа.net";
     const r = checkSms(text, undefined, "AU");
     expect(brandRow(r)?.points).toBe(20);
-    expect(brandRow(r)?.text).toMatch(/^Claims to be from a well-known company/);
+    expect(brandRow(r)?.text).toMatch(/^Says it's from a well-known company/);
     expect(r.verdict).toBe("likely_scam");
   });
 

@@ -147,7 +147,7 @@ describe("US detection", () => {
       undefined,
       "US",
     );
-    expect(flagText(r)).toContain("never initiate contact by text");
+    expect(flagText(r)).toContain("never contacts you first by text");
   });
 
   it("detects the 401k rollover lure", () => {
@@ -165,36 +165,36 @@ describe("US detection", () => {
       undefined,
       "US",
     );
-    expect(flagText(r)).toContain("re-registration");
+    expect(flagText(r)).toContain("never ask for this out of the blue");
   });
 
   it("treats .gov as legitimate", () => {
     const r = checkUrl("https://www.irs.gov/refunds", undefined, "US");
     expect(r.verdict).toBe("safe");
-    expect(flagText(r)).toContain("verified us government");
+    expect(flagText(r)).toContain("a real us government");
   });
 
   it("flags an IRS typosquat on an open .com registration", () => {
     // .com is not a trusted suffix — exempting it would disable brand scoring
     // across most of the web.
     const r = checkUrl("http://irs-gov-refund-claim.com/login", undefined, "US");
-    expect(flagText(r)).toContain("impersonates");
+    expect(flagText(r)).toContain("in a web address that isn't theirs");
     expect(r.verdict).toBe("likely_scam");
   });
 
   it("flags a Chase typosquat but not the genuine site", () => {
     expect(flagText(checkUrl("http://chase-secure-verify.top/login", undefined, "US")))
-      .toContain('impersonates "chase"');
+      .toContain('uses the name "chase" in a web address');
     expect(flagText(checkUrl("https://www.chase.com/", undefined, "US")))
-      .not.toContain("impersonates");
+      .not.toContain("in a web address that isn't theirs");
   });
 
   it("matches short brands on separator boundaries, not substrings", () => {
     // "ups" must hit ups-tracking but not "startups".
     expect(flagText(checkUrl("http://ups-tracking-redelivery.top", undefined, "US")))
-      .toContain('impersonates "ups"');
+      .toContain('uses the name "ups" in a web address');
     expect(flagText(checkUrl("https://startups.com/directory", undefined, "US")))
-      .not.toContain("impersonates");
+      .not.toContain("in a web address that isn't theirs");
   });
 
   it("does not treat 'attention' as the AT&T brand", () => {
@@ -262,7 +262,7 @@ describe("NZ detection", () => {
       undefined,
       "NZ",
     );
-    expect(flagText(r)).toContain("never ask for personal or payment details by text");
+    expect(flagText(r)).toContain("never asks for details by text");
   });
 
   it("detects the RealMe re-registration lure", () => {
@@ -271,7 +271,7 @@ describe("NZ detection", () => {
       undefined,
       "NZ",
     );
-    expect(flagText(r)).toContain("re-registration");
+    expect(flagText(r)).toContain("never ask for this out of the blue");
   });
 
   it("detects the rego / WoF infringement lure", () => {
@@ -286,20 +286,20 @@ describe("NZ detection", () => {
   it("treats govt.nz as legitimate", () => {
     const r = checkUrl("https://www.ird.govt.nz/income-tax", undefined, "NZ");
     expect(r.verdict).toBe("safe");
-    expect(flagText(r)).toContain("verified new zealand government");
+    expect(flagText(r)).toContain("a real new zealand government");
   });
 
   it("flags a typosquat on the open .co.nz registration", () => {
     // .co.nz is sold to anyone, so it must not be a trusted suffix — the same
     // trap the GB pack fell into with .co.uk.
     const r = checkUrl("http://kiwibank-secure-verify.co.nz/login", undefined, "NZ");
-    expect(flagText(r)).toContain('impersonates "kiwibank"');
+    expect(flagText(r)).toContain('uses the name "kiwibank" in a web address');
     expect(r.verdict).toBe("likely_scam");
   });
 
   it("does not flag genuine NZ brand sites", () => {
     for (const url of ["https://www.kiwibank.co.nz/", "https://www.trademe.co.nz/"]) {
-      expect(flagText(checkUrl(url, undefined, "NZ"))).not.toContain("impersonates");
+      expect(flagText(checkUrl(url, undefined, "NZ"))).not.toContain("in a web address that isn't theirs");
     }
   });
 
@@ -307,7 +307,7 @@ describe("NZ detection", () => {
     // "ird" as a bare substring fires on ordinary English — it must be
     // word-matched only.
     expect(flagText(checkUrl("https://thirdweird.com/x", undefined, "NZ")))
-      .not.toContain("impersonates");
+      .not.toContain("in a web address that isn't theirs");
   });
 
   it("attributes NZ area codes", () => {
@@ -381,7 +381,7 @@ describe("CA detection", () => {
       undefined,
       "CA",
     );
-    expect(flagText(r)).toContain("never send texts or emails with links");
+    expect(flagText(r)).toContain("never asks for details that way");
   });
 
   it("recognises canada.ca as a government domain, but does not call it safe", () => {
@@ -390,7 +390,7 @@ describe("CA detection", () => {
     // "unknown" rather than a confident "safe". That is the gate doing its job:
     // an English-only pack must not vouch for a bilingual market.
     const r = checkUrl("https://www.canada.ca/en/revenue-agency.html", undefined, "CA");
-    expect(flagText(r)).toContain("verified canadian government");
+    expect(flagText(r)).toContain("a real canadian government");
     expect(r.verdict).toBe("unknown");
     expect(r.coverage).toBe("partial");
   });
@@ -399,13 +399,13 @@ describe("CA detection", () => {
     // .ca has residency requirements but is otherwise open — residency is not
     // the same eligibility bar as government status, so it is not trusted.
     const r = checkUrl("http://cra-refund-secure.ca/login", undefined, "CA");
-    expect(flagText(r)).toContain('impersonates "cra"');
+    expect(flagText(r)).toContain('uses the name "cra" in a web address');
   });
 
   it("does not treat 'craft' or 'scratch' as the CRA brand", () => {
     // "cra" as a bare substring fires on ordinary English — word-matched only.
     expect(flagText(checkUrl("https://craftshop.com/scratch", undefined, "CA")))
-      .not.toContain("impersonates");
+      .not.toContain("in a web address that isn't theirs");
   });
 
   it("does not treat ordinary words containing 'td' as the TD brand", () => {
@@ -488,7 +488,7 @@ describe("IE detection", () => {
       undefined,
       "IE",
     );
-    expect(flagText(r)).toContain("never send texts with links");
+    expect(flagText(r)).toContain("never asks for details that way");
   });
 
   it("detects the MyGovID re-registration lure", () => {
@@ -497,20 +497,20 @@ describe("IE detection", () => {
       undefined,
       "IE",
     );
-    expect(flagText(r)).toContain("re-registration");
+    expect(flagText(r)).toContain("never ask for this out of the blue");
   });
 
   it("treats gov.ie as legitimate", () => {
     const r = checkUrl("https://www.revenue.ie/en/personal-tax-credits", undefined, "IE");
     expect(r.verdict).toBe("safe");
-    expect(flagText(r)).toContain("verified irish government");
+    expect(flagText(r)).toContain("a real irish government");
   });
 
   it("flags a typosquat on the open .ie registration", () => {
     // .ie relaxed its connection-to-Ireland requirement in 2018 and is now
     // effectively open, so it must not be a trusted suffix. Only .gov.ie is.
     const r = checkUrl("http://revenue-ie-refund.ie/login", undefined, "IE");
-    expect(flagText(r)).toContain("impersonates");
+    expect(flagText(r)).toContain("in a web address that isn't theirs");
   });
 
   it("does not treat 'their' or 'receiving' as the Eir brand", () => {
@@ -522,7 +522,7 @@ describe("IE detection", () => {
 
   it("still matches Eir on a separator boundary", () => {
     expect(flagText(checkUrl("http://eir-billing-refund.top", undefined, "IE")))
-      .toContain('impersonates "eir"');
+      .toContain('uses the name "eir" in a web address');
   });
 
   it("attributes Irish area codes", () => {
@@ -608,9 +608,9 @@ describe("region isolation", () => {
   it("does not leak trusted suffixes between regions", () => {
     // Each region's trusted suffixes must not apply elsewhere — otherwise a
     // typosquat hides behind another country's domain convention.
-    expect(flagText(checkUrl("http://chase-login.com.au", undefined, "US"))).toContain("impersonates");
-    expect(flagText(checkUrl("http://kiwibank-login.co.uk", undefined, "NZ"))).toContain("impersonates");
-    expect(flagText(checkUrl("http://commbank-login.co.nz", undefined, "AU"))).toContain("impersonates");
+    expect(flagText(checkUrl("http://chase-login.com.au", undefined, "US"))).toContain("in a web address that isn't theirs");
+    expect(flagText(checkUrl("http://kiwibank-login.co.uk", undefined, "NZ"))).toContain("in a web address that isn't theirs");
+    expect(flagText(checkUrl("http://commbank-login.co.nz", undefined, "AU"))).toContain("in a web address that isn't theirs");
   });
 
   it("forwards the region through checkEmail to the body scorer", () => {
@@ -623,7 +623,7 @@ describe("region isolation", () => {
     const us = checkEmail(body, undefined, "US");
     const au = checkEmail(body, undefined, "AU");
     expect(us.score).toBeGreaterThan(au.score);
-    expect(flagText(us)).toContain("urgency language");
+    expect(flagText(us)).toContain("uses words that push you to act");
   });
 
   // Code review finding. The registrable-label rule inferred a two-part public
@@ -645,7 +645,7 @@ describe("region isolation", () => {
     ["http://anpost.gov.co/track", "IE", "anpost"],
   ])("flags %s as impersonating despite the fake two-part suffix", (url, region, brand) => {
     const r = checkUrl(url, undefined, region);
-    expect(flagText(r)).toContain(`impersonates "${brand}"`);
+    expect(flagText(r)).toContain(`uses the name "${brand}" in a web address`);
   });
 
   it("gives the packs disjoint national brand lists", () => {

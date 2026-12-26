@@ -16,7 +16,7 @@ import { checkSms } from "@veriguard/detect/scamDetector";
 // veterans reading real benefit correspondence.
 
 const rewardFlag = (r: { flags: string[] }) =>
-  r.flags.find((f) => f.startsWith("Prize/reward language"));
+  r.flags.find((f) => f.startsWith("Talks about a prize or reward"));
 
 describe("claim as an administrative noun", () => {
   it("does not flag compound-noun uses alongside an agency name", () => {
@@ -74,6 +74,6 @@ describe("claim as an administrative noun", () => {
       "US",
     );
     expect(r.verdict).toBe("likely_scam");
-    expect(r.flags.join(" ")).toContain("Veterans-benefit lure");
+    expect(r.flags.join(" ")).toContain("Offers help with veterans' benefits");
   });
 });

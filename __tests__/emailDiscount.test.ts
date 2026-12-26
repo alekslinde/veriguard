@@ -124,7 +124,7 @@ describe("a deferred row corroborated by a plain keyword rule survives the email
 
   it("carries the brand-mention row at full weight, not 0.7x", () => {
     const email = checkEmail(asEmail(body), undefined, "AU");
-    const brandRow = (email.signals ?? []).find((s) => s.text.startsWith("Claims to be from a well-known company"));
+    const brandRow = (email.signals ?? []).find((s) => s.text.startsWith("Says it's from a well-known company"));
 
     expect(brandRow?.points).toBe(20);
   });

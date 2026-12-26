@@ -61,7 +61,7 @@ describe("positive detections are unaffected by coverage", () => {
 
   it("still flags universal signals with no national layer", () => {
     const result = checkUrl("http://login-verify.xyz", undefined, FALLBACK_REGION);
-    expect(result.flags.join(" ")).toContain("Dodgy top-level domain");
+    expect(result.flags.join(" ")).toContain("The web address ends in");
     expect(result.verdict).not.toBe("safe");
   });
 
@@ -164,8 +164,8 @@ describe("region reaches nested URL checks", () => {
     const smsZz = checkSms(`hello see ${SHORTENED} thanks`, undefined, FALLBACK_REGION);
     // Both regions catch the shortener (a base signal), so the escalation fires
     // in both — this pins that the nested call happens at all.
-    expect(smsAu.flags.some((f) => f.includes("dodgy too"))).toBe(true);
-    expect(smsZz.flags.some((f) => f.includes("dodgy too"))).toBe(true);
+    expect(smsAu.flags.some((f) => f.includes("looks suspicious too"))).toBe(true);
+    expect(smsZz.flags.some((f) => f.includes("looks suspicious too"))).toBe(true);
   });
 });
 
@@ -195,7 +195,7 @@ describe("region-specific copy is not asserted globally", () => {
 
   it("uses the region's wording for an allowlisted domain", () => {
     const au = checkUrl("https://my.gov.au", undefined, "AU");
-    expect(au.flags[0]).toContain("Australian government domain");
+    expect(au.flags[0]).toContain("Australian government website");
   });
 });
 

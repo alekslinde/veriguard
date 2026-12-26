@@ -86,7 +86,7 @@ describe("looksNonEnglish feeds the coverage downgrade, never the score", () => 
     const scamNonEnglish = `${NON_ENGLISH} http://bit.ly/x`;
     const r = checkSms(scamNonEnglish, NO_BLOCKLIST, "AU");
     expect(r.verdict).not.toBe("unknown");
-    expect(r.flags.join(" ")).toContain("dodgy too");
+    expect(r.flags.join(" ")).toContain("looks suspicious too");
   });
 
   it("does not downgrade a clean English message", () => {
@@ -106,6 +106,6 @@ describe("looksNonEnglish feeds the coverage downgrade, never the score", () => 
     const r = checkSms(NON_ENGLISH, NO_BLOCKLIST, "ZZ");
     expect(r.verdict).toBe("unknown");
     expect(r.details).toContain("doesn't read as English");
-    expect(r.details).toContain("don't have full scam-detection rules for your region");
+    expect(r.details).toContain("don't have all our scam rules for your region");
   });
 });
