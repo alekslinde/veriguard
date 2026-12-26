@@ -9,7 +9,7 @@ a message without sending it anywhere.
 
 Documentation: [veriguard.app/packages](https://veriguard.app/packages).
 
-*Last reviewed: 2026-12-24.*
+*Last reviewed: 2026-12-26.*
 
 ```bash
 npm install @veriguard/detect
@@ -98,14 +98,16 @@ src/
                         false-alert, messaging-hijack, transaction-callback,
                         coercion-script, investment-tip, upfront-fee and
                         pressure-script composites on sms and email; the enrolment-host rule on
-                        url. Everything else is still scored in
-                        scamDetector.ts
+                        url; the keyword rules that need only their own list,
+                        such as urgency words and named fake platforms.
+                        Everything else is still scored in scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
                         and any forwarding or quoting wrapper
   senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
   organisationHosts.ts ← whether a host belongs to an organisation the region lists
+  looseMatch.ts       ← finds a listed name inside a longer word, whatever the spacing
   hostname.ts         ← one spelling of a hostname, so that "Evil.tk." and "evil.tk" compare equal
   linkWrappers.ts     ← the real address inside a Proofpoint, Outlook or Barracuda security link
   everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
@@ -127,8 +129,9 @@ src/
 ```
 
 Region packs are **data**: keyword lists, allowlists, copy. The scoring logic is
-shared across every region and lives in `scamDetector.ts`. Anything universal
-belongs in `regions/base.ts` so a new region inherits it for free.
+shared across every region and lives in `scamDetector.ts` and `signals/`.
+Anything universal belongs in `regions/base.ts` so a new region inherits it for
+free.
 
 ## Dependencies
 

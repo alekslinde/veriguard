@@ -18,6 +18,7 @@ import {
   type Context,
   type SignalDef,
 } from "@veriguard/detect/signalRegistry";
+import { KEYWORD_EMAIL_SHARE, keywordWeight } from "@veriguard/detect/signals/keywordWeight";
 import { resolveRegionPack } from "@veriguard/detect/regions";
 import { parseEmailHeaders } from "@veriguard/detect/emailHeaders";
 import { analysePhone } from "@veriguard/detect/phoneIntel";
@@ -159,6 +160,18 @@ describe("channel weighting is a per-signal fact", () => {
     // produced 17-from-25 has nowhere to happen. One scoring pass, one weight.
     const rows = registryScore(ctx({ channel: "email" }), [fires({ weight: { default: 30, email: 21 } })]);
     expect(rows.map((r) => r.points)).toEqual([21]);
+  });
+
+  it("reads another channel's weight when asked, and still shows the signal the true one", () => {
+    // What the pass over an email's body needs: undiscounted weights, because
+    // the total is discounted afterwards, on text that is still an email.
+    const keyword = fires({
+      channels: ["email"],
+      weight: keywordWeight(30),
+      evaluate: (c) => [{ text: c.channel, source: "message" }],
+    });
+    const rows = registryScore(ctx({ channel: "email" }), [keyword], "sms");
+    expect(rows.map((r) => [r.text, r.points])).toEqual([["email", 30]]);
   });
 
   it("scales a signal whose strength varies with what it found", () => {
@@ -805,6 +818,13 @@ describe("every channel is named", () => {
 // Structural, like `emailDiscount`'s list check and for the same reason: the
 // claim is about the entry point's source, and the alternative is a comment.
 describe("a declared channel is a channel some entry point actually scores", () => {
+  const keywordList = (idPrefix: string, list: string) => ({
+    idPrefix,
+    helper: "addKeywordSignals",
+    viaVariable: ["sms", "email"] as Channel[],
+    list,
+  });
+
   /**
    * Which channels each conversion helper is called with, read out of the
    * scorer.
@@ -825,6 +845,11 @@ describe("a declared channel is a channel some entry point actually scores", () 
      * here with the reason, so a reader can check it against the signature.
      */
     viaVariable: Channel[];
+    /**
+     * The list a shared helper is handed. The keyword rules all go through
+     * `addKeywordSignals`, so its calls are told apart by this argument.
+     */
+    list?: string;
   }> = [
     { idPrefix: "clickfix.", helper: "addClickFixSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "splice.", helper: "addSplicedWordingSignals", viaVariable: ["sms", "email"] },
@@ -849,6 +874,12 @@ describe("a declared channel is a channel some entry point actually scores", () 
     { idPrefix: "investment.", helper: "addInvestmentTipSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "upfront.", helper: "addUpfrontFeeSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "pressure.", helper: "addPressureScriptSignals", viaVariable: ["sms", "email"] },
+    keywordList("urgency.", "URGENCY_SIGNALS"),
+    keywordList("secrecy.", "SECRECY_SIGNALS"),
+    keywordList("parcel.", "PARCEL_ADDRESS_SIGNALS"),
+    keywordList("foreign.", "FOREIGN_AUTHORITY_SIGNALS"),
+    keywordList("platform.", "FAKE_PLATFORM_SIGNALS"),
+    keywordList("identity.", "IDENTITY_REREG_SIGNALS"),
   ];
 
   // A row per converted signal, or the check does not run on it.
@@ -873,13 +904,18 @@ describe("a declared channel is a channel some entry point actually scores", () 
 
   it.each(helpers)(
     "$helper is called on exactly the channels $idPrefix signals declare",
-    async ({ idPrefix, helper, viaVariable }) => {
+    async ({ idPrefix, helper, viaVariable, list }) => {
       const { readFileSync } = await import("fs");
       const src = readFileSync("packages/detect/src/scamDetector.ts", "utf8");
 
       // Call sites, excluding the declaration and any mention in a comment.
-      const calls = [...src.matchAll(new RegExp(`^\\s*${helper}\\(([^)]*)\\)`, "gm"))];
-      expect(calls.length, `${helper} is never called`).toBeGreaterThan(0);
+      const calls = [...src.matchAll(new RegExp(`^\\s*${helper}\\(([^)]*)\\)`, "gm"))].filter(
+        (call) => list === undefined || call[1].split(",").some((arg) => arg.trim() === list),
+      );
+      expect(calls.length, `${helper} is never called with ${list ?? "its list"}`).toBeGreaterThan(0);
+      // Twice on one channel would score the rule twice.
+      const perCall = calls.map((call) => call[1].split(",").pop()?.trim());
+      expect(new Set(perCall).size, `${helper} repeats a channel`).toBe(perCall.length);
 
       const scored = new Set<Channel>();
       for (const call of calls) {
@@ -907,4 +943,15 @@ describe("a declared channel is a channel some entry point actually scores", () 
       expect(sort(declared)).toEqual(sort(scored));
     },
   );
+
+  // The email discount is taken once, on the body's total. A signal is either
+  // inside that pass and declares the share, or outside it and declares none.
+  // The wrong side is silent: a composite inside loses a verdict tier on email,
+  // and a keyword rule outside keeps points it should lose.
+  it.each(helpers)("$idPrefix signals declare the email weight their pass gives them", ({ idPrefix, list }) => {
+    for (const def of SIGNALS.filter((d) => d.id.startsWith(idPrefix) && runsOn(d, "email"))) {
+      const share = list === undefined ? 1 : KEYWORD_EMAIL_SHARE;
+      expect(weightFor(def, "email"), def.id).toBe(weightFor(def, "sms") * share);
+    }
+  });
 });

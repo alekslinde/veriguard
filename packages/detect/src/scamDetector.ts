@@ -34,6 +34,15 @@ import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackSms";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
+import { KEYWORD_EMAIL_SHARE, type KeywordSignalDef } from "./signals/keywordWeight";
+import {
+  FAKE_PLATFORM_SIGNALS,
+  FOREIGN_AUTHORITY_SIGNALS,
+  IDENTITY_REREG_SIGNALS,
+  PARCEL_ADDRESS_SIGNALS,
+  SECRECY_SIGNALS,
+  URGENCY_SIGNALS,
+} from "./signals/listedPhrases";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
@@ -52,7 +61,10 @@ export { FAMILY_IMPERSONATION_FLAG } from "./signals/familyImpersonation";
 // "the start of the message" is decided once for every rule that asks.
 export { stripForwardingPrefix, bodyAfterHeaders } from "./messageBody";
 import { bodyAfterHeaders } from "./messageBody";
-import { KEYS_BY_POST_PHRASES, SCAM_COACHING_PHRASES, TRANSFER_SECRECY_PHRASES } from "./regions/base";
+// Re-exported for the tests that import it from here.
+export { containsLoose } from "./looseMatch";
+import { containsLoose } from "./looseMatch";
+import { KEYS_BY_POST_PHRASES } from "./regions/base";
 import type { CheckResult, HostLookup, Signal, SignalSource } from "./engineTypes";
 
 // ScamType and CheckResult live in engineTypes.ts to break the import cycle
@@ -398,35 +410,6 @@ const INFLECTION = "(?:s|es|ed|d|ing|ly)?";
  * inflect ("urgent"/"urgently").
  */
 const INFLECTION_MIN_LEN = 4;
-
-/**
- * Substring match, tolerant of whitespace variation but WITHOUT word boundaries.
- *
- * For lists whose entries are meant to fire inside a longer token — brand names
- * in "amazonsupport.tk", an exchange in "coinspotsecure.com". mentions() refuses
- * exactly those, so routing these lists through it dropped a live lure from 20
- * to 0; includes() catches them but reintroduces the literal-single-space bug
- * for the multi-word entries (fakeInvestmentPlatforms is 8/8 multi-word). This
- * is the intersection: the words stay glued-matchable, the gaps between them
- * match any run of whitespace.
- */
-export function containsLoose(text: string, entry: string): boolean {
-  const needle = entry.toLowerCase();
-  if (!/\s/.test(needle)) return text.includes(needle);
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(escaped.replace(/\s+/g, "\\s+"), "i").test(text);
-}
-
-/** The fraudulent investment platform `text` names, if any. `text` is lowercased. */
-function namedFakePlatform(
-  text: string,
-  pack: Pick<RegionPack, "fakeInvestmentPlatforms" | "fakeInvestmentPlatformWords">,
-): string | undefined {
-  return (
-    pack.fakeInvestmentPlatforms.find((p) => containsLoose(text, p)) ??
-    pack.fakeInvestmentPlatformWords.find((p) => mentions(text, p))
-  );
-}
 
 /**
  * Strip combining accents so an accented entry matches an unaccented paste.
@@ -2249,6 +2232,30 @@ function addMatcherCompositeSignals(
   }
 }
 
+/**
+ * Score registry keyword rules inside the pass that is asking.
+ *
+ * The opposite of the composites above: on email these stay in the body pass,
+ * at their text-message weight, and `checkEmail` takes the discount once from
+ * the body's total. See `signals/keywordWeight`. The parameter type is what
+ * keeps a composite out, whose weight that discount would cut.
+ */
+function addKeywordSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  defs: readonly KeywordSignalDef[],
+  channel: Channel,
+): void {
+  for (const row of registryScore(
+    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions },
+    defs,
+    channel === "email" ? "sms" : channel,
+  )) {
+    sig.add(row.source, row.text, row.points);
+  }
+}
+
 /** The property-settlement redirect composite (2026-11-08 roadmap ENGINE-D1 / #521). */
 function addSettlementRedirectSignals(
   sig: Signals,
@@ -2547,10 +2554,8 @@ export function checkSms(
   const channel = options?.channel ?? "sms";
   const PACK = resolveRegionPack(region);
   const {
-    urgencyWords: URGENCY_WORDS,
     rewardWords: REWARD_WORDS,
     requestWords: REQUEST_WORDS,
-    identityRereg: MYID_REREG_PHRASES,
     brandMentions: BRAND_MENTIONS,
     bankIdentifiers: BANK_IDENTIFIERS,
   } = PACK;
@@ -2581,34 +2586,8 @@ export function checkSms(
     addSplicedWordingSignals(sig, text, PACK, channel);
   }
 
-  const urgencyHits = URGENCY_WORDS.filter((w) => mentions(lower, w));
-  if (urgencyHits.length > 0) {
-    sig.add("message", `Uses words that push you to act: "${urgencyHits.slice(0, 3).join('", "')}"`, Math.min(urgencyHits.length * 10, 35));
-  }
-
-  // Scam coaching (#423): told to keep the bank out of it, or given a cover
-  // story for the teller. Scored once, however many phrases appear. Probed
-  // 2026-10-06: "Do not tell your bank about this call" in an FBI lure scored
-  // safe 0. Curly apostrophes are folded so "don’t" matches the list.
-  //
-  // The workplace form (#549) is the same instruction aimed at colleagues
-  // instead of the bank, so it shares the rule and its single +30 rather than
-  // stacking a second score for one tactic. Only the wording differs, and the
-  // bank wording wins when both appear.
-  const coachingText = lower.replace(/[\u2018\u2019]/g, "'");
-  if (mentionsAny(coachingText, SCAM_COACHING_PHRASES)) {
-    sig.add(
-      "message",
-      "Tells you to hide this from your bank, or what to say to them — no police force, agency or bank fraud team ever asks that. Anyone who does is the scammer.",
-      30,
-    );
-  } else if (mentionsAny(coachingText, TRANSFER_SECRECY_PHRASES)) {
-    sig.add(
-      "message",
-      "Tells you to keep this payment secret — scammers do this when they pretend to be a boss or a lawyer with an urgent transfer. A real one lets you check with your finance team. Call them on a number you already have, not one in this message.",
-      30,
-    );
-  }
+  addKeywordSignals(sig, text, PACK, URGENCY_SIGNALS, channel);
+  addKeywordSignals(sig, text, PACK, SECRECY_SIGNALS, channel);
 
   // Small-fee payment lure. A trivial amount — a few dollars of "customs",
   // "redelivery" or "processing" fee — attached to a payment demand. The money
@@ -2671,30 +2650,7 @@ export function checkSms(
     }
   }
 
-  // Address correction presented as blocking a delivery (D1 / 2026-08-29
-  // sweep). AusPost names this as the dominant live AU parcel lure, but the
-  // phrases are ordinary retail commerce alone — "confirm your address for our
-  // records before we ship" is a legitimate dispatch message. So the phrase
-  // needs a delivery signal already present, which is what turns it from a
-  // shipping formality into the thing standing between you and your goods.
-  //
-  // +20 rather than an urgency hit's +10: the pairing is the complete lure, and
-  // it reaches `suspicious` without reaching `likely_scam`, the right ceiling
-  // when each component is individually innocent.
-  //
-  // The context is a plain delivery NOUN, not a hit in the parcel urgency list.
-  // Gating on the latter almost never fired — these messages are engineered to
-  // sound routine, so "Your parcel is waiting. Update your address to complete
-  // delivery" produces zero urgency hits, meaning the gate could only open for
-  // messages that were already scoring.
-  const hasDeliveryContext = /\b(parcels?|packages?|shipments?|deliver\w*|courier|consignment|tracking)\b/i.test(text);
-  const addressPhraseHit = PACK.parcelAddressPhrases.find((p) => mentions(lower, p));
-  if (addressPhraseHit && hasDeliveryContext) {
-    sig.add("message", 
-      `Asks you to fix your address to get a parcel ("${addressPhraseHit}") — Australia Post says this is the most common parcel scam. A real delivery company doesn't need your address again for a parcel it already has.`,
-    20,
-    );
-  }
+  addKeywordSignals(sig, text, PACK, PARCEL_ADDRESS_SIGNALS, channel);
 
   // "claim" is a prize word in "claim your prize" and an ordinary noun in "your
   // claim has been processed" — a Medicare or insurance claim, which is what the
@@ -3359,14 +3315,7 @@ export function checkSms(
     sig.add("message", PACK.authorityMessagingAppFlag, 30);
   }
 
-  // Foreign-authority impersonation (D3 / #103 / AFP May 2026). Kept separate
-  // from authorityMentions because the reasoning is different and stronger: an
-  // authority with no enforcement jurisdiction here demanding payment is a scam
-  // signal on its own, rather than a "verify via official channels" prompt.
-  // Scored +35 (vs +25).
-  if (mentionsAny(lower, PACK.foreignAuthorityMentions)) {
-    sig.add("message", PACK.foreignAuthorityFlag, 35);
-  }
+  addKeywordSignals(sig, text, PACK, FOREIGN_AUTHORITY_SIGNALS, channel);
 
   // Consumer brands impersonated in SMS but not government agencies, so they get
   // their own flag wording. Which brands these are is regional, so the lists
@@ -3549,21 +3498,8 @@ export function checkSms(
     sig.add("message", "Has spelling or grammar mistakes that are common in scam messages", 10);
   }
 
-  // Named fraudulent investment platforms (D4 / #104). ASIC/Scamwatch have
-  // explicitly warned against these exact names — a single match is a
-  // high-confidence scam signal with essentially no legitimate use case.
-  const platformHit = namedFakePlatform(lower, PACK);
-  if (platformHit) {
-    sig.add("message", PACK.fakeInvestmentPlatformFlag(platformHit), 50);
-  }
-
-  // myID forced re-registration phishing (D6 / #106). Dedicated wording rather
-  // than a govMentions entry, because these are "digital identity" phrases, not
-  // an agency name — the govMentions "claims to be a government agency" flag
-  // would read wrong here.
-  if (mentionsAny(lower, MYID_REREG_PHRASES)) {
-    sig.add("message", PACK.identityReregFlag, 25);
-  }
+  addKeywordSignals(sig, text, PACK, FAKE_PLATFORM_SIGNALS, channel);
+  addKeywordSignals(sig, text, PACK, IDENTITY_REREG_SIGNALS, channel);
 
   const score = Math.min(sig.total(), 100);
   return scoreToResult(score, sig, "SMS", PACK.coverage, PACK.reportingBody, looksNonEnglish(text));
@@ -3774,7 +3710,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
     senderDomain: senderHeaders.fromAddress ? domainOf(senderHeaders.fromAddress) : undefined,
   });
   // Email gets a bit more lenience than the same words in an SMS.
-  sig.merge("message", smsCheck, 0.7);
+  sig.merge("message", smsCheck, KEYWORD_EMAIL_SHARE);
 
   // The registry's share of the body, scored here rather than inside the pass
   // above — which skips it on this channel for exactly this reason.
@@ -4055,7 +3991,6 @@ export function checkCustom(text: string, blocklist?: HostLookup, region?: Regio
     urgencyWords: URGENCY_WORDS,
     rewardWords: REWARD_WORDS,
     requestWords: REQUEST_WORDS,
-    identityRereg: MYID_REREG_PHRASES,
   } = PACK;
   const sig = new Signals();
   const lower = text.toLowerCase();
@@ -4092,18 +4027,8 @@ export function checkCustom(text: string, blocklist?: HostLookup, region?: Regio
   // which variant wins.
   addClickFixSignals(sig, text, PACK, "custom");
 
-  // Named fraudulent investment platforms (D4 / #104) — mirror of the checkSms
-  // rule so pasted ad text / recruitment messages are caught here too.
-  const platformHit = namedFakePlatform(lower, PACK);
-  if (platformHit) {
-    sig.add("message", PACK.fakeInvestmentPlatformFlag(platformHit), 50);
-  }
-
-  // myID forced re-registration phishing (D6 / #106) — mirror for pasted email
-  // bodies routed through the free-text checker.
-  if (mentionsAny(lower, MYID_REREG_PHRASES)) {
-    sig.add("message", PACK.identityReregFlag, 25);
-  }
+  addKeywordSignals(sig, text, PACK, FAKE_PLATFORM_SIGNALS, "custom");
+  addKeywordSignals(sig, text, PACK, IDENTITY_REREG_SIGNALS, "custom");
 
   if (sig.length === 0) {
     sig.add("message", "We found nothing in the text that looks like a scam", 10);

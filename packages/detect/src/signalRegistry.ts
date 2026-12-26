@@ -77,7 +77,11 @@
 //
 // Remaining:
 //
-//   4. The remaining single-condition signals, mechanically.
+//   4. The remaining single-condition signals, a list at a time. Begun with the
+//      rules that need only their own list (`signals/listedPhrases`). These are
+//      the ones the email discount is for, so unlike step 3 they stay inside the
+//      discounted pass: see `signals/keywordWeight` for how the declared weight
+//      and that discount are kept to one number, applied once.
 //   5. Serialise the registry in CI as the signal inventory.
 //
 // ## The order-dependence question, answered
@@ -142,6 +146,14 @@ import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
+import {
+  FAKE_PLATFORM_SIGNALS,
+  FOREIGN_AUTHORITY_SIGNALS,
+  IDENTITY_REREG_SIGNALS,
+  PARCEL_ADDRESS_SIGNALS,
+  SECRECY_SIGNALS,
+  URGENCY_SIGNALS,
+} from "./signals/listedPhrases";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
@@ -444,7 +456,9 @@ export function runsOn(def: SignalDef, channel: Channel): boolean {
  *
  * A bare number is channel-independent. A record is read as: this channel's own
  * entry, else `default`, else 0. Nothing is multiplied after this, which is the
- * point — a weight read here is the weight that reaches the score.
+ * point — a weight read here is the weight that reaches the score. The keyword
+ * rules are the one exception, and are read at their undiscounted weight for it:
+ * see `weighAs` on `registryScore`.
  *
  * Total and non-throwing, on the same terms as `duplicateIds`: the registry is
  * module-level data, so a throw from here fires at import time and takes down
@@ -588,8 +602,9 @@ export function unsatisfiableReads(
  * task-payment gates on sms and email. The settlement-redirect (#521),
  * wallet-update (#543), endorsement (#547), false-alert and enrolment-host
  * composites were written here
- * from the start rather than converted. `scamDetector.ts`
- * still owns the rest.
+ * from the start rather than converted. The keyword rules that need only their
+ * own list (`signals/listedPhrases`) are in; `scamDetector.ts` still owns the
+ * rest.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -608,6 +623,12 @@ export const SIGNALS: readonly SignalDef[] = [
   ...INVESTMENT_TIP_SIGNALS,
   ...UPFRONT_FEE_SIGNALS,
   ...PRESSURE_SCRIPT_SIGNALS,
+  ...URGENCY_SIGNALS,
+  ...SECRECY_SIGNALS,
+  ...PARCEL_ADDRESS_SIGNALS,
+  ...FOREIGN_AUTHORITY_SIGNALS,
+  ...FAKE_PLATFORM_SIGNALS,
+  ...IDENTITY_REREG_SIGNALS,
 ];
 
 /**
@@ -817,8 +838,18 @@ export interface ScoredHit extends Hit {
  * entry point's policy, not collection's — and records the clamp as its own
  * visible row, because evidence that does not sum to the headline score reads as
  * a bug to anyone checking our arithmetic, and we invite them to.
+ *
+ * `weighAs` names the channel whose weight to read when that is not the channel
+ * the text arrived on. One caller needs it: the pass over an email's body, whose
+ * total `checkEmail` discounts once at the end. It reads the text-message
+ * weight, so the discount is not taken twice. Signals still see the true channel
+ * in `ctx`.
  */
-export function registryScore(ctx: Context, defs: readonly SignalDef[] = SIGNALS): ScoredHit[] {
+export function registryScore(
+  ctx: Context,
+  defs: readonly SignalDef[] = SIGNALS,
+  weighAs: Channel = ctx.channel,
+): ScoredHit[] {
   // Which signals fired, evaluated once, before anything is scored.
   //
   // **Two passes, and the second one is not an optimisation to collapse.** The
@@ -922,7 +953,7 @@ export function registryScore(ctx: Context, defs: readonly SignalDef[] = SIGNALS
     if (!entry) continue;
     if (silenced.has(def.id)) continue;
     const { hits } = entry;
-    const weight = weightFor(def, ctx.channel);
+    const weight = weightFor(def, weighAs);
     // Rounded once over the signal's whole contribution, with each row taking
     // the running remainder, so the rows sum to the rounded total exactly.
     // Rounding per row instead let a fractional `scale` drift off the declared
