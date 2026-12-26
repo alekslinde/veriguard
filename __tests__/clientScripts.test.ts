@@ -41,8 +41,8 @@ function compiled(file: string): string {
 function resolveImport(from: string, name: string): string | null {
   const base = name.startsWith("@/")
     ? name.slice(2)
-    : name.startsWith("@veriguard/detect/")
-      ? name.replace("@veriguard/detect/", "packages/detect/src/")
+    : /^@veriguard\/detect(?:\/|$)/.test(name)
+      ? name.replace("@veriguard/detect", "packages/detect/src")
       : name.startsWith(".")
         ? path.join(path.dirname(from), name)
         : null;
@@ -90,6 +90,14 @@ describe("the code a page loads", () => {
     expect([...client.keys()]).toEqual(
       expect.arrayContaining(["components/CheckFlow.tsx", "lib/emailDistiller.ts", "packages/detect/src/urlSanitizer.ts"]),
     );
+  });
+
+  it("includes the engine, whichever way a page imports it", () => {
+    const from = "components/CheckFlow.tsx";
+    expect(resolveImport(from, "@veriguard/detect")).toBe("packages/detect/src/index.ts");
+    expect(resolveImport(from, "@veriguard/detect/regions")).toBe("packages/detect/src/regions/index.ts");
+    expect(resolveImport(from, "@veriguard/detect/urlSanitizer")).toBe("packages/detect/src/urlSanitizer.ts");
+    expect(resolveImport(from, "react")).toBeNull();
   });
 
   it("has no regex an iPhone on iOS 15 can't read", () => {

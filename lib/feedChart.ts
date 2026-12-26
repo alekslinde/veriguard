@@ -3,7 +3,7 @@
 
 // The sums behind the chart on the reports page. They are apart from
 // lib/reportStore.ts because that file is the server's: a page that takes one
-// function from it loads the database client and the report scrubber as well.
+// function from it loads the report scrubber as well.
 
 import type { FeedStats } from "./reportStore";
 
