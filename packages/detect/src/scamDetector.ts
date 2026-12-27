@@ -543,7 +543,9 @@ export function mentions(text: string, entry: string): boolean {
   // in bareHostname.test.ts from suspicious to safe.
   // Short entries get a hard right anchor: their inflections are other words.
   const suffix = needle.length > INFLECTION_MIN_LEN ? INFLECTION : "";
-  const right = /\w$/.test(needle) ? `${suffix}\\b` : "";
+  // An apostrophe is a boundary to \b, which found the prize word "won" in "we
+  // won't change our prices". A "t" after it makes another word of the entry.
+  const right = /\w$/.test(needle) ? `${suffix}\\b(?!['’‘´\`]t\\b)` : "";
   if (new RegExp(`${left}${escaped}${right}`, "i").test(text)) return true;
 
   // Stem fallback — a SECOND OPINION consulted only once the regex above has

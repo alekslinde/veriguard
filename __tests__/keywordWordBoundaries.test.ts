@@ -101,6 +101,31 @@ describe("#233 — short entries do not pick up inflections", () => {
   });
 });
 
+describe("a contraction is not the word before its apostrophe", () => {
+  it.each(["We won't change our prices.", "We won’t be open on Monday.", "They won‘t come.", "It won´t start.", "It won`t start.", "I WON'T"])("%s", (text) => {
+    expect(mentions(text, "won")).toBe(false);
+    for (const r of [checkSms(text, undefined, "AU"), checkCustom(text, undefined, "AU")]) expect(keywordFlag(r)).toBeFalsy();
+  });
+
+  it.each(["You won!", "You 'won' a car", "You won' a car", "You won’ta car", "We won't lie, you won a car", "You won 't-shirts'"])("still finds the prize: %s", (text) => {
+    expect(mentions(text, "won")).toBe(true);
+  });
+
+  it("keeps other endings", () => {
+    expect(mentions("Claim your winner's prize", "winner")).toBe(true);
+    expect(mentions("the ATO's office", "ato")).toBe(true);
+  });
+
+  it("does not make a payment between friends a prize", () => {
+    const text = "I won't make it tonight, I just sent the $180 by e-transfer";
+    expect(checkSms(text, undefined, "CA").score).toBe(checkSms(text.replace("won't", "cannot"), undefined, "CA").score);
+    // A win is a story for the payment, so the app counts as a company named and as an ask.
+    const won = checkSms("You won, I just sent the $180 by e-transfer", undefined, "CA");
+    const paid = checkSms("You ate, I just sent the $180 by e-transfer", undefined, "CA");
+    expect(won.score - paid.score).toBeGreaterThan(12);
+  });
+});
+
 describe("#233 — the half that needs #234", () => {
   it("halves the score on 'unclaimed baggage' but does not clear it", () => {
     // "unclaimed" is a legitimately listed reward word, so it still matches
