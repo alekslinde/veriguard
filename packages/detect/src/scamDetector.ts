@@ -11,7 +11,6 @@ import { findKeyboardTypo } from "./keyboardAdjacency";
 import { BASE_SIGNALS } from "./regions/base";
 import { BRAND_OWN_SITES, SQUAT_SPELLINGS } from "./regions/brandOwnSites";
 import { detectType } from "./detectType";
-import { claimsToBe } from "./senderClaim";
 import { isOfficialHost, isOrganisationHost } from "./organisationHosts";
 import { normaliseHost } from "./hostname";
 import { unwrapSecurityLink } from "./linkWrappers";
@@ -24,13 +23,17 @@ import { readRewardsAndAsks } from "./rewardsAndAsks";
 import { readWhoIsNamed } from "./whoIsNamed";
 import { registryScore, type Channel, type Context, type ScoredHit, type SignalDef, type SignalId } from "./signalRegistry";
 import { AGENCY_SIGNALS } from "./signals/agencyClaims";
+import { ATTACHMENT_SIGNALS } from "./signals/attachments";
 import { BRAND_SIGNALS } from "./signals/brandClaims";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { PHONE_SIGNALS, SPOOFING_POINTS, NOTHING_FOUND_POINTS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
+import { DEVICE_CODE_SIGNALS } from "./signals/deviceCode";
+import { GREETING_SIGNALS, SENDER_SIGNALS } from "./signals/emailSender";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
+import { FAKE_BILL_SIGNALS } from "./signals/fakeBill";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
 import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
@@ -777,12 +780,6 @@ function stripListManagementHeaders(raw: string): string {
   }
   return out.join("\n");
 }
-
-/** Entries matched, for the compounds that score on how many distinct hits. */
-function mentionsCount(text: string, entries: string[]): number {
-  return entries.filter((entry) => mentions(text, entry)).length;
-}
-
 
 /**
  * The MULTI-label suffixes on which a covered region's brands legitimately
@@ -1878,14 +1875,6 @@ function isOwnPasswordNotice(
   return stays && linksToCheck(urls).every((link) => checkUrl(link, blocklist, region).score < 20);
 }
 
-/** The sender named in the first From line inside a forwarded body, if any. */
-function forwardedSender(body: string): { display: string; domain: string } | null {
-  const line = /^[>\s]{0,8}From:[^\n]{1,300}/im.exec(body)?.[0];
-  if (!line) return null;
-  const { fromDisplay, fromAddress } = parseEmailHeaders(line.replace(/^[>\s]+/, ""));
-  return fromAddress ? { display: fromDisplay, domain: domainOf(fromAddress) } : null;
-}
-
 export interface MessageCheckOptions {
   /** Where the text came from. Defaults to "sms", preserving prior behaviour. */
   channel?: "sms" | "email";
@@ -1981,6 +1970,8 @@ function addTaskPaymentSignals(
  * weight, so the email pass scores it outside `merge` and the 0.7 never
  * touches it — the defect #521 was filed about. `matches` is supplied because
  * these rules read the pack's lists (bank identifiers, crypto exchanges).
+ *
+ * The rules only an email has go through here too, with its `headers`.
  */
 function addMatcherCompositeSignals(
   sig: Signals,
@@ -1988,11 +1979,12 @@ function addMatcherCompositeSignals(
   pack: RegionPack,
   channel: Channel,
   defs: readonly SignalDef[],
+  facts: Pick<Context, "headers"> = {},
 ): void {
   // No `words`: these signals read `original` and `body` with their own
   // regexes and the matcher, so the field is left absent. See `Context.words`.
   for (const row of registryScore(
-    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions },
+    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions, ...facts },
     defs,
   )) {
     sig.add(row.source, row.text, row.points);
@@ -2429,198 +2421,13 @@ export function checkSms(
   return scoreToResult(score, sig, "SMS", PACK.coverage, PACK.reportingBody, looksNonEnglish(text));
 }
 
-// ── The SVG-attachment guard ───────────────────────────────────────────────
-//
-// Find the `.svg` token, then ask what precedes it. The previous shape asked
-// both questions in one pattern, with three variable-length lookbehinds
-// (`{0,200}`) in front of the token — and a lookbehind of variable length is
-// re-tried at every position in the text, so the cost grew with the SQUARE of
-// the message length. Measured through `checkEmail`: 169ms at 16 KB, 2.1s at
-// 64 KB, 8.1s at 128 KB, with profiling putting 1757 of ~1850 samples in two of
-// those four patterns. This entry point is the one behind forward-to-check, so
-// the text is attacker-chosen by construction — it is whatever was in the mail
-// somebody forwarded.
-//
-// Splitting the two questions is what makes it linear, and it is also the
-// clearer statement of the rule: *is this token an attachment, and is it near
-// attachment language*. `bareHost.ts` went the same way for the same class of
-// question about hostnames — find the candidate, then decide with a guard.
-//
-// Every exclusion below is a measured false positive rather than a precaution.
-
-/** Attachment language proper, not a bare verb — see `isAssetReference`. */
-const ATTACH_WORD = String.raw`attach(?:ment|ments|ed|ing)?|enclosed`;
-/** Payload framing, which stands in for an attachment word. */
-const PAYLOAD_NOUN = String.raw`invoice|statement|receipt|remittance`;
-
-/** A run of the characters a filename is made of. */
-const FILENAME_RUN = /[\w.-]+/g;
-const WORD_CHAR = /\w/;
-
-/**
- * Each filename ending `.svg` in a line, with where it starts. Found first,
- * judged second.
- *
- * Gives exactly what `/\b[\w.-]+\.svg\b/gi` matched, in linear time. That
- * pattern was quadratic on a long run of filename characters with no `.svg`
- * boundary at its end, such as a host built of many short labels: from each
- * word start in the run, `[\w.-]+` ran to the end of the run and backed off
- * looking for `.svg`. Measured through `checkEmail`: 12ms at 8 KB, 160ms at
- * 32 KB, against an `analyzeContent` that is otherwise linear.
- *
- * The pattern's matches can be read off each maximal run directly. A run's
- * left edge is a word boundary only if its first character is a word
- * character. Otherwise the first boundary in the run is its first word
- * character, so that is where a match starts. Greedy `[\w.-]+` then backs off
- * to the run's LAST `.svg` that is followed by a boundary, which is the end of
- * the run or a `.` or `-`. That consumes every candidate in the run, so each
- * run holds at most one match.
- */
-function* svgTokens(line: string): Generator<{ token: string; start: number }> {
-  FILENAME_RUN.lastIndex = 0;
-  for (let m = FILENAME_RUN.exec(line); m !== null; m = FILENAME_RUN.exec(line)) {
-    const run = m[0];
-    let first = 0;
-    while (first < run.length && !WORD_CHAR.test(run[first])) first++;
-    const lower = run.toLowerCase();
-    for (let dot = lower.lastIndexOf(".svg"); dot > first; dot = lower.lastIndexOf(".svg", dot - 1)) {
-      const after = dot + 4;
-      if (after === run.length || !WORD_CHAR.test(run[after])) {
-        yield { token: run.slice(first, after), start: m.index + first };
-        break;
-      }
-    }
-  }
-}
-
-/** How far either side of the token the attachment language may sit. */
-const ATTACH_WINDOW = 40;
-const PAYLOAD_WINDOW = 20;
-
-/**
- * How far back to look for the attribute or scheme that would make this token
- * an asset reference.
- *
- * The old lookbehinds used 200, and the bound is kept: a `src="…"` whose value
- * runs longer than this before reaching the filename is not a shape real mail
- * produces. Bounded here it costs one fixed-size slice per token rather than a
- * re-scan of the whole message per position.
- */
-const ASSET_CONTEXT = 200;
-
-/**
- * Is this `.svg` an asset reference — a logo, a tracking pixel — rather than a
- * file being sent?
- *
- * `.svg` is an everyday asset suffix, sitting in the image references at the
- * foot of most marketing mail, which is precisely the mail this app is handed.
- * Three shapes, each one a flag a real email used to get:
- *
- *   · an absolute URL (`https://cdn.example.com/logo.svg`);
- *   · a quoted attribute value (`<img src="/assets/logo.svg">`);
- *   · an unquoted or root-relative one (`<img src=/assets/logo.svg>`,
- *     `<img src=logo.svg>`), which the quoted shape alone misses.
- *
- * Asked of the text immediately before the token, so each is a fixed-cost test
- * anchored at the end of a short slice rather than a lookbehind the engine
- * re-tries from every position.
- */
-function isAssetReference(before: string): boolean {
-  // Anchored at the END of the slice with `$`, which is what makes these
-  // equivalent to the lookbehinds they replace: the question is what sits
-  // immediately before this token, not whether the shape appears anywhere.
-  return (
-    /https?:\/\/[^\s"']*$/i.test(before) ||
-    /(?:src|href)\s*=\s*["'][^"']*$/i.test(before) ||
-    /(?:src|href)\s*=\s*[^\s"'<>]*$/i.test(before)
-  );
-}
-
-/**
- * Does the message present a `.svg` as something it is sending?
- *
- * Returns the token, so the caller's dedup against the generic
- * open-attachment rule keeps working unchanged.
- *
- * Both orders are checked for each cue, which is what the four patterns did:
- * the attachment word may precede the filename ("the attached invoice.svg") or
- * follow it ("statement.svg is attached"). The windows differ between the two
- * cue kinds and are preserved exactly — a payload noun is weaker evidence than
- * an attachment word, so it has to sit closer.
- */
-function hasAttachedSvg(text: string): string | null {
-  // Line-scoped, because the original patterns used `[^\n]` for the gap and so
-  // never matched across a newline. That was load-bearing rather than
-  // incidental: the standard marketing header puts "View in browser" and a logo
-  // reference on one line and the body below, and matching across lines made
-  // every such email a phishing hit.
-  for (const line of text.split(/\r?\n/)) {
-    for (const { token, start } of svgTokens(line)) {
-      const end = start + token.length;
-      if (isAssetReference(line.slice(Math.max(0, start - ASSET_CONTEXT), start))) continue;
-
-      // The window INCLUDES the token, which is deliberate and was measured
-      // rather than chosen: the cue is allowed to sit inside the filename, and
-      // the old patterns allowed it because their gap was lazy and could be
-      // empty. `remittance-advice.svg` on its own is a hit today, and so is
-      // `receipt-8821.svg` — which is the common real shape, since the attacker
-      // names the file to look like the document it claims to be.
-      //
-      // Excluding the token looked tidier and dropped a pinned case, which is
-      // the whole reason the pin was written first.
-      const near = (window: number, cue: string): boolean => {
-        const re = new RegExp(String.raw`\b(?:${cue})\b`, "i");
-        return re.test(line.slice(Math.max(0, start - window), end + window));
-      };
-      if (near(ATTACH_WINDOW, ATTACH_WORD) || near(PAYLOAD_WINDOW, PAYLOAD_NOUN)) {
-        return token;
-      }
-    }
-  }
-  return null;
-}
-
-const SVG_DATA_URI = /data:image\/svg\+xml[;,]/gi;
-
-/**
- * Does the message link to an SVG carried whole inside a `data:` URI?
- *
- * The same trick as an attached `.svg` with no filename for hasAttachedSvg to
- * find. An embedded logo or background is the ordinary use, so one that is an
- * image source or a CSS `url()` does not count; what is left is a link to open.
- */
-function linksToInlineSvg(text: string): boolean {
-  return [...text.matchAll(SVG_DATA_URI)].some(({ index }) => {
-    const before = text.slice(Math.max(0, index - 20), index);
-    return !/(?:\bsrc(?:set)?|xlink:href)\s*=\s*(?:3D)?["']?$|url\(\s*(?:["']|&quot;)?$/i.test(before);
-  });
-}
-
-/**
- * PayPal or QuickBooks as what the caller claims to be selling or guarding.
- *
- * Kept out of the packs' `callbackBrands`, where a bare mention is enough.
- * These two are named on other companies' genuine mail — "paid with PayPal",
- * "powered by QuickBooks" — and a booking confirmation with a number to cancel
- * would have scored 45. "Intuit" is absent because it is inside "intuitive".
- */
-const PAYMENT_BRAND_AS_SUBJECT =
-  /(?<!\b(?:from|with|via|using|through|by|to)\s(?:your\s)?)\b(?:paypal|quickbooks)\b[^.!?\n]{0,30}\b(?:account|subscription|renew(?:al|ed|s)?|plan|support|membership)\b/i;
-
 // ────────────────────────────────────────────────────────────────────────────
 // Email checker
 // ────────────────────────────────────────────────────────────────────────────
 
 export function checkEmail(text: string, blocklist?: HostLookup, region?: RegionInput): CheckResult {
   const PACK = resolveRegionPack(region);
-  const {
-    suspiciousTlds: SUSPICIOUS_TLDS,
-    callbackBrands: CALLBACK_BRANDS,
-    officialSenderNames: OFFICIAL_SENDER_NAMES,
-    trustedHostSuffixes: TRUSTED_HOST_SUFFIXES,
-  } = PACK;
   const sig = new Signals();
-  const lower = text.toLowerCase();
 
   // Reuse SMS signals for body content. The region must be forwarded — without
   // it every email check ran the default (AU) signal set regardless of the
@@ -2628,10 +2435,10 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   // brands while the URL and SMS checkers correctly used the UK pack.
   // Parsed up front so the shared body analysis can tell "names an agency" from
   // "actually came from that agency" — see isOwnDomainSender.
-  const senderHeaders = parseEmailHeaders(text);
+  const headers = parseEmailHeaders(text);
   const smsCheck = checkSms(text, blocklist, region, {
     channel: "email",
-    senderDomain: senderHeaders.fromAddress ? domainOf(senderHeaders.fromAddress) : undefined,
+    senderDomain: headers.fromAddress ? domainOf(headers.fromAddress) : undefined,
   });
   // Email gets a bit more lenience than the same words in an SMS.
   sig.merge("message", smsCheck, KEYWORD_EMAIL_SHARE);
@@ -2677,140 +2484,18 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addInvestmentTipSignals(sig, text, PACK, "email");
   addCallbackSmsSignals(sig, text, PACK, "email");
 
-  // Header-aware sender analysis: parse From / Reply-To / Return-Path and flag
-  // display-name masking and From≠Reply-To spoofing.
-  const headers = parseEmailHeaders(text);
-  if (headers.fromAddress) {
-    const senderDomain = domainOf(headers.fromAddress);
-    const suspTlds = SUSPICIOUS_TLDS.find((t) => senderDomain.endsWith(t));
-    if (suspTlds) {
-      sig.add("sender", `The sender's address ends in ${suspTlds} — scammers often use this ending`, 30);
-    }
-    // Impersonation pattern: the sender claims an official name from a domain
-    // that is not that organisation's. Naming one is not enough; see claimsToBe.
-    // Both the names and the domains that count as matching are regional; a
-    // region with no national suffixes skips the rule rather than calling every
-    // sender an impersonator.
-    const said = { display: headers.fromDisplay, subject: headers.subject, body: bodyAfterHeaders(text) };
-    // A forwarded scam makes its claim in the inner From line, so that sender is
-    // judged as well, on its own address.
-    const inner = forwardedSender(said.body);
-    const falselyClaims = (domain: string, claim: typeof said) =>
-      domain !== "" && !isOrganisationHost(domain, PACK) &&
-      OFFICIAL_SENDER_NAMES.some((name) => claimsToBe(name, claim));
-    if (TRUSTED_HOST_SUFFIXES.length > 0 &&
-        (falselyClaims(senderDomain, said) ||
-          (inner !== null && falselyClaims(inner.domain, { ...said, display: inner.display })))) {
-      sig.add("sender", "Says it's an official sender, but the address doesn't match — someone is pretending to be them", 40);
-    }
-  }
+  // What only an email has: its sender, its attachments and room for a whole bill.
+  // Scored outside the body's discount, in the order a reader has always seen.
+  addMatcherCompositeSignals(sig, text, PACK, "email", SENDER_SIGNALS, { headers });
 
-  // Identity spoofing signals (display-name masking, From≠Reply-To, Return-Path)
-  const identity = analyseEmailIdentities(headers);
-  sig.merge("sender", identity, 1);
+  // What the headers contradict among themselves: a brand in the display name, a
+  // Reply-To or Return-Path that goes elsewhere, and failed checks for faked senders.
+  sig.merge("sender", analyseEmailIdentities(headers), 1);
 
-  // Generic greeting
-  if (/dear (customer|user|member|valued|account holder|sir|madam)/i.test(text)) {
-    sig.add("sender", "Doesn't use your name (e.g. 'Dear Customer') — real companies usually do", 15);
-  }
-
-  // Asks to open attachment
-  const opensAttachment = /open.{0,20}(attachment|file|document|invoice)/i.test(text);
-  if (opensAttachment) {
-    sig.add("sender", "Asks you to open an attachment — this is a common way to get harmful software onto your device", 25);
-  }
-
-  // SVG phishing attachment (D6 / 2026-08-09 roadmap / APWG Q2 2026, Proofpoint,
-  // Any.run). SVG attachments carry embedded JavaScript redirecting to a
-  // credential-harvest page, slip past scanners that only inspect Office and
-  // PDF, and render directly in the browser when opened.
-  //
-  // The hard part: .svg is also an ordinary asset extension, appearing in the
-  // logo and tracking-pixel references at the foot of most marketing email —
-  // precisely the mail this app is handed. So it only counts when it is the
-  // thing being *sent*, via two narrow halves, both learned from review:
-  //
-  //   - The cue must be attachment language proper, not a bare verb. Accepting
-  //     see/open/download/view made "View in browser <img …/logo.svg>" — the
-  //     standard marketing header — a phishing hit. Those verbs count only when
-  //     they govern an attachment noun.
-  //   - The trailing half must not accept bare "file"/"document": "our logo.svg
-  //     file lives in the shared drive" is office chatter. It needs an explicit
-  //     attachment word, or a payload-framing noun (invoice, statement,
-  //     receipt, remittance).
-  //
-  // The URL guard is independent: an .svg in an href/src is an asset reference,
-  // so scheme-prefixed URLs and attribute values are excluded, quoted or not —
-  // `<img src=/assets/logo.svg>` is as ordinary as the quoted absolute form.
-  //
-  // Scored below likely_scam on purpose: this is a delivery-mechanism signal,
-  // not proof of intent — see the +25 interaction note at the scoring line.
-  const svgMatch = hasAttachedSvg(text);
-  if (svgMatch) {
-    sig.add("sender", "Has an .svg file attached — it looks like a picture, but it can open a fake login page. Real bills and statements aren't sent as .svg files.");
-    // De-duplicated against the generic open-attachment rule above, but only
-    // when both are describing the *same* attachment. "Please open the attached
-    // invoice.svg" is one file and both rules match it — charging 25 + 20
-    // double-counts a single fact and landed it on exactly 45, the likely_scam
-    // boundary, purely by arithmetic.
-    //
-    // The test is locality, not a whole-text boolean: an email can legitimately
-    // say "open the attached remittance advice" in one paragraph and carry a
-    // separate invoice.svg in another. Those are two attachments and two
-    // independent facts, so the SVG charge still applies. Keying off
-    // `opensAttachment` alone suppressed it there too, which under-scored a
-    // strictly worse email than the single-file case.
-    //
-    // Where both do describe one file, the SVG flag still replaces the generic
-    // wording with the specific warning; it just doesn't stack a second charge.
-    const opensSameFile =
-      opensAttachment &&
-      new RegExp(String.raw`open.{0,20}(?:attachment|file|document|invoice)[^\n]{0,20}?\.svg\b`, "i").test(text);
-    if (!opensSameFile) sig.add("attachment", "The attachment is described as a document for you to open", 20);
-  } else if (linksToInlineSvg(text)) {
-    sig.add("link", "Links to an .svg file inside the message — it opens like a picture, but it can hold a whole fake login page. Don't open it.", 20);
-  }
-
-  // Device code / OAuth token phishing (D4 / #75 / FBI PSA260521). Attackers
-  // abuse Microsoft's OAuth device-code flow to steal a session token with no
-  // fake login page — the victim enters the code on the real microsoft.com but
-  // authorises the attacker's device. Legitimate device-code flows are
-  // user-initiated (e.g. smart-TV sign-in) and don't arrive unsolicited.
-  const deviceCodeHit =
-    /enter\s+(this\s+)?device\s+code/i.test(text) ||
-    /your\s+device\s+code\s+is/i.test(text) ||
-    /microsoft\.com\/devicelogin/i.test(text) ||
-    /device\s+auth(orization)?\s+code/i.test(text) ||
-    /activate\s+(your\s+)?new\s+device/i.test(text) ||
-    /verify\s+(your\s+)?new\s+device/i.test(text);
-  if (deviceCodeHit) {
-    sig.add("sender", "Asks you to enter a sign-in code on Microsoft's website — this can give a scammer your account, with no fake page at all. Never enter a code at microsoft.com/devicelogin unless you started the sign-in yourself.", 30);
-  }
-
-  // TOAD / callback phishing (D2 / #102). A fake subscription or purchase
-  // invoice naming a cover brand, quoting a large charge, telling you to call to
-  // dispute it, and containing NO link. The four-factor compound is very
-  // specific — a genuine renewal email always links back to the vendor's site,
-  // so hasNoUrl alone rules most legitimate mail out. Scamwatch "Fake purchase
-  // callback scam" alert (June 2026).
-  // Boundary-matched for short entries: the Irish pack carries "eir", which as a
-  // bare substring hits "their" and "receiving" — enough to satisfy the brand
-  // half of this compound on ordinary prose.
-  const callbackBrandHits = mentionsCount(lower, CALLBACK_BRANDS);
-  const hasCallToDispute =
-    /call\s.{0,30}(dispute|cancel|reverse|refund|unauthori[sz]ed)/i.test(text) ||
-    /to\s+(dispute|cancel|reverse)\s+(this|the)\s+(charge|payment|order|invoice|subscription)/i.test(text);
-  const hasLargeAmount = /\$\s*[2-9]\d{2}|\$\s*[1-9]\d{3}/.test(text);
-  const hasNoUrl = !/https?:\/\//i.test(text);
-
-  const namesCoverBrand =
-    callbackBrandHits >= 1 || (PAYMENT_BRAND_AS_SUBJECT.test(text) && hasDialableNumber(text));
-
-  if (namesCoverBrand && hasCallToDispute && hasLargeAmount && hasNoUrl) {
-    sig.add("sender", "Looks like a fake bill that wants you to call — the number goes to a scammer. No real company handles a wrong charge this way. Don't call it.", 45);
-  } else if (callbackBrandHits >= 2 && hasCallToDispute) {
-    sig.add("sender", "May be a fake bill that wants you to call — it names several companies scammers often use, and asks you to ring about the charge.", 25);
-  }
+  addMatcherCompositeSignals(sig, text, PACK, "email", GREETING_SIGNALS);
+  addMatcherCompositeSignals(sig, text, PACK, "email", ATTACHMENT_SIGNALS);
+  addMatcherCompositeSignals(sig, text, PACK, "email", DEVICE_CODE_SIGNALS);
+  addMatcherCompositeSignals(sig, text, PACK, "email", FAKE_BILL_SIGNALS);
 
   const score = Math.min(sig.total(), 100);
   return scoreToResult(score, sig, "Email", PACK.coverage, PACK.reportingBody, looksNonEnglish(text));

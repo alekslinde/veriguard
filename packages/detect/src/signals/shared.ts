@@ -4,6 +4,7 @@
 // What the signals have in common: which words are the sender's own, sentence by
 // sentence, whether a listed phrase is used, and what advice about a scam sounds like.
 
+import type { SignalSource } from "../engineTypes";
 import { bodyAfterHeaders } from "../messageBody";
 import type { Context, Hit } from "../signalRegistry";
 
@@ -17,8 +18,9 @@ export const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+|\
 export const firstMentioned = (ctx: Context, list: readonly string[]): string | undefined =>
   list.find((phrase) => ctx.matches?.(ctx.body, phrase));
 
-/** One message row, or none. */
-export const row = (fires: boolean, text: string): Hit[] => (fires ? [{ text, source: "message" }] : []);
+/** One row, or none. About the message, unless it says otherwise. */
+export const row = (fires: boolean, text: string, source: SignalSource = "message"): Hit[] =>
+  fires ? [{ text, source }] : [];
 
 /**
  * Advice about a scam uses the scam's own words. Scams add a line of it too, so ask
