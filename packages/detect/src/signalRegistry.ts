@@ -60,9 +60,10 @@
 //
 //      Messaging hijack and the callback went last and together, because they
 //      were the list's last two entries. The callback brought one new question:
-//      two rules still scored inline stand down for it, so `supersedes` cannot
-//      name them, and on email they run in a different pass from the row. They
-//      call the gate's own predicate instead. See `signals/callbackSms`.
+//      the rules about calling stand down for it, and on email they run in a
+//      different pass from the row, where `supersedes` doesn't reach. So that
+//      pass asks the callback as well and drops its row. See
+//      `signals/callbackSms`.
 //
 //      EVERY conversion so far hit the SAME defect, and none of it was visible
 //      in the code: `checkEmail` merges the whole SMS sub-result at 0.7, so a
@@ -86,6 +87,7 @@
 //      and not a field. A message's links, agencies and brands do need the link
 //      scorer, so those arrive on the context too (`whoIsNamed`), and the two
 //      rules that count only beside another declare that they wait (`alone`).
+//      Then the rules about calling (`signals/callAsks`), one of which waits too.
 //      These are the ones the email discount is for, so
 //      unlike step 3 they stay inside the discounted pass: see
 //      `signals/keywordWeight` for how the declared weight and that discount are
@@ -154,6 +156,7 @@ import type { RewardsAndAsks } from "./rewardsAndAsks";
 import { AGENCY_SIGNALS } from "./signals/agencyClaims";
 import { BANK_DETAIL_SIGNALS, PAYMENT_CHANGE_SIGNALS } from "./signals/bankDetailAsks";
 import { BRAND_SIGNALS } from "./signals/brandClaims";
+import { CALL_SIGNALS } from "./signals/callAsks";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -679,9 +682,10 @@ export function unsatisfiableReads(
  * from the start rather than converted. The keyword rules that need only their
  * own list (`signals/listedPhrases`) are in, and so are the reward and request
  * words (`signals/rewardAndRequest`), the small fee (`signals/smallFee`), the
- * bank-detail rules (`signals/bankDetailAsks`), and a message's links, agencies
- * and brands (`signals/messageLinks`, `signals/agencyClaims`,
- * `signals/brandClaims`); `scamDetector.ts` still owns the rest.
+ * bank-detail rules (`signals/bankDetailAsks`), a message's links, agencies and
+ * brands (`signals/messageLinks`, `signals/agencyClaims`, `signals/brandClaims`),
+ * and the rules about calling (`signals/callAsks`); `scamDetector.ts` still owns
+ * the rest.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -715,6 +719,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...MESSAGE_LINK_SIGNALS,
   ...AGENCY_SIGNALS,
   ...BRAND_SIGNALS,
+  ...CALL_SIGNALS,
 ];
 
 /**

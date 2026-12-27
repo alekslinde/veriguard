@@ -718,6 +718,7 @@ describe("reads makes overlap and missing inputs visible", () => {
       "Send the rental bond to this BSB, and I will post the keys to you.",
       "Your va benefits claim assistance is ready.",
       "Our bank details have changed. Pay the $2 processing fee.",
+      "CoinSpot: your card is in the post. Any questions, call us on 1800 123 456.",
     ];
     for (const def of SIGNALS.filter((d) => runsOn(d, "sms"))) {
       const undeclared = new Set<string>();
@@ -787,7 +788,11 @@ describe("the inventory is the registry serialised", () => {
     // Added up without this, the inventory credits a name in an ordinary message
     // with points it can't score by itself.
     expect(signalInventory([fires({ alone: "just a name" })])[0].waits).toBe(true);
-    expect(signalInventory().filter((e) => e.waits).map((e) => e.id)).toEqual(["agency.named", "brand.named"]);
+    expect(signalInventory().filter((e) => e.waits).map((e) => e.id)).toEqual([
+      "agency.named",
+      "brand.named",
+      "call.questions",
+    ]);
   });
 
   it("sorts by id so a diff shows the surface changing, not the file order", () => {
@@ -996,6 +1001,7 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("link.", "MESSAGE_LINK_SIGNALS"),
     keywordList("agency.", "AGENCY_SIGNALS"),
     keywordList("brand.", "BRAND_SIGNALS"),
+    keywordList("call.", "CALL_SIGNALS"),
   ];
 
   /** The channel a call names: the literal, or the variable it passes on. */
@@ -1068,11 +1074,12 @@ describe("a declared channel is a channel some entry point actually scores", () 
   // The email discount is taken once, on the body's total. A signal is either
   // inside that pass and declares the share, or outside it and declares none.
   // The wrong side is silent: a composite inside loses a verdict tier on email,
-  // and a keyword rule outside keeps points it should lose. A signal that waits
-  // is inside and still declares none, because its row is exempt once settled.
+  // and a keyword rule outside keeps points it should lose. A name that waits is
+  // inside and still declares none, because its row is exempt once settled.
+  const exemptOnceSettled = ["agency.named", "brand.named"];
   it.each(helpers)("$idPrefix signals declare the email weight their pass gives them", ({ idPrefix, list }) => {
     for (const def of SIGNALS.filter((d) => d.id.startsWith(idPrefix) && runsOn(d, "email"))) {
-      const share = list === undefined || def.alone !== undefined ? 1 : KEYWORD_EMAIL_SHARE;
+      const share = list === undefined || exemptOnceSettled.includes(def.id) ? 1 : KEYWORD_EMAIL_SHARE;
       expect(weightFor(def, "email"), def.id).toBe(weightFor(def, "sms") * share);
     }
   });

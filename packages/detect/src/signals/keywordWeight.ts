@@ -40,6 +40,9 @@ export type KeywordSignalDef = SignalDef & { weight: KeywordWeight };
  * It runs in the discounted pass, because what settles it may be found there. Its
  * own weight is a bare number and takes no discount: once settled, it says that
  * something else confirmed it, and a longer message doesn't make that likelier.
+ *
+ * A plain keyword that only waits for company is a `KeywordSignalDef` with
+ * `alone` set. That one is discounted like any other.
  */
 export type WaitingSignalDef = SignalDef & { weight: number; alone: string };
 
