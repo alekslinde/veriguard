@@ -324,6 +324,13 @@ const cases: Array<{
     custom: { score: 10, rows: [] },
   },
   {
+    label: "the brand's site in a country we have no list for",
+    text: "Your order is at www.amazon.fr",
+    sms: { score: 0, rows: [[BRAND_ALONE, 0]] },
+    email: { score: 0, rows: [[BRAND_ALONE, 0]] },
+    custom: { score: 10, rows: [] },
+  },
+  {
     label: "the brand's own site used as a prefix",
     text: "Your order is at amazon.com.au.example.tk",
     sms: { score: 20, rows: [[BRAND, 20]] },
@@ -368,7 +375,7 @@ const cases: Array<{
   },
   {
     label: "a short brand inside another word",
-    text: "The bagel shop is open. Act now, this is urgent.",
+    text: "The eagle has landed. Act now, this is urgent.",
     sms: { score: 20, rows: [] },
     email: { score: 14, rows: [] },
     custom: { score: 16, rows: [] },
@@ -501,6 +508,22 @@ const cases: Array<{
     from: "Amazon <ship@example.com>",
     sms: { score: 15, rows: [[LINK, 15], [BRAND_ALONE, 0]] },
     email: { score: 70, rows: [[LINK, 10], [BRAND, 20]] },
+    custom: { score: 0, rows: [] },
+  },
+  {
+    label: "the brand's own address, and the reader's",
+    text: "Your Amazon order has shipped: https://www.amazon.com.au/orders",
+    from: "Amazon <ship@amazon.com.au>\nTo: sam@example.com",
+    sms: { score: 15, rows: [[LINK, 15], [BRAND_ALONE, 0]] },
+    email: { score: 10, rows: [[LINK, 10], [BRAND_ALONE, 0]] },
+    custom: { score: 0, rows: [] },
+  },
+  {
+    label: "the brand's own link, a sender with no address",
+    text: "Your Amazon order has shipped: https://www.amazon.com.au/orders",
+    from: "Amazon",
+    sms: { score: 15, rows: [[LINK, 15], [BRAND_ALONE, 0]] },
+    email: { score: 30, rows: [[LINK, 10], [BRAND, 20]] },
     custom: { score: 0, rows: [] },
   },
   {

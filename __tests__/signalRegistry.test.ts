@@ -209,6 +209,27 @@ describe("channel weighting is a per-signal fact", () => {
     expect(rows).toHaveLength(3);
   });
 
+  it("passes on that a signal waits, with its full weight and what may not settle it", () => {
+    // Whether anything else scored is a question about the finished list, so the
+    // registry doesn't answer it. It hands over what the entry point needs to.
+    const name = fires({
+      weight: 25,
+      alone: "just a name",
+      evaluate: () => [{ text: "claims a name", source: "message", notSettledBy: "test.link" }],
+    });
+    expect(registryScore(ctx(), [name])).toEqual([
+      {
+        id: "test.fires",
+        text: "claims a name",
+        source: "message",
+        points: 25,
+        alone: "just a name",
+        notSettledBy: "test.link",
+      },
+    ]);
+    expect(registryScore(ctx(), [fires()])[0]).not.toHaveProperty("alone");
+  });
+
   it("falls to zero rather than guessing when a channel has no weight", () => {
     // No `default`, so an unlisted channel is unweighted. Zero is the safe
     // direction: every guard here fails toward saying nothing, because a scam
@@ -537,6 +558,21 @@ describe("reads makes overlap and missing inputs visible", () => {
     ]);
   });
 
+  it("skips a signal about links or names when nobody worked them out", () => {
+    const facts = {
+      links: { first: "https://example.com/a", suspicious: false },
+      whoIsNamed: { agencies: [], claimsAgency: false, leadsToBrand: false },
+    };
+    for (const read of ["links", "whoIsNamed"] as const) {
+      const reader = fires({ reads: [read], channels: ["sms"] });
+      expect(registryScore(ctx(), [reader]), read).toEqual([]);
+      expect(registryScore(ctx({ [read]: facts[read] }), [reader]), read).toHaveLength(1);
+      // Free text never works them out, so a signal there could never fire.
+      expect(unsatisfiableReads(reader), read).toEqual([]);
+      expect(unsatisfiableReads(fires({ reads: [read], channels: ["custom"] })), read).toEqual([read]);
+    }
+  });
+
   it("answers from what is present, not from the channel", () => {
     // An SMS carrying a link has a hostname, and an email whose headers failed
     // to parse does not have headers. Inferring either from the channel would
@@ -621,6 +657,8 @@ describe("reads makes overlap and missing inputs visible", () => {
       phone: "phone",
       matches: "matches",
       rewardsAndAsks: "rewardsAndAsks",
+      links: "links",
+      whoIsNamed: "whoIsNamed",
     };
     const dir = "packages/detect/src/signals";
     const modules = readdirSync(dir).filter((f) => f.endsWith(".ts"));
@@ -690,6 +728,8 @@ describe("reads makes overlap and missing inputs visible", () => {
           body: text.toLowerCase(),
           matches: (body, entry) => body.includes(entry),
           rewardsAndAsks: { rewards: [], asks: [], services: [], friendlyApps: new Set<string>() },
+          links: { first: "https://example.com/a", suspicious: true },
+          whoIsNamed: { agencies: ["ato"], claimsAgency: true, brand: "named", leadsToBrand: true },
         });
         def.evaluate(
           new Proxy(full, {
@@ -739,7 +779,15 @@ describe("the inventory is the registry serialised", () => {
       // noisier than the change it is reporting, and the inventory's only job
       // is to make a real change visible.
       supersedes: [],
+      waits: false,
     });
+  });
+
+  it("says which weights count only beside another signal's", () => {
+    // Added up without this, the inventory credits a name in an ordinary message
+    // with points it can't score by itself.
+    expect(signalInventory([fires({ alone: "just a name" })])[0].waits).toBe(true);
+    expect(signalInventory().filter((e) => e.waits).map((e) => e.id)).toEqual(["agency.named", "brand.named"]);
   });
 
   it("sorts by id so a diff shows the surface changing, not the file order", () => {
@@ -945,6 +993,9 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("fee.", "SMALL_FEE_SIGNALS"),
     keywordList("bank.", "BANK_DETAIL_SIGNALS"),
     keywordList("change.", "PAYMENT_CHANGE_SIGNALS"),
+    keywordList("link.", "MESSAGE_LINK_SIGNALS"),
+    keywordList("agency.", "AGENCY_SIGNALS"),
+    keywordList("brand.", "BRAND_SIGNALS"),
   ];
 
   /** The channel a call names: the literal, or the variable it passes on. */
@@ -1017,10 +1068,11 @@ describe("a declared channel is a channel some entry point actually scores", () 
   // The email discount is taken once, on the body's total. A signal is either
   // inside that pass and declares the share, or outside it and declares none.
   // The wrong side is silent: a composite inside loses a verdict tier on email,
-  // and a keyword rule outside keeps points it should lose.
+  // and a keyword rule outside keeps points it should lose. A signal that waits
+  // is inside and still declares none, because its row is exempt once settled.
   it.each(helpers)("$idPrefix signals declare the email weight their pass gives them", ({ idPrefix, list }) => {
     for (const def of SIGNALS.filter((d) => d.id.startsWith(idPrefix) && runsOn(d, "email"))) {
-      const share = list === undefined ? 1 : KEYWORD_EMAIL_SHARE;
+      const share = list === undefined || def.alone !== undefined ? 1 : KEYWORD_EMAIL_SHARE;
       expect(weightFor(def, "email"), def.id).toBe(weightFor(def, "sms") * share);
     }
   });

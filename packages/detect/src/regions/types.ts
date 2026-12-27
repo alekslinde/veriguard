@@ -175,8 +175,8 @@ export interface PhonePlan {
  * there is.
  *
  * The `substring` / `word` split is not cosmetic. Both lists are matched against
- * unanchored text, so a short entry collides: bare "agl" fires on "bagel",
- * "eagle" and "flagship", and UK "eon" fires on "peon" and "neon". Anything
+ * unanchored text, so a short entry collides: bare "agl" fires on "eagle"
+ * and "flagler", and UK "eon" fires on "peon" and "neon". Anything
  * under ~5 characters, or that reads as a common English fragment, belongs in
  * `word` and is matched on \b boundaries instead.
  */

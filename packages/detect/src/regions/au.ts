@@ -402,7 +402,7 @@ const TYPOSQUAT_BRANDS = [
   // Energy retailers (D3 / #121). AGL and Origin Energy both have documented
   // AU phishing campaigns; August is peak winter billing season. Bare "agl" is
   // deliberately absent — it lives in the word-boundary list below, because
-  // substring matching would score eagle.org, flagler.com and bagelshop.io.
+  // substring matching would score eagle.org and flagler.com.
   "originenergy", "energyaustralia", "alintaenergy",
   // Crypto exchanges (D6 / #123). "binance" is global and now sits in base,
   // which also gives AU the coinbase/kraken coverage the other five packs had
@@ -460,7 +460,7 @@ const TYPOSQUAT_BRANDS = [
 // Brands too short for substring matching in a hostname. Previously excluded
 // from detection entirely to dodge the false positives; the word-boundary list
 // lets them be caught without the collisions ("agl-billing.com" hits,
-// "bagelshop.io" doesn't).
+// "eagleshop.io" doesn't).
 //
 // The short health funds (D4) rely on the same mechanism: the checker splits the
 // registrable label on separators, so "nib-renewal.com" and "hcf-login.net" hit
@@ -563,7 +563,7 @@ const BRAND_MENTIONS = [
   "lorna jane", "lornajane", "net-a-porter", "netaporter",
 ];
 
-// "agl" would fire on "bagel", "eagle" and "flagship" as a bare substring.
+// "agl" would fire on "eagle" and "flagler" as a bare substring.
 //
 // The health funds (D4) join it for the same reason. This list is explicitly
 // boundary-matched at the call site, which is what these need — note the

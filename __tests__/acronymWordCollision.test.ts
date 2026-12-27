@@ -589,7 +589,7 @@ describe("innocent messages containing agency-acronym words", () => {
 
 describe("caseSensitiveAuthorities", () => {
   it("is a subset of authorityMentions in every pack", () => {
-    // An entry only in caseSensitiveAuthorities is unreachable: authorityIn()
+    // An entry only in caseSensitiveAuthorities is unreachable: agencyMatcher()
     // routes listed entries through the acronym matcher, so it must be listed.
     const dead: string[] = [];
     for (const region of supportedRegions()) {
