@@ -357,7 +357,7 @@ const cases: Array<{
   },
   {
     label: "beside an offer for questions",
-    text: "Your direct debit has been set up. If this was not you, please ignore this message. Any questions, call us on 1800 123 456.",
+    text: "Your direct debit has been set up. If this was not you, please ignore this message, or ring 1800 123 456 to stop it. Any questions, call us on 1800 123 456.",
     sms: { score: 30, rows: [[CALLBACK, 30]] },
     email: { score: 30, rows: [[CALLBACK, 30]] },
     custom: { score: 10, rows: [] },
