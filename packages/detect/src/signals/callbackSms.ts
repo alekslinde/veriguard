@@ -9,7 +9,7 @@
 // application has gone through, invites the reader to disown it, and gives a
 // number to ring "to cancel" or "if this wasn't you". The person who answers is
 // the scammer, posing as the bank's or retailer's fraud team. The fake
-// *subscription* email is a separate, stricter rule in `checkEmail` (#102).
+// *subscription* email is a separate, stricter rule, `signals/fakeBill` (#102).
 //
 // ## The gate
 //

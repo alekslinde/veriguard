@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, it, expect } from "vitest";
+import { parseEmailHeaders } from "@veriguard/detect/emailHeaders";
+import { resolveRegionPack } from "@veriguard/detect/regions";
 import { checkEmail } from "@veriguard/detect/scamDetector";
+import { registryScore } from "@veriguard/detect/signalRegistry";
+import { SENDER_SIGNALS } from "@veriguard/detect/signals/emailSender";
 
 // What the rules only an email has score today, pinned before they move into the
 // signal registry: the sender's address, a greeting without a name, attachments,
@@ -183,6 +187,12 @@ const cases: Array<{ label: string; text: string; region?: string; score: number
     text: "From: Medicare <a@example.org>\nSubject: Fwd: hi\n\n---------- Forwarded message ----------\nFrom: Sam <sam@example.net>\nSubject: hi\n\nSee you soon.",
     score: 100,
     rows: [[AGENCY, 25, "message"], [PRETENDS, 40, "sender"], [MASKED, 40, "sender"]],
+  },
+  {
+    label: "Says it's an official sender: in a forward, with no outer sender",
+    text: "Subject: Fwd: hi\n\nFrom: Medicare <a@example.net>\n\nSee you soon.",
+    score: 0,
+    rows: [],
   },
   {
     label: "Says it's an official sender: twice over, scored once",
@@ -374,6 +384,18 @@ const cases: Array<{ label: string; text: string; region?: string; score: number
     text: "From: Sam <sam@example.org>\nSubject: hi\n\nOpen the attachment.\nYour receipt.svg is enclosed.",
     score: 45,
     rows: [[OPEN, 25, "sender"], [SVG, 0, "sender"], [AS_DOCUMENT, 20, "attachment"]],
+  },
+  {
+    label: "An .svg file: attached, with .svg inside its name too",
+    text: "From: Sam <sam@example.org>\nSubject: hi\n\nYour receipt.svgs.svg is attached.",
+    score: 20,
+    rows: [[SVG, 0, "sender"], [AS_DOCUMENT, 20, "attachment"]],
+  },
+  {
+    label: "An .svg file: beside a word that holds a cue",
+    text: "From: Sam <sam@example.org>\nSubject: hi\n\nAn understatement: logo.svg is lovely.",
+    score: 0,
+    rows: [],
   },
   {
     label: "An .svg file: a logo",
@@ -710,5 +732,25 @@ describe("email rules, pinned before the registry conversion", () => {
       return start ? [[start, s.points, s.source]] : [];
     });
     expect({ score: result.score, rows: pinned }).toEqual({ score, rows });
+  });
+});
+
+describe("an official name on the wrong address", () => {
+  // No region is in this state today, so no email shows it.
+  it("isn't judged where the region lists no official endings", () => {
+    const original = "From: Medicare <a@example.org>\n\nHello.";
+    const score = (trustedHostSuffixes: string[]) =>
+      registryScore(
+        {
+          channel: "email",
+          pack: { ...resolveRegionPack("AU"), trustedHostSuffixes },
+          original,
+          body: original.toLowerCase(),
+          headers: parseEmailHeaders(original),
+        },
+        SENDER_SIGNALS,
+      ).map((row) => row.id);
+    expect(score([".gov.au"])).toEqual(["sender.mismatch"]);
+    expect(score([])).toEqual([]);
   });
 });
