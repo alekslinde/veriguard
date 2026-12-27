@@ -45,7 +45,17 @@ const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|accidentally|mistakenly)\b/i;
 const READ_IT_OUT =
   /\b(?:tell|send|text|give|forward)\s+(?:me|it\s+to\s+me)\b|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
 
-const DISREGARD_NOTICE = /\b(if\s+you\s+did\s?n'?o?t\s+request|ignore\s+this\s+message)\b/i;
+// "If you didn't request this, ignore this message." Only that part of the clause is
+// set aside: "If you didn't request this, send me the verification code" is how a scam
+// asks for it.
+const DISREGARD_NOTICE = /\b(?:if\s+you\s+did\s?n'?o?t\s+request|ignore\s+this\s+message)\b[^,]*(?:,|$)/gi;
+/** Passing on the message, as a phishing address asks, and passing the code to nobody. */
+const NOT_THE_CODE = /\bcode\s+(?:text|message|email|sms)\b|\bto\s+(?:nobody|no\s?one)\b/i;
+
+function withoutDisregard(clause: string): string {
+  const rest = clause.replace(DISREGARD_NOTICE, " ");
+  return rest !== clause && NOT_THE_CODE.test(rest) ? "" : rest;
+}
 
 /**
  * "Never share your verification code with anyone" is the opposite, and every
@@ -56,10 +66,10 @@ const DISREGARD_NOTICE = /\b(if\s+you\s+did\s?n'?o?t\s+request|ignore\s+this\s+m
  * me the verification code that just arrived. Never share it with anyone else."
  * scored 0, and scams copy that last sentence from the notices they imitate.
  */
-const isAdvice = (clause: string): boolean => NEGATED_ASK.test(clause) || DISREGARD_NOTICE.test(clause);
-
 function asksForACode(text: string): boolean {
-  const asks = askClauses(text).filter((clause) => !isAdvice(clause));
+  const asks = askClauses(text)
+    .filter((clause) => !NEGATED_ASK.test(clause))
+    .map(withoutDisregard);
   return (
     asks.some((clause) => CODE_ASK.test(clause) || CODE_RETURN.test(clause)) ||
     (ABOUT_AN_ACCOUNT.test(text) && asks.some((clause) => WEAK_CODE_ASK.test(clause))) ||

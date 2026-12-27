@@ -584,8 +584,8 @@ const cases: Array<{
   {
     label: "ignore this message",
     text: "Ignore this message, or send the login code.",
-    sms: { score: 0, rows: [] },
-    email: { score: 0, rows: [] },
+    sms: { score: 45, rows: [[CODE, 45]] },
+    email: { score: 31, rows: [[CODE, 31]] },
     custom: { score: 10, rows: [] },
   },
   {
@@ -817,8 +817,8 @@ const cases: Array<{
   {
     label: "advice, but the fee is demanded",
     text: "Beware. Your funds have been recovered. To release your funds, pay the processing fee.",
-    sms: { score: 35, rows: [[HELD, 35]] },
-    email: { score: 24, rows: [[HELD, 24]] },
+    sms: { score: 35, rows: [[RECOVERED, 35]] },
+    email: { score: 24, rows: [[RECOVERED, 24]] },
     custom: { score: 10, rows: [] },
   },
   // ── Pay a fee to get your own money ──
@@ -902,8 +902,8 @@ const cases: Array<{
   {
     label: "we never ask for it",
     text: "We never ask you to pay. To release your funds, pay the fee.",
-    sms: { score: 0, rows: [] },
-    email: { score: 0, rows: [] },
+    sms: { score: 35, rows: [[HELD, 35]] },
+    email: { score: 24, rows: [[HELD, 24]] },
     custom: { score: 10, rows: [] },
   },
   {

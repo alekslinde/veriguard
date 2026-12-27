@@ -31,11 +31,12 @@
 // 3. Somewhere to send the money: a bank-detail ask, an account number, or a
 //    transfer verb.
 //
-// Not when the message carries the protective wording genuine firms put in
-// every settlement email — "our bank details will never change by email; if
-// you receive an email saying they have changed, call us". That sentence
-// contains the changed-details half verbatim, and a rule that fired on the
-// warning would be teaching readers to distrust the firms that send it.
+// Half 2 is not read from the protective wording genuine firms put in every
+// settlement email — "our bank details will never change by email; if you
+// receive an email saying they have changed, call us". That sentence contains
+// the changed-details half verbatim, and a rule that fired on the warning would
+// be teaching readers to distrust the firms that send it. A change announced
+// beside that wording still counts: a break-in copies the firm's own footer.
 //
 // ## Why 25, and why it declines the email discount
 //
@@ -49,6 +50,7 @@
 
 import { ACCOUNT_NO, namesBankCode } from "../bankDetails";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
+import { withoutWarnings } from "./warnings";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
 export const SETTLEMENT_REDIRECT_FLAG =
@@ -93,8 +95,7 @@ const TRANSFER = /\b(?:transfer|remit|deposit|wire|pay)\w*\b/i;
 /**
  * The firm's own warning against this exact fraud.
  *
- * Firms put it in every settlement email, so a message carrying it is the
- * genuine article far more often than a scam quoting it back.
+ * Firms put it in every settlement email, in the words of the fraud itself.
  */
 const PROTECTIVE_WORDING =
   /\b(?:will|would|do(?:es)?)\s+(?:never|not)\s+(?:change|email|send|notify|contact)\b|\bnever\s+(?:change|changes)\b|\bwon'?t\s+change\b|\bif\s+you\s+(?:ever\s+)?receive\s+(?:an?\s+)?(?:email|message|call|text)\b/i;
@@ -122,10 +123,10 @@ export const SETTLEMENT_REDIRECT_SIGNALS: readonly SignalDef[] = [
     kind: "structural",
     evaluate: (ctx: Context): Hit[] => {
       const text = ctx.original;
-      if (PROTECTIVE_WORDING.test(text)) return [];
+      const claims = withoutWarnings(text, PROTECTIVE_WORDING);
       const fires =
         SETTLEMENT_CONTEXT.test(text) &&
-        CHANGED_ACCOUNT.some((re) => re.test(text)) &&
+        CHANGED_ACCOUNT.some((re) => re.test(claims)) &&
         (BANK_ASK.test(text) ||
           ACCOUNT_NO.test(text) ||
           namesBankCode(ctx) ||

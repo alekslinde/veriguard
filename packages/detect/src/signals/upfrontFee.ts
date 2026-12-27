@@ -24,6 +24,7 @@
 
 import type { SignalDef } from "../signalRegistry";
 import { row, said, sentences, WARNS_OF_SCAM } from "./shared";
+import { withoutWarnings } from "./warnings";
 
 export const PRIZE_FEE_FLAG = "Says you won something, but you have to pay to get it";
 export const LOAN_FEE_FLAG = "Offers you a loan or grant, but you have to pay first";
@@ -79,9 +80,9 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     weight: 35,
     kind: "structural",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        WON.test(text) && PRIZE.test(text) && !WARNS_OF_SCAM.test(text) && demandsPayment(text),
+        WON.test(text) && PRIZE.test(text) && demandsPayment(text),
         `${PRIZE_FEE_FLAG} — a real prize costs nothing to receive. The small payment is the scam, and it often leads to bigger ones or hands over your card details. If you didn't enter, you didn't win.`,
       );
     },
@@ -93,9 +94,9 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     weight: 35,
     kind: "structural",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        APPROVED.test(text) && PAY_FIRST.test(text) && !WARNS_OF_SCAM.test(text) && demandsPayment(text),
+        APPROVED.test(text) && PAY_FIRST.test(text) && demandsPayment(text),
         `${LOAN_FEE_FLAG} — a real lender takes its fees out of the loan or adds them to the repayments. If you pay first, the loan never comes. Look the lender up on your financial regulator's register.`,
       );
     },
@@ -108,9 +109,9 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     // Says how immigration offices behave, which can change.
     kind: "epistemic",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        REMOVAL.test(text) && UNLESS_PAID.test(text) && !WARNS_OF_SCAM.test(text),
+        REMOVAL.test(text) && UNLESS_PAID.test(text),
         `${REMOVAL_FEE_FLAG} — immigration offices don't cancel a visa or remove people over an unpaid charge in a message. Fear is the point, so you pay before checking. Log in to your official immigration account, or ask a registered adviser.`,
       );
     },

@@ -9,6 +9,7 @@
 
 import { keywordWeight, type KeywordSignalDef } from "./keywordWeight";
 import { row } from "./shared";
+import { withoutWarnings } from "./warnings";
 
 /**
  * Winnings held back until you verify yourself: fake betting sites (D1 / #225 /
@@ -102,8 +103,8 @@ const YOUR_MONEY = pattern(`\\byour\\s+${MONEY}\\b`);
  * to the loan". "Claim" is not a release verb here, because a tribunal does charge a
  * filing fee to lodge a claim.
  */
-function asksFeeForHeldMoney(text: string): boolean {
-  if (HELD_MONEY_ADVICE.test(text)) return false;
+function asksFeeForHeldMoney(message: string): boolean {
+  const text = withoutWarnings(message, HELD_MONEY_ADVICE);
   return (
     FEE_BEFORE_RELEASE.some((p) => p.test(text)) || (FEE_TO_RELEASE_IT.test(text) && YOUR_MONEY.test(text))
   );
@@ -131,13 +132,13 @@ export const HELD_MONEY_SIGNALS: readonly KeywordSignalDef[] = [
     weight: keywordWeight(35),
     supersedes: ["held.fee"],
     kind: "structural",
-    evaluate: (ctx) =>
-      row(
-        MONEY_FOUND.some((p) => p.test(ctx.original)) &&
-          FEE_FOR_IT.some((p) => p.test(ctx.original)) &&
-          !RECOVERY_ADVICE.test(ctx.original),
+    evaluate: (ctx) => {
+      const text = withoutWarnings(ctx.original, RECOVERY_ADVICE);
+      return row(
+        MONEY_FOUND.some((p) => p.test(text)) && FEE_FOR_IT.some((p) => p.test(text)),
         "Says your lost money was found, but you must pay a fee to get it — no police force, regulator or bank charges for that. It's the same scammer, or one who bought your details, coming back for more.",
-      ),
+      );
+    },
   },
   {
     id: "held.fee",

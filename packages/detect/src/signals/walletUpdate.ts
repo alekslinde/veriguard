@@ -26,10 +26,11 @@
 // does not qualify. "Ledger" is also an accounting word, so it counts only in
 // its product forms.
 //
-// Not when the message carries a vendor's own warning ("we will never ask you
-// to update by email"), for the reason the settlement composite declines its
-// firms' warnings: a rule that fires on the warning teaches readers to
-// distrust the people sending it.
+// A vendor's own warning ("we will never ask you to update by email") does not
+// count as half 2, for the reason the settlement composite sets its firms'
+// warnings aside: a rule that fires on the warning teaches readers to distrust
+// the people sending it. Only the warning is left out, because the phish copies
+// that line and then makes its demand.
 //
 // ## Why 35, and why it declines the email discount
 //
@@ -39,6 +40,7 @@
 // Declared as a bare number so the email pass's 0.7 never applies.
 
 import type { Context, Hit, SignalDef } from "../signalRegistry";
+import { withoutWarnings } from "./warnings";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
 export const WALLET_UPDATE_FLAG = "Tells you to update your crypto wallet by a deadline";
@@ -85,11 +87,12 @@ export const WALLET_UPDATE_SIGNALS: readonly SignalDef[] = [
       const matches = ctx.matches;
       if (!matches) return [];
       const text = ctx.original;
-      if (PROTECTIVE_WORDING.test(text)) return [];
       const hasWallet =
         WALLET_TERM.test(text) || ctx.pack.cryptoExchanges.some((b) => matches(ctx.body, b));
+      // The warning may be where the wallet is named, so only the demand is read without it.
+      const demands = withoutWarnings(text, PROTECTIVE_WORDING);
       const fires =
-        hasWallet && UPDATE_URGENCY.some((re) => re.test(text)) && DESTINATION.test(text);
+        hasWallet && DESTINATION.test(text) && UPDATE_URGENCY.some((re) => re.test(demands));
       return fires ? [{ text: WALLET_UPDATE_ROW, source: "message" }] : [];
     },
   },

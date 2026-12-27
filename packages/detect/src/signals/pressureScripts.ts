@@ -23,6 +23,7 @@
 
 import type { SignalDef } from "../signalRegistry";
 import { row, said, sentences, WARNS_OF_SCAM } from "./shared";
+import { withoutWarnings } from "./warnings";
 
 export const REMOTE_ACCESS_FLAG = "Wants to control your computer or phone";
 export const FAKE_BOSS_FLAG = "A quiet, urgent payment asked for by someone you can't call";
@@ -91,10 +92,10 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     weight: 30,
     kind: "epistemic",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
         REMOTE_TOOL.test(text) && states(text, LETS_THEM_IN) &&
-          (BIG_NAME_HELPER.test(text) || INFECTED.test(text)) && !WARNS_OF_SCAM.test(text),
+          (BIG_NAME_HELPER.test(text) || INFECTED.test(text)),
         `${REMOTE_ACCESS_FLAG} — no bank or software company contacts you to ask for this. Once they are in, they can open your bank and move your money. If you already gave them the number, turn off your internet and ring your bank.`,
       );
     },
@@ -106,10 +107,10 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     weight: 30,
     kind: "structural",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
         states(text, PAY_SOMEONE) && KEEP_QUIET.test(text) && CANNOT_CALL.test(text) &&
-          !NICE_SECRET.test(text) && !WARNS_OF_SCAM.test(text),
+          !NICE_SECRET.test(text),
         `${FAKE_BOSS_FLAG} — scammers pose as a manager who is too busy to talk, so you pay before checking. Ring them on the number you already have, even if they said not to. A real manager won't mind.`,
       );
     },
@@ -121,10 +122,10 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     weight: 35,
     kind: "structural",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
         HOME.test(text) && NO_VIEWING.test(text) && states(text, HOLDING_MONEY) &&
-          !VIEWING_OFFERED.test(text) && !WARNS_OF_SCAM.test(text),
+          !VIEWING_OFFERED.test(text),
         `${ABSENT_LANDLORD_FLAG} — the fake landlord is always away, and the home is often not theirs. Don't pay until you, or someone you trust, has been inside.`,
       );
     },
@@ -136,10 +137,9 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     weight: 35,
     kind: "structural",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        SAYS_PAID.test(text) && NEEDS_UPGRADE.test(text) && states(text, SEND_THEM_MONEY) &&
-          !WARNS_OF_SCAM.test(text),
+        SAYS_PAID.test(text) && NEEDS_UPGRADE.test(text) && states(text, SEND_THEM_MONEY),
         `${ACCOUNT_UPGRADE_FLAG} — you never need to upgrade an account or send money to be paid. Check your own bank app: if the payment isn't there, it wasn't made.`,
       );
     },
@@ -151,9 +151,9 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     weight: 35,
     kind: "structural",
     evaluate: (ctx) => {
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        states(text, PREPAID) && CUT_OFF.test(text) && !WARNS_OF_SCAM.test(text),
+        states(text, PREPAID) && CUT_OFF.test(text),
         `${PREPAID_CARD_FLAG} — no power company, court or government office is paid this way. The card's number is as good as cash to a scammer. Ring the company on the number on your bill.`,
       );
     },
