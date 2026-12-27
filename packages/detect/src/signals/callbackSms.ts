@@ -14,7 +14,8 @@
 // ## The gate
 //
 // A completed transaction, a disown clause and a prompt to call, with no link
-// and no pointer to the reader's own channels. Each alone is ordinary: receipts
+// and no pointer to the reader's own channels, unless the number is only offered
+// for questions on something routine. Each alone is ordinary: receipts
 // state transactions, helplines give numbers, and genuine fraud alerts ask "was
 // this you?". The corpus it was measured against, both sides, is
 // `__tests__/fixtures/callbackSms.ts`.
@@ -33,6 +34,7 @@
 // scored after the body pass they belong to, so that pass asks it as well and
 // leaves out its row: see `scoredElsewhere` on `addKeywordSignals`.
 
+import { onlyOffersToAnswerQuestions, withoutQuestionOffers } from "../callPrompts";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
 /** Opening words of the row. Exported for the tests that assert the wording. */
@@ -83,6 +85,23 @@ const PROTECTIVE_WORDING = [
 
 const LINK = /https?:\/\/|www\.|\.[a-z]{2,}\//i;
 
+/** Any way of sending the reader to a number. */
+const NUMBER_TO_RING = /\b(?:call|contact|dial|phone|ring)\b.{0,25}\d/i;
+
+/**
+ * "Your direct debit has been set up. If this was not you, please ignore this
+ * message. Any questions, call us on …" has every part of the lure, but tells
+ * whoever disowns it to do nothing and gives the number only for questions.
+ *
+ * Any other way to the phone still counts: "ignore this, or ring … to stop it" is
+ * the lure again, with a courtesy added.
+ */
+function numberIsOnlyForQuestions(text: string): boolean {
+  if (!onlyOffersToAnswerQuestions(text)) return false;
+  const rest = withoutQuestionOffers(text);
+  return !NUMBER_TO_RING.test(rest) && !CALL_VERB.some((p) => p.test(rest));
+}
+
 /** Whether the text, as submitted, passes the whole gate described above. */
 export function isTransactionCallback(text: string): boolean {
   const any = (patterns: readonly RegExp[]) => patterns.some((p) => p.test(text));
@@ -91,7 +110,8 @@ export function isTransactionCallback(text: string): boolean {
     DISOWN_CLAUSE.test(text) &&
     any(CALL_VERB) &&
     !LINK.test(text) &&
-    !any(PROTECTIVE_WORDING)
+    !any(PROTECTIVE_WORDING) &&
+    !numberIsOnlyForQuestions(text)
   );
 }
 

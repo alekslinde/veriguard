@@ -8,8 +8,11 @@
 
 import { hasDialableNumber } from "./dialableNumber";
 
-/** The generic "ring us" prompt. */
-const CALL_PROMPT = /call\s+(back|now|us|this number)/i;
+/**
+ * The generic "ring us" prompt. "Do you recall us meeting?" is not one. Only that
+ * word is left out, so "Pleasecall us", run together, still counts.
+ */
+const CALL_PROMPT = /(?<!\bre)call\s+(back|now|us|this number)/i;
 
 /**
  * "Call us on the number on the back of your card" is what a bank should say and
@@ -169,6 +172,14 @@ const MONEY_GOING =
 /** Both are reasons to ring too, except what a direct debit of the reader's own takes. */
 const OWN_DIRECT_DEBIT = /\byour direct debit\b/i;
 
+/** Mail programs wrap a line at about 76 characters, wherever that falls. */
+const unwrapped = (text: string) => text.replace(/ ?\r?\n(?=[a-z])/g, " ");
+
+/** The message with each "any questions, call us" taken out. */
+export function withoutQuestionOffers(text: string): string {
+  return unwrapped(text).replace(QUESTIONS_CALL_US, " ");
+}
+
 /**
  * Is every call prompt here only an offer to answer questions about something
  * routine?
@@ -180,13 +191,12 @@ const OWN_DIRECT_DEBIT = /\byour direct debit\b/i;
  * never whether it is recorded.
  */
 export function onlyOffersToAnswerQuestions(written: string): boolean {
-  // Mail programs wrap a line at about 76 characters, wherever that falls.
-  const text = written.replace(/ ?\r?\n(?=[a-z])/g, " ");
+  const text = unwrapped(written);
   return (
     ROUTINE_NOTICE.test(text) &&
     !REASON_TO_RING.test(text) &&
     !NOT_YOUR_DOING.some((news) => news.test(text.replace(NOTHING_TO_DO, " "))) &&
     (OWN_DIRECT_DEBIT.test(text) || !(AMOUNT.test(text) || MONEY_GOING.test(text))) &&
-    !CALL_PROMPT.test(text.replace(QUESTIONS_CALL_US, " "))
+    !CALL_PROMPT.test(withoutQuestionOffers(text))
   );
 }

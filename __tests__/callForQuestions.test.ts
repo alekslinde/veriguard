@@ -489,6 +489,79 @@ describe("the same courtesy does not disarm a lure", () => {
   });
 });
 
+// The fake-transaction callback needs a transaction, a way to disown it and a
+// number. This notice has all three, but whoever disowns it is told to do
+// nothing, and the number is for questions.
+describe("a notice that says to ignore it if it was not you", () => {
+  const CALLBACK_ROW = /^Says you paid for something/;
+  const notice = (rest: string) => `Your direct debit has been set up. ${rest}`;
+  const offer = "Any questions, call us on 0808 164 1088.";
+
+  it.each([
+    `If this was not you, please ignore this message. ${offer}`,
+    `If this wasn't you, no action is needed. ${offer}`,
+    `If you did not authorise this, please disregard this message. ${offer}`,
+    `If this was not you, please ignore this message. Any questions,\ncall us on 0808 164 1088.`,
+    `If this was not you, please\nignore this message. ${offer}`,
+  ])("scores nothing: %s", (rest) => {
+    for (const r of [sms(notice(rest), "GB"), email(notice(rest), "GB", "octopus.energy")]) {
+      expect(r.score).toBe(0);
+      expect(r.flags.some((f) => CALLBACK_ROW.test(f))).toBe(false);
+      expect(r.flags.some((f) => OFFER_ROW.test(f))).toBe(true);
+    }
+  });
+
+  it.each([
+    // Another way to the phone.
+    ["ring", `If this was not you, please ignore this message, or ring 0808 164 1088 to stop it. ${offer}`],
+    ["phone", `If this was not you, please ignore this message, or phone us on 0808 164 1088. ${offer}`],
+    ["dial", `If this was not you, please ignore this message, or dial 0808 164 1088. ${offer}`],
+    ["contact", `If this was not you, please ignore this message, or contact us on 0808 164 1088. ${offer}`],
+    ["call", `If this was not you, please ignore this message, or call 0808 164 1088 to stop it. ${offer}`],
+    ["call, the number elsewhere", `If this was not you, please ignore this message, or call our team to stop it before the first payment goes out. ${offer}`],
+    // Not a courtesy at all.
+    ["no 'ignore this'", `If this was not you, tell us. ${offer}`],
+    ["'do not ignore this'", `If this was not you, do not ignore this message. ${offer}`],
+    ["a demand to call", "If this was not you, please ignore this message. Call us on 0808 164 1088."],
+    ["a purpose", `If this was not you, please ignore this message. Any questions, call us on 0808 164 1088 to cancel it.`],
+    ["a hurry", `If this was not you, please ignore this message. Any questions, call us now on 0808 164 1088.`],
+  ])("still warns, with %s", (_, rest) => {
+    for (const r of [sms(notice(rest), "GB"), email(notice(rest), "GB", "octopus.energy")]) {
+      expect(r.score).toBe(30);
+      expect(r.flags.some((f) => CALLBACK_ROW.test(f))).toBe(true);
+    }
+  });
+
+  it.each([
+    "A new direct debit has been set up.",
+    "Your card has been charged $499.99.",
+    "Your order has been placed.",
+    "Payment of $220.00 processed for invoice #4471.",
+  ])("still warns when the claim itself is a reason to ring: %s", (claim) => {
+    const r = sms(`${claim} If this was not you, please ignore this message. ${offer}`, "GB");
+    expect(r.score).toBeGreaterThanOrEqual(30);
+    expect(r.flags.some((f) => CALLBACK_ROW.test(f))).toBe(true);
+  });
+});
+
+describe("recall is not call", () => {
+  it.each(["Do you recall us meeting at the conference?", "I recall now that you left it at mine.", "Recall this number: 4471."])(
+    "%s",
+    (text) => {
+      expect(sms(text, "AU").score).toBe(0);
+    },
+  );
+
+  it.each(["Call us on 0400 000 000.", "Please call back on 0400 000 000.", "Pleasecall us on 0400 000 000.", "Do you recall us? Call now on 0400 000 000."])(
+    "still reads the prompt in: %s",
+    (text) => {
+      const r = sms(text, "AU");
+      expect(r.score).toBe(20);
+      expect(r.flags.some((f) => CALL_ROW.test(f))).toBe(true);
+    },
+  );
+});
+
 describe("the email discount still applies to the settled row", () => {
   // 20 on SMS, 14 by email. The exemption other settled rows get is for rows
   // that restate the rest of the evidence, and this one is a keyword.
