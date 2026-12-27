@@ -3,8 +3,8 @@
 
 // A signal as a value, not a call site.
 //
-// Most scoring still lives inline: `sig.add` sites spread across four
-// near-parallel `check*` functions in scamDetector.ts. A signal is therefore not
+// Scoring started out inline, and some of it still is: `sig.add` sites spread across
+// near-parallel `check*` functions in scamDetector.ts. A signal there is not
 // a thing you can hold — it is a few lines in the middle of a large function —
 // and anything that needs to reason about signals *as a set* has to reconstruct
 // them by reading code. Three recurring defect classes share that one root:
@@ -87,8 +87,10 @@
 //      and not a field. A message's links, agencies and brands do need the link
 //      scorer, so those arrive on the context too (`whoIsNamed`), and the two
 //      rules that count only beside another declare that they wait (`alone`).
-//      Then the rules about calling (`signals/callAsks`), one of which waits too.
-//      These are the ones the email discount is for, so
+//      Then the rules about calling (`signals/callAsks`), one of which waits too,
+//      and the last of a message's own: its tricks (`signals/messageTricks`), easy
+//      work (`signals/jobOffers`), passing on a code (`signals/codeHandover`) and
+//      money held back (`signals/heldMoney`). These are the ones the email discount is for, so
 //      unlike step 3 they stay inside the discounted pass: see
 //      `signals/keywordWeight` for how the declared weight and that discount are
 //      kept to one number, applied once.
@@ -159,8 +161,11 @@ import { BRAND_SIGNALS } from "./signals/brandClaims";
 import { CALL_SIGNALS } from "./signals/callAsks";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
+import { CODE_HANDOVER_SIGNALS } from "./signals/codeHandover";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
+import { HELD_MONEY_SIGNALS } from "./signals/heldMoney";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
+import { JOB_OFFER_SIGNALS } from "./signals/jobOffers";
 import {
   FAKE_PLATFORM_SIGNALS,
   FOREIGN_AUTHORITY_SIGNALS,
@@ -177,6 +182,7 @@ import {
   REWARD_SIGNALS,
 } from "./signals/rewardAndRequest";
 import { MESSAGE_LINK_SIGNALS } from "./signals/messageLinks";
+import { CLICK_LURE_SIGNALS, SENDER_LABEL_SIGNALS, TYPO_SIGNALS } from "./signals/messageTricks";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
@@ -684,8 +690,10 @@ export function unsatisfiableReads(
  * words (`signals/rewardAndRequest`), the small fee (`signals/smallFee`), the
  * bank-detail rules (`signals/bankDetailAsks`), a message's links, agencies and
  * brands (`signals/messageLinks`, `signals/agencyClaims`, `signals/brandClaims`),
- * and the rules about calling (`signals/callAsks`); `scamDetector.ts` still owns
- * the rest.
+ * the rules about calling (`signals/callAsks`), and the rest of what a message says
+ * (`signals/messageTricks`, `signals/jobOffers`, `signals/codeHandover`,
+ * `signals/heldMoney`). `scamDetector.ts` still owns the rules about a link's
+ * address and an email's sender and attachments.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -720,6 +728,12 @@ export const SIGNALS: readonly SignalDef[] = [
   ...AGENCY_SIGNALS,
   ...BRAND_SIGNALS,
   ...CALL_SIGNALS,
+  ...CLICK_LURE_SIGNALS,
+  ...SENDER_LABEL_SIGNALS,
+  ...JOB_OFFER_SIGNALS,
+  ...CODE_HANDOVER_SIGNALS,
+  ...HELD_MONEY_SIGNALS,
+  ...TYPO_SIGNALS,
 ];
 
 /**
