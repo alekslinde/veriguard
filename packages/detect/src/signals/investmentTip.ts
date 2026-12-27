@@ -23,6 +23,7 @@
 
 import type { Hit, SignalDef } from "../signalRegistry";
 import { said } from "./shared";
+import { withoutWarnings } from "./warnings";
 
 export const INVESTMENT_GROUP_FLAG = "Invites you to a group for investment tips";
 export const INVESTMENT_MENTOR_FLAG = "Offers to show you how to make quick money from trading";
@@ -66,9 +67,9 @@ export const INVESTMENT_TIP_SIGNALS: readonly SignalDef[] = [
     supersedes: ["investment.mentor"],
     evaluate: (ctx): Hit[] => {
       const phrases = GROUP_PHRASES.filter((re) => re.test(ctx.original)).length;
-      const text = said(ctx);
+      const text = withoutWarnings(said(ctx), WARNS);
       const promises =
-        GROUP.test(text) && !WARNS.test(text) &&
+        GROUP.test(text) &&
         (FAST_RETURN.test(text) || MULTIPLIED.test(text) || EXPERT_PICKS.test(text));
       if (phrases < 2 && !(phrases === 1 && CRYPTO.test(ctx.original)) && !promises) return [];
       return [{
@@ -84,8 +85,8 @@ export const INVESTMENT_TIP_SIGNALS: readonly SignalDef[] = [
     weight: 30,
     kind: "structural",
     evaluate: (ctx): Hit[] => {
-      const text = said(ctx);
-      if (!TEACHES.test(text) || !TRADING.test(text) || WARNS.test(text)) return [];
+      const text = withoutWarnings(said(ctx), WARNS);
+      if (!TEACHES.test(text) || !TRADING.test(text)) return [];
       if (!FAST_RETURN.test(text) && !MULTIPLIED.test(text)) return [];
       return [{
         text: `${INVESTMENT_MENTOR_FLAG} — nobody can promise fast returns, and a new friend who shows you how to invest is how many people lose their savings. The first small profits are faked so you put in more. Don't send money to a platform they chose.`,

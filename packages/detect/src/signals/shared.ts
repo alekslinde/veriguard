@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // What the signals have in common: which words are the sender's own, sentence by
-// sentence, whether a listed phrase is used, and whether the message is advice
-// about a scam.
+// sentence, whether a listed phrase is used, and what advice about a scam sounds like.
 
 import { bodyAfterHeaders } from "../messageBody";
 import type { Context, Hit } from "../signalRegistry";
@@ -21,6 +20,9 @@ export const firstMentioned = (ctx: Context, list: readonly string[]): string | 
 /** One message row, or none. */
 export const row = (fires: boolean, text: string): Hit[] => (fires ? [{ text, source: "message" }] : []);
 
-/** Advice about a scam uses the scam's own words. */
+/**
+ * Advice about a scam uses the scam's own words. Scams add a line of it too, so ask
+ * this through `withoutWarnings`, never of the whole message.
+ */
 export const WARNS_OF_SCAM =
   /\b(?:scams?|scammers?|beware|fraudsters?|if (?:you['’]re|you are|someone|anyone) (?:\w+ )?(?:asked|asks|told|tells))\b/i;
