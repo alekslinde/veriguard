@@ -13,7 +13,7 @@
 
 import { askClauses, NEGATED_ASK } from "../rewardsAndAsks";
 import { keywordWeight, type KeywordSignalDef } from "./keywordWeight";
-import { row } from "./shared";
+import { row, WARNS_OF_SCAM } from "./shared";
 
 /**
  * "Confirm" is left out of the verbs, because confirming a code you hold is what
@@ -45,6 +45,47 @@ const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|accidentally|mistakenly)\b/i;
 const READ_IT_OUT =
   /\b(?:tell|send|text|give|forward)\s+(?:me|it\s+to\s+me)\b|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
 
+/**
+ * Somebody sending the code TO the reader, which every sign-in page says: "we will send
+ * you a verification code". The verb is the same, so what tells them apart is who sends
+ * it, or where it goes.
+ *
+ * Only the verb is taken out, so the ask in "we will send you a code, send it back to
+ * me" still counts.
+ */
+const PASS_ON = "(?:forward|send|share|give)";
+const DELIVERS = [
+  // "We will send", "I can send", "we need to send". Not "we need you to send".
+  `\\b(?:we|i)(?:['’](?:ll|re|m|d))?(?:\\s+(?:will|shall|can|may|might|could|would|are|am|going|about|need|have|to|also|then|now|just|always|only)){0,4}\\s+${PASS_ON}\\b(?!\\s+(?:me|us)\\b)`,
+  // "You asked us to send". Not "contact us to send".
+  `\\b(?:ask|asked|asking|want|like|need|allow|for|told)\\s+us\\s+to\\s+${PASS_ON}\\b`,
+  // "The app will send you a code". The next word is needed: "send you verification
+  // code" is a scammer's "your".
+  `\\b${PASS_ON}\\s+you\\s+(?=(?:an?|the|your|another|one|this|\\d)\\b)`,
+  // "Tap to send a code to your phone". Not "send the code that went to your phone".
+  `\\b${PASS_ON}\\b(?!\\s+(?:me|us)\\b)(?=[^.!?,]{0,50}\\bcode\\s+to\\s+your\\s+(?:\\w+\\s+)?(?:phone|mobile|cell|email|inbox|number|device|address)\\b)`,
+  // "Press resend to send a new code". One that is still to be issued.
+  `\\b(?:tap|press|click|select|choose|hit)\\b[^.!?,]{0,40}\\bto\\s+send\\s+(?=(?:an?|another)\\b)`,
+].map((source) => new RegExp(source, "gi"));
+
+/** A full stop goes in, so that "share your number and we will send a code" is two clauses. */
+const withoutDelivery = (text: string): string => DELIVERS.reduce((rest, delivery) => rest.replace(delivery, ". "), text);
+
+/**
+ * "Read it back to me", "tell us the code": what a scammer wants once the code is there.
+ * Not "send it again", "give it a minute", or a parcel's code for the driver.
+ */
+const THE_CODE = "(?:it|(?:the|that|this)\\s+(?:code|number|digits))\\b";
+const HAND_IT_OVER = new RegExp(
+  `\\b(?:tell|give|read)\\s+(?:me|us)\\s+(?:${THE_CODE}|what\\s+it\\s+(?:says|is)\\b)` +
+    `|\\b(?:tell|give|read)\\s+${THE_CODE}\\s+(?:out|back|to\\s+(?:me|us|our))\\b` +
+    `|\\b(?:send|text|forward|share|reply\\s+with)\\s+(?:(?:me|us)\\s+)?${THE_CODE}(?!\\s+(?:again|(?:to|with)\\s+(?:the|your)\\s+(?:driver|courier|rider)))`,
+  "i",
+);
+const ADVISES_AGAINST = /\b(?:never|not|nobody|no\s?one)\b|n['’]t\b/i;
+const handsItOver = (clause: string): boolean =>
+  HAND_IT_OVER.test(clause) && !ADVISES_AGAINST.test(clause) && !WARNS_OF_SCAM.test(clause);
+
 // "If you didn't request this, ignore this message." Only that part of the clause is
 // set aside: "If you didn't request this, send me the verification code" is how a scam
 // asks for it.
@@ -67,10 +108,13 @@ function withoutDisregard(clause: string): string {
  * scored 0, and scams copy that last sentence from the notices they imitate.
  */
 function asksForACode(text: string): boolean {
-  const asks = askClauses(text)
+  const received = withoutDelivery(text);
+  const asks = askClauses(received)
     .filter((clause) => !NEGATED_ASK.test(clause))
     .map(withoutDisregard);
   return (
+    // Next to a delivery "it" is the code.
+    (received !== text && CODE_ASK.test(text) && asks.some(handsItOver)) ||
     asks.some((clause) => CODE_ASK.test(clause) || CODE_RETURN.test(clause)) ||
     (ABOUT_AN_ACCOUNT.test(text) && asks.some((clause) => WEAK_CODE_ASK.test(clause))) ||
     (STRAY_CODE.test(text) && BY_MISTAKE.test(text) && asks.some((clause) => READ_IT_OUT.test(clause)))

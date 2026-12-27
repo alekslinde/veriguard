@@ -15,7 +15,7 @@
 /** Why the money is owed or due back, or how a gift card is turned into cash. */
 const PRETEXT = new RegExp(
   [
-    "loan|credit check|grant|giveaway|giving away|claim|congratulations|prize|won|winner|winnings|lottery|inheritance",
+    "loan|credit check|grant|giveaway|giving away|claim|congratulations|prize|won(?!['’]t\\b)|winner|winnings|lottery|inheritance",
     "by mistake|by accident|accidentally|overpaid|too much|the difference|refund(?:ed)?|reimburse\\w{0,4}|pay you back",
     "fees?|customs|insurance|fine|bail|lawyer|warrant|arrest(?:ed)?|tax(?:es)?|debt|overdue|penalty|crate|shipping|courier",
     "accounts?|verify|confirm|suspended|locked|upgrade|urgent(?:ly)?|immediately|asap|right away|as soon as possible",
