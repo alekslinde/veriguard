@@ -20,8 +20,7 @@ import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
 import { hasDialableNumber } from "./dialableNumber";
-import { offersEasyMoneyJob } from "./jobOffer";
-import { askClauses, NEGATED_ASK, readRewardsAndAsks } from "./rewardsAndAsks";
+import { readRewardsAndAsks } from "./rewardsAndAsks";
 import { readWhoIsNamed } from "./whoIsNamed";
 import { registryScore, type Channel, type Context, type ScoredHit, type SignalDef, type SignalId } from "./signalRegistry";
 import { AGENCY_SIGNALS } from "./signals/agencyClaims";
@@ -37,8 +36,11 @@ import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALL_SIGNALS } from "./signals/callAsks";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
+import { CODE_HANDOVER_SIGNALS } from "./signals/codeHandover";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
+import { HELD_MONEY_SIGNALS } from "./signals/heldMoney";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
+import { JOB_OFFER_SIGNALS } from "./signals/jobOffers";
 import { KEYWORD_EMAIL_SHARE, type KeywordSignalDef, type WaitingSignalDef } from "./signals/keywordWeight";
 import {
   FAKE_PLATFORM_SIGNALS,
@@ -58,6 +60,7 @@ import { SMALL_FEE_SIGNALS } from "./signals/smallFee";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
 import { MESSAGE_LINK_SIGNALS } from "./signals/messageLinks";
+import { CLICK_LURE_SIGNALS, SENDER_LABEL_SIGNALS, TYPO_SIGNALS } from "./signals/messageTricks";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -1494,9 +1497,6 @@ function scoreLink(
 // SMS checker
 // ────────────────────────────────────────────────────────────────────────────
 
-const DISREGARD_NOTICE =
-  /\b(if\s+you\s+did\s?n'?o?t\s+request|ignore\s+this\s+message)\b/i;
-
 /**
  * "New Zealand" as organisations write it in a domain: New Zealand Post is at
  * nzpost.co.nz and New Zealand Couriers at nzcouriers.co.nz. Takes a name with
@@ -1703,25 +1703,6 @@ function linksToCheck(urls: string[]): string[] {
     return [...links, ...forwarding.slice(0, MAX_LINKS_CHECKED - links.length)];
   }
   return [...links.slice(0, MAX_LINKS_CHECKED / 2), ...links.slice(-MAX_LINKS_CHECKED / 2)];
-}
-
-/**
- * A job offer with pay no unskilled job has, no experience needed, and a reply
- * rather than an application.
- *
- * Agencies really do text "£110 a day, no experience needed, reply YES", so the
- * pay decides: 200 a day in pounds or euros, 400 in dollars, where casual work
- * can pay 250, or a range whose top is at least double its bottom.
- */
-function offersUnrealisticPay(text: string): boolean {
-  if (!/\bno (?:prior |previous )?(?:experience|skills?|qualifications?) (?:is |are )?(?:needed|required|necessary)\b/i.test(text)) return false;
-  if (!/\b(?:reply|text(?: back)?|message|respond)\b(?! stop\b)|\bwhats ?app\b/i.test(text)) return false;
-  const pay = /([£€$])\s?(\d{2,4})(?:\s?(?:-|–|to)\s?[£€$]?\s?(\d{2,4}))?\s?(?:(?:a|per|each|every)\s|\/\s?)?(?:day|daily)\b/gi;
-  for (const [, currency, low, high] of text.matchAll(pay)) {
-    const top = Number(high ?? low);
-    if (top >= (currency === "$" ? 400 : 200) || (high && top >= 2 * Number(low))) return true;
-  }
-  return false;
 }
 
 /**
@@ -2203,62 +2184,6 @@ function addSplicedWordingSignals(
   }
 }
 
-const HELD_MONEY_FEE_ROW =
-  "Asks you to pay a fee before you can get money you're owed — this is a scam. An organisation that really holds money for you takes its costs out of that money. To check, find its contact details yourself. Never use the ones in the message.";
-
-/**
- * Whether the message makes the reader pay a fee to be given their own money:
- * "To release your funds, pay the fee today".
- *
- * The recovery-fraud rule's sibling, for lures that never say the money was
- * "recovered". Dispute schemes, regulators and courts are all impersonated this
- * way; FSCL, a New Zealand complaints scheme, warned of it in 2025 (#602).
- * Matching the demand covers every such name, and spares the genuine lenders
- * and insurers that name FSCL as their complaints scheme.
- *
- * The message has to tie the fee to the release. Funds and a fee side by side
- * is ordinary: "funds will be released once you sign; a $250 establishment fee
- * is added to the loan". "Claim" is not a release verb here, because a tribunal
- * does charge a filing fee to lodge a claim.
- *
- * A warning about this scam uses the same words, so one is not matched. Gaps
- * are bounded and stop at sentence ends, a decimal point aside.
- */
-function asksFeeForHeldMoney(text: string): boolean {
-  const gap = (max: number) => `(?:[^.!?]|\\.(?=\\d)){0,${max}}`;
-  const money =
-    "(?:funds?|money|compensation|settlement|payout|refund|inheritance|winnings|award)";
-  const matches = (pattern: string) => new RegExp(pattern, "i").test(text);
-
-  const warning =
-    "\\b(?:never|won['’]?t|will\\s+not|does\\s+not|doesn['’]?t|do\\s+not|don['’]?t)\\s+(?:ever\\s+)?(?:ask|require|request|charge|(?:need|have)\\s+to\\s+pay)\\b" +
-    // Not a bare "if you … ask": "if you have questions, ask Mark" is a lure's
-    // own small talk, and would switch the rule off.
-    `|\\bif\\s+(?:you(?:\\s+a|['’])re\\s+(?:asked|told)|(?:any|some)(?:one|body)${gap(15)}\\b(?:asks?|tells?))\\b|\\bpay\\s+no\\b`;
-  if (matches(warning)) return false;
-
-  return (
-    // "To release your funds, pay the fee" / "agree to release funds and pay the
-    // fee". The "to" keeps out "we will release the funds and pay the fees".
-    matches(`\\bto\\s+(?:release|unlock|receive)\\b${gap(20)}\\b${money}\\b${gap(30)}\\bpay\\b${gap(40)}\\bfees?\\b`) ||
-    // "Pay the release fee now to get your compensation"
-    // but not "pay your membership fee to get a $50 refund".
-    matches(`\\bpay\\b${gap(40)}\\bfees?\\b${gap(15)}\\bto\\s+(?:(?:release|unlock)|(?:receive|get)\\s+(?:your|the))\\b${gap(20)}\\b${money}\\b`) ||
-    // "We are holding your funds. Pay the fee to release them."
-    (matches(`\\bpay\\b${gap(40)}\\bfees?\\b${gap(15)}\\bto\\s+(?:release|unlock|receive|get)\\s+(?:it|them)\\b`) &&
-      matches(`\\byour\\s+${money}\\b`)) ||
-    // "Your funds will be released once the processing fee is paid"
-    matches(`\\b${money}\\b${gap(40)}\\breleased\\b${gap(10)}\\b(?:once|after|when|until)\\b${gap(30)}\\bfees?\\b${gap(15)}\\bpaid\\b`) ||
-    matches(`\\b${money}\\b${gap(40)}\\breleased\\b${gap(10)}\\b(?:once|after|when|until)\\b${gap(15)}\\b(?:pay|paid)\\b${gap(30)}\\bfees?\\b`) ||
-    // "A release fee is required before we can transfer the funds"
-    matches(`\\bfees?\\b${gap(30)}\\b(?:required|payable|due|needed|paid)\\b${gap(10)}\\bbefore\\b${gap(30)}\\b(?:releas\\w+|transfer\\w*|send)\\b${gap(15)}\\b${money}\\b`) ||
-    // "A processing fee must be paid before the money can be released"
-    matches(`\\bfees?\\b${gap(30)}\\b(?:required|payable|due|needed|paid)\\b${gap(10)}\\bbefore\\b${gap(10)}\\b(?:your|the)\\b${gap(15)}\\b${money}\\b${gap(20)}\\breleased\\b`) ||
-    // "Before your settlement can be released you must pay a clearance fee"
-    matches(`\\bbefore\\b${gap(15)}\\b${money}\\b${gap(20)}\\breleased\\b${gap(20)}\\bpay\\b${gap(40)}\\bfees?\\b`)
-  );
-}
-
 export function checkSms(
   text: string,
   blocklist?: HostLookup,
@@ -2397,71 +2322,7 @@ export function checkSms(
 
   addKeywordSignals(sig, text, PACK, MESSAGE_LINK_SIGNALS, channel, { links });
 
-  // "Reply Y to activate" filter-bypass tactic (D3 / #54). Replying upgrades the
-  // sender to a trusted contact on iOS/Android, making inert URL text tappable
-  // and bypassing built-in phishing filters. The last clause catches the
-  // "copy the link into your browser" variant used to dodge link scanners.
-  const replyBypass =
-    /reply\s*(?:['"]\s*)?[Yy](es)?\b.{0,40}\b(links?\b|activat|proceed)/i.test(text) ||
-    // Whole words, in the same sentence. Unanchored, "view" matched "Reply YES
-    // to interview" and "access" matched "Reply YES to attend. Wheelchair
-    // accessible entrance", which scored 25.
-    /reply\s*(?:['"]\s*)?[Yy](es)?\b[^.!?\n]{0,40}\b(access|view)\b/i.test(text) ||
-    /type\s+[Yy](es)?\s+to\s+(proceed|activat|access|get\s+the)/i.test(text) ||
-    /send\s+[Yy](es)?\s+to\s+(get|receive|access|activat)/i.test(text) ||
-    /copy\s+(the\s+|this\s+|that\s+)?(link|url)\s+(into|to)\s+your\s+browser/i.test(text);
-  if (replyBypass) {
-    sig.add("message", "Asks you to reply 'Y' first — your reply makes the links work and gets past your phone's spam filter", 25);
-  }
-
-  // QR-code "quishing" prompts (D11 / part of roadmap). The URL hides inside an
-  // image, so the prompt language is the only text-side signal.
-  if (/scan\s+(the\s+|this\s+)?(qr\s*code|code)\s*(to|and)?/i.test(text) ||
-      /\bscan\s+to\s+(verify|update|claim|pay|confirm)/i.test(text) ||
-      // PDF-embedded "Scanception" quishing (D7 / #113). Attackers put the QR
-      // inside a PDF so email filters can't scan it, then reference it from the
-      // body. The inverted phrasing ("the attachment contains a QR code") has no
-      // "scan the QR code" verb phrase for the patterns above to latch onto —
-      // the scan instruction comes later as a bare pronoun ("scan it") or is
-      // left implicit. Requires the attachment noun and the QR mention in the
-      // same clause, so a legitimate "the QR code on the attached flyer" stays
-      // clean. Reuses the flag and +20 score — the existing wording already
-      // describes this variant correctly.
-      /\b(?:attachment|attached|(?:attached\s+)?(?:pdf|file|document|invoice))\s+(?:\w+\s+){0,2}?(?:contains?|includes?|has)\s+(?:a\s+|the\s+)?qr\s*code\b/i.test(text)) {
-    sig.add("message", "Asks you to scan a QR code — a harmful link can hide inside the picture, where link checkers can't see it", 20);
-  }
-
-  // Fake voicemail notification lures (D5 / #122). Flubot-era smishing
-  // (Scamwatch has a dedicated page) and the ongoing UpCrypter campaign both
-  // use "you have a new voicemail" to get a click — the payload is malware or
-  // a fake Microsoft 365 / Google Workspace credential page. Real voicemail
-  // services deliver audio or a transcript inline, or link into the
-  // authenticated app; they don't send a bare click-through in a separate SMS.
-  //
-  // Anchored on the *notification* shape rather than the bare word, so ordinary
-  // conversational use ("I left you a voicemail", "your voicemail box is full")
-  // stays clean. Scored +20 to match the QR-quishing prompt above: both are
-  // click-lures that need a URL, brand or urgency signal to escalate.
-  //
-  // Each optional group carries its own trailing separator rather than sitting
-  // between bare `\s*` runs. Written the latter way, a space run that never
-  // reaches "voicemail" can be split between the groups in exponentially many
-  // ways and the engine tries all of them: "you have " plus 5,000 spaces cost
-  // 20 seconds of CPU, reachable from any caller that passes in message text.
-  // Owning the separator leaves exactly one way to match, so there is nothing
-  // to backtrack through. See the timing guard in the engine tests.
-  if (/you\s+have\s+(?:(?:a|an|\d+|one|two|three)\s+)?(?:(?:new|unheard|missed|pending|urgent)\s+)?voicemail/i.test(text) ||
-      // The leading `\d+` is anchored so a long run of digits is attempted
-      // once rather than from each position in turn, each attempt rescanning
-      // the rest of the run: 100,000 digits cost 3.5 seconds without it. That
-      // is a separate cause from the ambiguity described above, and the group
-      // rewrite alone did not address it.
-      /(?<!\d)\d+\s+(?:(?:new|unheard|pending)\s+)?voicemail/i.test(text) ||
-      /listen\s+(?:to\s+)?(?:your\s+)?(?:new\s+)?voicemail/i.test(text) ||
-      /voicemail\s+(?:notification|alert|waiting|received|pending)/i.test(text) ||
-      /missed\s+call\s+(?:notification|alert)[\s\S]{0,30}(?:click|tap|visit|listen)/i.test(text)) {
-    sig.add("message", "Says you have a new voicemail — scammers send this to get you to tap a harmful link. Real voicemail services never send the recording as a link in a separate text.", 20);
-  }
+  addKeywordSignals(sig, text, PACK, CLICK_LURE_SIGNALS, channel);
 
   // ClickFix "run a command" social engineering (D3 / #74 / #143). A fake
   // CAPTCHA overlay tells the user to press Win+R, or to open Terminal and
@@ -2488,38 +2349,8 @@ export function checkSms(
     addClickFixSignals(sig, text, PACK, channel);
   }
 
-  // ACMA SMS Sender ID "Unverified" label override language (D7 / #78 / post-1
-  // July 2026). Since the register went live, unregistered senders show as
-  // "Unverified"; scammers pre-emptively explain the label away. No legitimate
-  // registered sender ever needs to — the language is self-identifying.
-  const unverifiedOverride =
-    /may\s+appear\s+(as\s+)?unverified/i.test(text) ||
-    /displayed?\s+as\s+unverified/i.test(text) ||
-    /ignore\s+(the\s+)?['"]?unverified['"]?/i.test(text) ||
-    /carrier\s+(has\s+not|hasn'?t)\s+updated\s+our\s+(registration|sender)/i.test(text) ||
-    /unverified\s+(label|tag|display)\s+is\s+a\s+(carrier\s+)?(error|delay|bug)/i.test(text);
-  // Only scored where the region actually runs a sender-ID registration
-  // scheme — asserting foreign regulation to users elsewhere would be false.
-  if (unverifiedOverride && PACK.senderIdFlag) {
-    sig.add("message", PACK.senderIdFlag, 35);
-  }
-
-  // Fake task/job recruitment funnel for pig-butchering (D13 / #51). Composite:
-  // require ≥2 distinct signals so legitimate job ads (which may use one of these
-  // phrases) don't trip on their own.
-  const jobSignals = [
-    /\brate\s+products\b/i, /\bsimple\s+tasks?\b/i, /\bearn\s+\$?\d+/i,
-    /\bno\s+experience\s+required\b/i, /\bonline\s+tasks?\b/i,
-    // "work from home" (with or without a "flexible" qualifier) is one concept,
-    // counted once — the qualifier must not let the same phrase score twice.
-    /\bwork\s+from\s+home\b/i,
-  ].filter((re) => re.test(text)).length;
-  // The easy-money offer is worth more because no real job is described that way,
-  // so an email carrying it still warns after the discount. See `jobOffer`.
-  const easyMoneyJob = offersEasyMoneyJob(text);
-  if (jobSignals >= 2 || offersUnrealisticPay(text) || easyMoneyJob) {
-    sig.add("message", "Offers easy online work — real employers don't hire people this way. These jobs often lead into fake investment schemes", easyMoneyJob ? 30 : 25);
-  }
+  addKeywordSignals(sig, text, PACK, SENDER_LABEL_SIGNALS, channel);
+  addKeywordSignals(sig, text, PACK, JOB_OFFER_SIGNALS, channel);
 
   // The task-scam payment gate — the step that takes the money (D2 / #226 /
   // Scamwatch alert, 7 Aug 2026).
@@ -2549,61 +2380,7 @@ export function checkSms(
     addTaskPaymentSignals(sig, text, PACK, channel);
   }
 
-  // Verification-code harvesting — messaging-app account takeover (D3 / #227 /
-  // FBI IC3 PSA260320, updated June 2026).
-  //
-  // The signal is not the code — every legitimate 2FA message contains one, and
-  // "your verification code is 482910" must stay silent. The signal is being
-  // asked to SEND one on. No service that issues a code asks for it back
-  // through the same channel, which is why every legitimate one says "don't
-  // share this with anyone". Requires the verb and the code noun in ONE CLAUSE,
-  // so a delivery has no verb and "reply STOP" has no code noun.
-  //
-  // A negated ask is the opposite signal, and is what every real 2FA message
-  // and bank fraud warning says: "Never share your verification code with
-  // anyone" measured likely_scam (45) against a verb-only rule — the worst
-  // false positive available here, since it flags the anti-fraud advice itself.
-  // Evaluated PER CLAUSE, because scoped to the whole text it was a bypass:
-  // "Send me the verification code that just arrived. Never share it with
-  // anyone else." scored 0, and smishing routinely carries that trailing
-  // boilerplate, copied from the notices it imitates.
-  //
-  // "confirm" is deliberately absent from the verbs — confirming a code you
-  // hold is what legitimate flows ask for. And the code noun must be one only a
-  // service issues: "security code" and "access code" are excluded as the
-  // ordinary words for a door or alarm code, after "forward me the security
-  // code for the gate" scored likely_scam on a benign message. Both stay
-  // reachable via the app-context branch below.
-  const CODE_ASK =
-    /\b(forward|send|share|reply\s+with|text\s+(?:me|us)|give\s+(?:me|us)|read\s+(?:me|us)\s+out)\b[^.!?]{0,40}\b(?:the\s+|your\s+|that\s+|this\s+|a\s+)?(?:\d[\s-]?)?(?:verification|authentication|login|one[\s-]?time|activation|otp|6[\s-]?digit|4[\s-]?digit)\b[^.!?]{0,20}\bcode\b/i;
-  const CODE_RETURN =
-    /\bcode\b[^.!?]{0,30}\b(?:back\s+to\s+(?:me|us)|to\s+(?:me|us)\s+to\s+(?:verify|restore|confirm|unlock))\b/i;
-  // A weaker noun ("security code", "access code") only counts where the
-  // message is already about an account being verified or restored, which is
-  // what separates the takeover script from a gate code.
-  const WEAK_CODE_ASK =
-    /\b(forward|send|share|reply\s+with|text\s+(?:me|us)|give\s+(?:me|us))\b[^.!?]{0,40}\b(?:the\s+|your\s+|that\s+)?(?:security|access|sms)\b[^.!?]{0,20}\bcode\b/i;
-  // "I put your number in by accident, a six digit number went to your phone, what
-  // does it say?" The ask names no code, so CODE_ASK misses it. Needs all three
-  // parts, across sentences: the mistake, a code sent to you, and the ask.
-  const STRAY_CODE = /\b(?:(?:4|5|6|four|five|six)[\s-]?digit|verification|one[\s-]?time|login)\s(?:code|number|pin)\b[^.!?]{0,40}\b(?:to|on)\s+your\s+(?:phone|number|mobile)\b/i;
-  const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|accidentally|mistakenly)\b/i;
-  const READ_IT_OUT = /\b(?:tell|send|text|give|forward)\s+(?:me|it\s+to\s+me)\b|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
-  const clauses = askClauses(text);
-  const strayCodeAsk = clauses.some(
-    (clause) => READ_IT_OUT.test(clause) && !NEGATED_ASK.test(clause) && !DISREGARD_NOTICE.test(clause),
-  ) && STRAY_CODE.test(text) && BY_MISTAKE.test(text);
-  const accountContext =
-    /\b(account|verify|verification|restore|unlock|suspend|suspended|locked\s+out|log\s?in|sign\s?in|2fa|two[\s-]factor)\b/i.test(text);
-  const codeHarvest = clauses
-    .some((clause) => {
-      if (NEGATED_ASK.test(clause) || DISREGARD_NOTICE.test(clause)) return false;
-      if (CODE_ASK.test(clause) || CODE_RETURN.test(clause)) return true;
-      return WEAK_CODE_ASK.test(clause) && accountContext;
-    });
-  if (codeHarvest || strayCodeAsk) {
-    sig.add("message", "Asks you to pass on a code that was sent to you — never do that, even for someone you know. With that code they can take over your bank or messaging account. No real company asks for a code it just sent you.", 45);
-  }
+  addKeywordSignals(sig, text, PACK, CODE_HANDOVER_SIGNALS, channel);
 
   // Messaging-app account-status lures — see `signals/messagingHijack`. Skipped
   // on email for the reason the task-payment gate is: the merge would discount a
@@ -2612,71 +2389,7 @@ export function checkSms(
     addMessagingHijackSignals(sig, text, PACK, channel);
   }
 
-  // Withdrawal-gate lure — fake gambling platforms, "scambling" (D1 / #225 /
-  // ACCC 14 Aug 2026, NASC fusion cell to Dec 2026; 927% H1 2026 report surge).
-  //
-  // The campaign's tell is not the bonus offer — licensed operators promote by
-  // SMS constantly, and "exclusive bonus"/"VIP access"/"free spins" measured
-  // safe-to-24 in isolation, hitting a legitimate Crown registration SMS at 22.
-  // Flat REWARD_WORDS entries would have scored that FP higher.
-  //
-  // The tell is the *withdrawal gate*: winnings exist, but releasing them
-  // requires an out-of-band verification step. Real operators run KYC at signup
-  // or before a payout completes; none withhold a stated balance behind an SMS
-  // instruction to verify. Requires both halves — a verify/confirm instruction
-  // AND the withdrawal-of-winnings framing — in the same message, so a bare
-  // "verify your account" (already +10 urgency) and a plain withdrawal
-  // confirmation both stay clear.
-  //
-  // The gated noun is deliberately "winnings"/"payout" and not "funds" or
-  // "balance". Legitimate one-time KYC does say "verify your identity before
-  // you can withdraw funds" — measured at 40 (suspicious) against the looser
-  // form, a false positive on ordinary regulated onboarding. Winnings are the
-  // distinguishing claim: the scam asserts a balance the victim has already
-  // won, then gates it. An exchange or bookmaker verifying identity before a
-  // first withdrawal is describing a limit, not withholding a stated prize.
-  const withdrawalGate =
-    /\b(verify|confirm|validate|activate)\b[^.!?]{0,60}\b(withdraw|withdrawal|release|unlock|claim)\b[^.!?]{0,40}\b(winnings|prize|jackpot|payout)\b/i.test(text) ||
-    /\b(withdraw|release|unlock)\b[^.!?]{0,40}\b(winnings|prize|jackpot|payout)\b[^.!?]{0,60}\b(verify|confirm|validate)\b/i.test(text);
-  if (withdrawalGate) {
-    sig.add("message", "Says you must verify yourself before you can take out your winnings — fake betting sites do this. A real one checks who you are when you join or when it pays you, and never holds your money until you pay a fee. Money or documents you send now are gone for good.", 40);
-  }
-
-  // Recovery fraud, second stage (2026-10-06 roadmap D5 / #424). Base already
-  // carries the recovery OFFER ("we can recover your money", #179). This is the
-  // follow-up: the money "has been recovered", and a fee stands between the
-  // victim and it. CAFC (fraud trends H1 2026): recovery fraud is growing, and
-  // fraudsters pose as the CAFC itself. Probed 2026-10-06: the GB, US and CA
-  // forms all scored 0.
-  //
-  // Both halves are required. "Recovered" alone is everyday wording (a
-  // recovered account, a recovered parcel), but no police force, regulator or
-  // bank charges a fee to hand back recovered money. The gaps are bounded and
-  // stop at sentence ends (a decimal point in an amount is let through), so
-  // neither pattern can backtrack across the message.
-  const recoveredClaim =
-    /\b(?:funds?|money|losses|payment|deposit)\b(?:[^.!?]|\.(?=\d)){0,40}\b(?:have|has)\s+been\s+recovered\b/i.test(text) ||
-    /\bwe\s+(?:have\s+)?recovered\b(?:[^.!?]|\.(?=\d)){0,40}(?:[$£€]|\d)/i.test(text) ||
-    // "We have located the money you lost", "your lost funds have been traced".
-    /\b(?:located|traced|found|recovered|retrieved)\s+(?:all\s+)?(?:the|your)\s+(?:lost\s+|stolen\s+)?(?:money|funds|savings|investment|crypto)\b[^.!?]{0,20}\b(?:you\s+lost|lost|stolen|taken|scammed)\b/i.test(text) ||
-    /\b(?:lost|stolen)\s+(?:money|funds|savings|investment|crypto)\s+(?:has|have)\s+been\s+(?:located|traced|found|retrieved)\b/i.test(text);
-  const releaseFee =
-    /\b(?:release|processing|clearance|recovery|transfer|administration|admin)\s+(?:fees?|charges?|costs?)\b/i.test(text) ||
-    /\bpay\b[^.!?]{0,40}\bto\s+release\b/i.test(text) ||
-    /\b(?:once|after|when|before|until)\b[^.!?]{0,20}\b(?:pay|cover|settle|send)\b[^.!?]{0,30}\b(?:fees?|charges?|costs?|tax(?:es)?)\b/i.test(text);
-  // Advice about this scam. Not a bare "scammers", which the lure says as well:
-  // "we recovered your money from the scammers".
-  const recoveryAdvice =
-    /\b(?:scammers?|fraudsters?|criminals)\s+(?:may|might|can|will|often|also|say|claim|pretend|pose)\b|\bbeware\b|\bif\s+you(?:['’]re|\s+are)\s+asked\b/i.test(text);
-  if (recoveredClaim && releaseFee && !recoveryAdvice) {
-    sig.add(
-      "message",
-      "Says your lost money was found, but you must pay a fee to get it — no police force, regulator or bank charges for that. It's the same scammer, or one who bought your details, coming back for more.",
-      35,
-    );
-  } else if (asksFeeForHeldMoney(text)) {
-    sig.add("message", HELD_MONEY_FEE_ROW, 35);
-  }
+  addKeywordSignals(sig, text, PACK, HELD_MONEY_SIGNALS, channel);
 
   // Pay first to get a prize or a loan, or to stay in the country — see
   // `signals/upfrontFee`. Skipped on email like the other registry composites.
@@ -2706,23 +2419,7 @@ export function checkSms(
     addCallbackSmsSignals(sig, text, PACK, channel);
   }
   addKeywordSignals(sig, text, PACK, CALL_SIGNALS, channel, {}, CALLBACK_SMS_SIGNALS);
-
-  // Grammar/typo signals.
-  //
-  // Word-boundaried, because these are short tokens matched against free text
-  // and the unanchored form fired inside ordinary words: "ur account" matched
-  // inside "yo|ur account| settings" and "fo|ur account|s", so every message
-  // containing "your account" was flagged for typos it does not have. Same
-  // collision class the pack lists guard against in __tests__/packShadowing —
-  // a short needle matching inside a longer legitimate word.
-  //
-  // "pls"/"plz"/"ur" need the boundary most; "recieve"/"reciept" are already
-  // unambiguous misspellings but are anchored too, for consistency.
-  const typos = text.match(/\brecieve\b|\breciept\b|\bur\s+account\b|\bu\s+have\b|\bpls\b|\bplz\b|\bkindly\b/gi);
-  if (typos && typos.length > 0) {
-    sig.add("message", "Has spelling or grammar mistakes that are common in scam messages", 10);
-  }
-
+  addKeywordSignals(sig, text, PACK, TYPO_SIGNALS, channel);
   addKeywordSignals(sig, text, PACK, FAKE_PLATFORM_SIGNALS, channel);
   addKeywordSignals(sig, text, PACK, IDENTITY_REREG_SIGNALS, channel);
 

@@ -1002,6 +1002,12 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("agency.", "AGENCY_SIGNALS"),
     keywordList("brand.", "BRAND_SIGNALS"),
     keywordList("call.", "CALL_SIGNALS"),
+    keywordList("lure.", "CLICK_LURE_SIGNALS"),
+    keywordList("label.", "SENDER_LABEL_SIGNALS"),
+    keywordList("job.", "JOB_OFFER_SIGNALS"),
+    keywordList("code.", "CODE_HANDOVER_SIGNALS"),
+    keywordList("held.", "HELD_MONEY_SIGNALS"),
+    keywordList("typo.", "TYPO_SIGNALS"),
   ];
 
   /** The channel a call names: the literal, or the variable it passes on. */
