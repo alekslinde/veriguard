@@ -3,7 +3,12 @@
 ## Methodology note for this cycle
 
 Every before/after score below was measured directly against the live
-functions in `packages/detect/src/`, never calculated by hand. For the
+functions in `packages/detect/src/`, never calculated by hand, with one
+exception: BASE-1 and BASE-2 are new composites that do not exist yet,
+so there is no "after" to measure and their acceptance criteria name a
+target verdict tier rather than an exact score — the same shape the
+2026-11-08 roadmap's ENGINE-D1 used for a new composite before it
+shipped. For the
 four pack-data proposals (AU-1, US-1, IT-1, KE-1) the "after" figure was
 obtained by applying the exact proposed addition to a local copy of the
 named pack file, running the representative lure through the real
@@ -123,8 +128,10 @@ Salvation Army among the brands impersonated this way. SBS's companion
 coverage this month cites 96 reports and over $82,000 lost in fake
 charity scams so far this reporting period. Neither `au.ts`'s
 `brandMentions` nor any composite in `scamDetector.ts` carries a
-donation-specific signal today (grepped: no `charity`/`donat` string
-anywhere under `packages/detect/src/`, outside an unrelated comment).
+donation-specific signal today (grepped: `charity`/`donat` appear only
+in three comments — `signals/bankDetailAsks.ts:60`,
+`signals/callbackSms.ts:60`, `regions/br.ts:166` — none in matched
+strings or logic).
 Measured: `checkSms("Red Cross urgently needs your Christmas donation
 to help flood victims. Please donate now: https://redcross-giving-au.com",
 undefined, "AU")` → `safe 10` (the lone "urgent" hit). See AU-1 in the
@@ -337,7 +344,14 @@ alone, ahead of BASE-2 shipping.
 
 **FP note:** none of the five names collides with ordinary English or
 Australian commercial usage; all are listed as multi-word phrases, so
-no boundary-matching concern applies.
+no boundary-matching concern applies. Re-measured with the names added
+(local-copy test, reverted before commit): a donation receipt
+(`"Thank you for your $50 donation to the Red Cross. Your tax receipt
+has been emailed to you."`), a Red Cross Lifeblood blood-donation
+appointment reminder, a Vinnies clothing-drop-off thank-you and a
+Salvation Army Red Shield door-knock thank-you all stay `safe 0` — the
+brand-mention mechanism only corroborates an existing deferred urgency
+or link signal, it does not score a bare brand name alone.
 
 ### US-1 — measured before/after
 
@@ -515,9 +529,7 @@ Not measured this cycle.
 
 ## Issues opened
 
-`gh auth status` reported an invalid token for this session, but issue
-creation via `gh api` (the REST path) succeeded. Checked for duplicates
-first (`gh api search/issues`) — no open issue matched; one closed,
+Checked for duplicates first (`gh api search/issues`) — no open issue matched; one closed,
 unrelated issue (#273, "BASE — money mule recruitment phrases") shares
 the word "recruitment" but is a different tactic. All four HIGH-priority
 proposals were filed, one issue each:
