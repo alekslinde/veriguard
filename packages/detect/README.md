@@ -100,9 +100,9 @@ src/
                         pressure-script composites on sms and email; the enrolment-host rule on
                         url; the keyword rules that need only their own list,
                         such as urgency words and named fake platforms; the
-                        reward and request words; and the small-fee and
-                        bank-detail rules. Everything else is still scored in
-                        scamDetector.ts
+                        reward and request words; the small-fee and bank-detail
+                        rules; and the links, agencies and brands in a message.
+                        Everything else is still scored in scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
@@ -114,6 +114,7 @@ src/
   linkWrappers.ts     ← the real address inside a Proofpoint, Outlook or Barracuda security link
   everydayMoney.ts    ← whether a payment is mentioned the way friends do, or with a pretext
   rewardsAndAsks.ts   ← which reward and request words in a message count
+  whoIsNamed.ts       ← which agencies and brands a message names, and whether it leads to them
   bankDetails.ts      ← whether a message mentions bank details, in the region's own terms
   jobOffer.ts         ← whether a job offers a day's pay for next to no work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it

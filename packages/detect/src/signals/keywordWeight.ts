@@ -34,7 +34,16 @@ export interface KeywordWeight {
  */
 export type KeywordSignalDef = SignalDef & { weight: KeywordWeight };
 
-export const keywordWeight = (points: number): KeywordWeight => ({
+/**
+ * A signal that waits for something else to score: see `alone` on `SignalDef`.
+ *
+ * It runs in the discounted pass, because what settles it may be found there. Its
+ * own weight is a bare number and takes no discount: once settled, it says that
+ * something else confirmed it, and a longer message doesn't make that likelier.
+ */
+export type WaitingSignalDef = SignalDef & { weight: number; alone: string };
+
+export const keywordWeight =(points: number): KeywordWeight => ({
   default: points,
   email: points * KEYWORD_EMAIL_SHARE,
 });

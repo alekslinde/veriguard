@@ -228,7 +228,7 @@ const IDENTITY_REREG = [
 
 // Matched case-insensitively by the scorer, so entries are lower-case only.
 // Short acronyms here ("irs", "ssa", "ice", "sec", "cms", "dhs", "fbi", "dea",
-// "ftc") are matched on word boundaries by mentionsAny in scamDetector, not as
+// "ftc") are matched on word boundaries by mentions() in scamDetector, not as
 // bare substrings — otherwise "ssa" fires inside "message", "ice" inside
 // "service" and "notice", and "sec" inside "security", which would flag almost
 // every message as SEC impersonation. The boundary rule is automatic for entries

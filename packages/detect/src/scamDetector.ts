@@ -20,8 +20,11 @@ import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
 import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
 import { offersEasyMoneyJob } from "./jobOffer";
-import { askClauses, NEGATED_ASK, readRewardsAndAsks, type RewardsAndAsks } from "./rewardsAndAsks";
-import { registryScore, type Channel, type SignalDef } from "./signalRegistry";
+import { askClauses, NEGATED_ASK, readRewardsAndAsks } from "./rewardsAndAsks";
+import { readWhoIsNamed } from "./whoIsNamed";
+import { registryScore, type Channel, type Context, type ScoredHit, type SignalDef, type SignalId } from "./signalRegistry";
+import { AGENCY_SIGNALS } from "./signals/agencyClaims";
+import { BRAND_SIGNALS } from "./signals/brandClaims";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
 import { PHONE_SIGNALS, SPOOFING_POINTS, NOTHING_FOUND_POINTS } from "./signals/phone";
@@ -34,7 +37,7 @@ import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALLBACK_SMS_SIGNALS, isTransactionCallback } from "./signals/callbackSms";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
-import { KEYWORD_EMAIL_SHARE, type KeywordSignalDef } from "./signals/keywordWeight";
+import { KEYWORD_EMAIL_SHARE, type KeywordSignalDef, type WaitingSignalDef } from "./signals/keywordWeight";
 import {
   FAKE_PLATFORM_SIGNALS,
   FOREIGN_AUTHORITY_SIGNALS,
@@ -52,6 +55,7 @@ import { BANK_DETAIL_SIGNALS, PAYMENT_CHANGE_SIGNALS } from "./signals/bankDetai
 import { SMALL_FEE_SIGNALS } from "./signals/smallFee";
 import { UPFRONT_FEE_SIGNALS } from "./signals/upfrontFee";
 import { PRESSURE_SCRIPT_SIGNALS } from "./signals/pressureScripts";
+import { MESSAGE_LINK_SIGNALS } from "./signals/messageLinks";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
 // Re-exported rather than moved out of reach: each was already reachable
@@ -145,6 +149,8 @@ class Signals {
   private readonly list: PendingSignal[] = [];
   /** Filled by resolveDeferred; see unsettled(). */
   private readonly leftUnsettled = new Map<string, DeferredTerms>();
+  /** The row each registry signal left, so a waiting one can name another's. */
+  private readonly byId = new Map<SignalId, Readonly<Signal>>();
 
   /** Record one reason and the points it contributes. Returns the row, so a
    *  deferred row recorded later can name it as one that may not settle it
@@ -282,6 +288,19 @@ class Signals {
     { notCorroboratedBy, discountable }: { notCorroboratedBy?: Readonly<Signal>; discountable?: boolean } = {},
   ): void {
     this.list.push({ text: alone, points: 0, source, deferred: { corroborated, points, notCorroboratedBy, discountable } });
+  }
+
+  /**
+   * Record what a registry signal found. A signal that waits becomes a deferred
+   * row, at its full weight on every channel: see `WaitingSignalDef`.
+   */
+  addScored({ id, source, text, points, alone, notSettledBy }: ScoredHit): void {
+    if (alone === undefined) {
+      this.byId.set(id, this.add(source, text, points));
+      return;
+    }
+    const notCorroboratedBy = notSettledBy === undefined ? undefined : this.byId.get(notSettledBy);
+    this.addDeferred(source, alone, text, points, { notCorroboratedBy });
   }
 
   /**
@@ -575,10 +594,6 @@ let lastStemmedWords: { input: string; words: string[] | null } = { input: "", w
  */
 const STEM_FALLBACK_ENABLED = true;
 
-function mentionsAny(text: string, entries: string[]): boolean {
-  return entries.some((entry) => mentions(text, entry));
-}
-
 // ── Short agency acronyms that are also ordinary words, matched on CASE ─────
 //
 // "sec", "ice", "sars", "police" are agency names and ordinary vocabulary at
@@ -663,6 +678,20 @@ export function mentionsAsSpeaker(text: string, entry: string): boolean {
     ].join("|"),
     "i",
   ).test(foldMessage(text));
+}
+
+/**
+ * How a region's agencies are matched. Most are matched like any listed name.
+ * One spelled like an ordinary word has to be in capitals, and one shared with
+ * something else has to be the speaker.
+ */
+function agencyMatcher(pack: RegionPack) {
+  const caseSensitive = new Set(pack.caseSensitiveAuthorities.map((a) => a.toLowerCase()));
+  return (lower: string, written: string, entry: string): boolean => {
+    if (caseSensitive.has(entry.toLowerCase())) return mentionsAsAcronym(written, entry);
+    if (pack.speakerOnlyAuthorities.includes(entry)) return mentionsAsSpeaker(lower, entry);
+    return mentions(lower, entry);
+  };
 }
 
 /**
@@ -1226,7 +1255,7 @@ function scoreLink(
 
     // Separator-delimited words within the registrable label, so "agl-billing"
     // yields ["agl","billing"] — that's how a short brand is matched without
-    // colliding with "bagelshop".
+    // colliding with "eagleshop".
     const labelWords = registrable.split(/[^a-z0-9]+/i).filter(Boolean);
 
     // "Uses the name X in a web address that isn't theirs" rather than "looks
@@ -1549,7 +1578,7 @@ function authorityMatchesHost(authority: string, haystack: string): boolean {
 function allLinksOnLegitDomains(
   urls: string[] | null,
   pack: RegionPack,
-  namedAuthorities: string[],
+  namedAuthorities: readonly string[],
   blocklist?: HostLookup,
 ): boolean {
   if (!urls || urls.length === 0) return false;
@@ -1914,7 +1943,7 @@ function onlyOffersToAnswerQuestions(written: string): boolean {
  * https://www.amazon.com.au/…" keeps scoring, while a message that names its
  * brand nowhere but the link keeps the exemption, as genuine notifications do.
  *
- * "Own site" is the `ownDomain` guard's rule — the brand must END the host,
+ * "Own site" is the rule of the `ownDomain` guard in `whoIsNamed` — the brand must END the host,
  * subdomains and two-part suffixes allowed — asked of the Public Suffix List
  * rather than a regex, with the suffix held to the region's `brandSuffixes`.
  * Both are stricter than that guard on purpose. The guard decides whether a
@@ -2196,22 +2225,25 @@ function addMatcherCompositeSignals(
  * The opposite of the composites above: on email these stay in the body pass,
  * at their text-message weight, and `checkEmail` takes the discount once from
  * the body's total. See `signals/keywordWeight`. The parameter type is what
- * keeps a composite out, whose weight that discount would cut.
+ * keeps a composite out, whose weight that discount would cut. A signal that
+ * waits runs here as well, and takes no discount: see `WaitingSignalDef`.
+ *
+ * `facts` are what the message pass worked out once for several rules.
  */
 function addKeywordSignals(
   sig: Signals,
   text: string,
   pack: RegionPack,
-  defs: readonly KeywordSignalDef[],
+  defs: readonly (KeywordSignalDef | WaitingSignalDef)[],
   channel: Channel,
-  rewardsAndAsks?: RewardsAndAsks,
+  facts: Pick<Context, "rewardsAndAsks" | "links" | "whoIsNamed"> = {},
 ): void {
   for (const row of registryScore(
-    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions, rewardsAndAsks },
+    { channel, pack, original: text, body: text.toLowerCase(), matches: mentions, ...facts },
     defs,
     channel === "email" ? "sms" : channel,
   )) {
-    sig.add(row.source, row.text, row.points);
+    sig.addScored(row);
   }
 }
 
@@ -2365,89 +2397,6 @@ function addSplicedWordingSignals(
   }
 }
 
-/**
- * The host that a brand-entry match in `lower` sits in, or null when the text
- * around the match is not a host.
- *
- * Reads outwards from the match over host characters, no further than a DNS
- * name can run (253). Null, so the caller keeps its squat reading, when the
- * run is longer than that or when its neighbours say it is not a site:
- *
- *   · Before it, only a scheme's "://", whitespace, "@", or an opening bracket
- *     or quote. A bare "/" makes the run a path ("secure-pay.net/nbnco.com.au")
- *     and "=" a query value ("?u=nbnco.com.au").
- *   · After it, only whitespace, a path, port, query or fragment delimiter, a
- *     closing bracket or quote, or sentence punctuation. "@" makes the run a
- *     userinfo prefix or an email's local part ("nbnco.com.au@gmail.com"), and
- *     "%" or a non-ASCII letter means the real host carries on past what was
- *     read ("nbnco.com.au%2esecure-pay.net").
- *
- * Dots and hyphens at either end are dropped: a trailing dot ends a sentence,
- * or is the DNS root.
- */
-function hostAround(lower: string, start: number, end: number): string | null {
-  const hostChar = /[a-z0-9.-]/;
-  let from = start;
-  while (from > 0 && hostChar.test(lower[from - 1])) {
-    if (end - --from > 253) return null;
-  }
-  let to = end;
-  while (to < lower.length && hostChar.test(lower[to])) {
-    if (++to - from > 253) return null;
-  }
-
-  const opens =
-    from === 0 || /[\s([<"'@]/.test(lower[from - 1]) || lower.slice(Math.max(0, from - 3), from) === "://";
-  const closes = to === lower.length || /[\s/:?#)\]>"',;!]/.test(lower[to]);
-  if (!opens || !closes) return null;
-
-  // Trimmed by index: CodeQL flags `/[.-]+$/` as polynomial. The 253 cap keeps
-  // the run short here, but nothing in the pattern says so.
-  let first = from;
-  let last = to;
-  while (first < last && (lower[first] === "." || lower[first] === "-")) first++;
-  while (last > first && (lower[last - 1] === "." || lower[last - 1] === "-")) last--;
-  const host = lower.slice(first, last);
-  return /^[a-z0-9.-]+$/.test(host) ? host : null;
-}
-
-/**
- * Does every place a brand entry sits glued into a host fall on a listed
- * brand's own site?
- *
- * The brand-in-hostname rule judges each entry alone, so a short entry inside
- * a longer one's label read that brand's real site as a squat of the short
- * one: "nbn" inside nbnco.com.au, "esb" inside esbnetworks.ie, "dunnes" inside
- * dunnesstores.com. "NBN Co: your new service is ready. Details at
- * www.nbnco.com.au/connect" scored 20/suspicious on that alone, and 35 with
- * the link written out; the two IE pairs scored the same.
- *
- * A listed brand's own site is a host whose registrable label IS an entry,
- * spaces removed ("nbn co" owns nbnco), on one of the region's brandSuffixes.
- * The Public Suffix List decides what the registrable label is, so
- * nbnco.com.au.evil.tk belongs to "evil" and nbnco-support.top to
- * "nbnco-support". Every occurrence must qualify, so a real host does not
- * excuse a squat elsewhere in the same message — which the ownDomain guard,
- * testing the whole message at once, cannot promise.
- */
-function gluedOnlyOnListedBrandSites(
-  lower: string,
-  glued: RegExp,
-  brandLabels: ReadonlySet<string>,
-  brandSuffixes: readonly string[],
-): boolean {
-  for (const match of lower.matchAll(new RegExp(glued.source, "gi"))) {
-    const start = match.index ?? 0;
-    const host = hostAround(lower, start, start + match[0].length);
-    if (!host) return false;
-    if (BRAND_OWN_SITES.has(registrableDomain(host))) continue;
-    if (!brandLabels.has(registrableLabel(host)) || !brandSuffixes.includes(publicSuffix(host))) {
-      return false;
-    }
-  }
-  return true;
-}
-
 const HELD_MONEY_FEE_ROW =
   "Asks you to pay a fee before you can get money you're owed — this is a scam. An organisation that really holds money for you takes its costs out of that money. To check, find its contact details yourself. Never use the ones in the message.";
 
@@ -2512,7 +2461,6 @@ export function checkSms(
 ): CheckResult {
   const channel = options?.channel ?? "sms";
   const PACK = resolveRegionPack(region);
-  const BRAND_MENTIONS = PACK.brandMentions;
   const CRYPTO_TOAD_BRANDS = PACK.cryptoExchanges;
   const sig = new Signals();
   const lower = text.toLowerCase();
@@ -2546,9 +2494,9 @@ export function checkSms(
   addKeywordSignals(sig, text, PACK, SMALL_FEE_SIGNALS, channel);
   addKeywordSignals(sig, text, PACK, PARCEL_ADDRESS_SIGNALS, channel);
 
-  // Worked out once, because the veterans' benefit rule and the brand rule below
-  // read it as well as the two rules here. See `rewardsAndAsks`.
-  const wording = readRewardsAndAsks({
+  // Worked out once, because several rules below read each of them. See
+  // `rewardsAndAsks` and `whoIsNamed`.
+  const rewardsAndAsks = readRewardsAndAsks({
     text,
     pack: PACK,
     matches: mentions,
@@ -2558,10 +2506,54 @@ export function checkSms(
       extractBareHosts(text, PACK.suspiciousTlds).length > 0,
     isOwnPasswordNotice: () => isOwnPasswordNotice(text, channel, blocklist, region),
   });
-  addKeywordSignals(sig, text, PACK, REWARD_SIGNALS, channel, wording);
-  addKeywordSignals(sig, text, PACK, REQUEST_SIGNALS, channel, wording);
 
-  addKeywordSignals(sig, text, PACK, BANK_DETAIL_SIGNALS, channel, wording);
+  // List-management headers are left out. The email path hands this function the
+  // WHOLE raw message, headers included — deliberately, because a Subject line
+  // naming an agency is evidence like any other. But a List-Unsubscribe URL is not
+  // something the sender is asking the reader to click: it is required of bulk
+  // mail by convention and by law in several places, and scoring it penalises a
+  // sender for complying. Measured across five real bulk senders, every one scored
+  // a link from this header, and for one of them the body contained no link at
+  // all.
+  //
+  // Only these headers are removed, not all of them: anything else in a header is
+  // still read, and a URL that appears in BOTH a header and the body still scores,
+  // because stripping is by line rather than by URL.
+  const scannable = stripListManagementHeaders(text);
+  const urls = scannable.match(/https?:\/\/[^\s]+/gi);
+  const links = urls
+    ? {
+        first: urls[0],
+        // Every link, not just the first: a harmless one in front hid the bad one.
+        suspicious: linksToCheck(urls).some((link) => checkUrl(link, blocklist, region).score > 40),
+      }
+    : undefined;
+
+  const whoIsNamed = readWhoIsNamed({
+    text,
+    pack: PACK,
+    friendlyApps: rewardsAndAsks.friendlyApps,
+    namesAgency: agencyMatcher(PACK),
+    // An email has a sender domain to check, so its links must not stand in for
+    // it: a spoofed message from auspost.com.au.evil.tk quoting the real
+    // auspost.com.au/track link is an ordinary phishing shape. A text has no
+    // sender to check, which is why its links are the only evidence there.
+    isAgencysOwn: (agencies) =>
+      channel === "sms"
+        ? allLinksOnLegitDomains(urls, PACK, agencies, blocklist)
+        : isOwnDomainSender(channel, options?.senderDomain, PACK),
+    // The same for a brand: on email the sender has to be a listed organisation's
+    // own domain too.
+    leadsToBrand: (prose) =>
+      channel === "sms"
+        ? urls !== null && pointsOnlyAtNamedBrand(scannable, prose, urls, PACK)
+        : isBrandsOwnEmail(text, PACK),
+  });
+
+  addKeywordSignals(sig, text, PACK, REWARD_SIGNALS, channel, { rewardsAndAsks });
+  addKeywordSignals(sig, text, PACK, REQUEST_SIGNALS, channel, { rewardsAndAsks });
+
+  addKeywordSignals(sig, text, PACK, BANK_DETAIL_SIGNALS, channel, { rewardsAndAsks });
 
   // Family impersonation, the "Hi Mum" script (D2 / #251). Scored from the
   // registry — see `signals/familyImpersonation` for the three halves, why the
@@ -2599,33 +2591,7 @@ export function checkSms(
     addCoercionScriptSignals(sig, text, PACK, channel);
   }
 
-  // Contains a URL.
-  //
-  // List-management headers are excluded first. The email path hands this
-  // function the WHOLE raw message, headers included — deliberately, because a
-  // Subject line naming an agency is evidence like any other. But a
-  // List-Unsubscribe URL is not something the sender is asking the reader to
-  // click: it is required of bulk mail by convention and by law in several
-  // places, and scoring it penalises a sender for complying. Measured across
-  // five real bulk senders, every one scored a link from this header, and for
-  // one of them the body contained no link at all — the entire finding was the
-  // unsubscribe URL the sender is obliged to publish.
-  //
-  // Only these headers are removed, not all of them: anything else in a header
-  // is still read, and a URL that appears in BOTH a header and the body still
-  // scores, because stripping is by line rather than by URL.
-  const scannable = stripListManagementHeaders(text);
-  const urlMatch = scannable.match(/https?:\/\/[^\s]+/gi);
-  // Kept so the brand mention below can decline it as corroboration when the
-  // link is the brand's own site — see pointsOnlyAtNamedBrand.
-  let linkRow: Readonly<Signal> | undefined;
-  if (urlMatch) {
-    linkRow = sig.add("message", `Contains link: ${urlMatch[0].slice(0, 50)}${urlMatch[0].length > 50 ? "…" : ""}`, 15);
-    // Every link, not just the first: a harmless one in front hid the bad one.
-    if (linksToCheck(urlMatch).some((link) => checkUrl(link, blocklist, region).score > 40)) {
-      sig.add("message", "...and that link looks suspicious too", 20);
-    }
-  }
+  addKeywordSignals(sig, text, PACK, MESSAGE_LINK_SIGNALS, channel, { links });
 
   // "Reply Y to activate" filter-bypass tactic (D3 / #54). Replying upgrades the
   // sender to a trusted contact on iOS/Android, making inert URL text tappable
@@ -2926,220 +2892,9 @@ export function checkSms(
     addInvestmentTipSignals(sig, text, PACK, channel);
   }
 
-  // Sender mentions a gov agency but is a random number.
-  //
-  // Skipped when the message genuinely came FROM that organisation's own
-  // domain. The flag says "verify directly via official channels", which is
-  // wrong advice for mail that already arrived through the official channel —
-  // and it was scoring a real Australia Post delivery notification as
-  // suspicious. The domain is matched exactly or as a subdomain, so a lookalike
-  // like `auspost.com.au.evil.tk` does not qualify (see isOwnDomainSender).
-  // SMS only. An email has a verifiable sender domain, and isOwnDomainSender
-  // already uses it — so for email the body link must NOT override the sender:
-  // a spoofed message from auspost.com.au.evil.tk quoting the real
-  // auspost.com.au/track link is an ordinary phishing shape, and treating its
-  // link as proof of identity would clear it. SMS carries no sender domain at
-  // all, which is exactly why the body link is the only evidence available
-  // there.
-  // Matched against the message text with the URLs stripped out. The link's own
-  // hostname must not be what proves the message names that agency, or the test
-  // is circular: "ATO: log in at auspost.com.au" would find "auspost" inside the
-  // URL, call it a named authority, and clear the impersonation it was meant to
-  // catch.
-  const proseOnly = lower.replace(/https?:\/\/[^\s]+/gi, " ");
-  // Same prose, original case kept — the only thing that separates "ICE:" the
-  // agency from "some ice" (see mentionsAsAcronym).
-  const proseOnlyCased = text.replace(/https?:\/\/[^\s]+/gi, " ");
-  const CASE_SENSITIVE = new Set(
-    PACK.caseSensitiveAuthorities.map((a) => a.toLowerCase()),
-  );
-  const authorityIn = (prose: string, cased: string, entry: string) => {
-    if (CASE_SENSITIVE.has(entry.toLowerCase())) return mentionsAsAcronym(cased, entry);
-    if (PACK.speakerOnlyAuthorities.includes(entry)) return mentionsAsSpeaker(prose, entry);
-    return mentions(prose, entry);
-  };
-  const namedAuthorities = PACK.authorityMentions.filter((a) =>
-    authorityIn(proseOnly, proseOnlyCased, a),
-  );
-  const linksAreOfficial =
-    channel === "sms" && allLinksOnLegitDomains(urlMatch, PACK, namedAuthorities, blocklist);
-  if (
-    PACK.authorityMentions.some((a) => authorityIn(lower, text, a)) &&
-    !isOwnDomainSender(channel, options?.senderDomain, PACK) &&
-    // ...and not when every link in the message goes to that agency's own
-    // domain. "Verify directly via official channels" is wrong advice for a
-    // message whose only link IS the official channel. A real Australia Post
-    // tracking SMS scored 55/likely_scam here — the same score as an outright
-    // lookalike (revenue-ie.top) — which is the failure this prevents.
-    !linksAreOfficial
-  ) {
-    // Naming an agency is not by itself evidence of anything: every genuine
-    // message from the ATO says "ATO", and the real AusPost delivery notice
-    // says "AusPost". Uncorroborated, this rule scored a 25 on ordinary mail
-    // and told the reader to "verify directly via official channels" about a
-    // message that had already arrived through one.
-    //
-    // What separates the scam is never the mention — it is what the mention is
-    // paired with: a link, a callback number, urgency, an actual ask. So the
-    // points are held back until something else has already scored. Across
-    // every AU corpus case carrying an authority mention this separates the two
-    // classes exactly: the benign ones have no other positive signal, the scams
-    // all do.
-    //
-    // The flag is still emitted at zero weight when it stands alone, because
-    // the reader should see that we noticed the agency name — silence would
-    // read as "nothing here", which is not what was concluded.
-    sig.addDeferred(
-      "message",
-      "Mentions a government agency, and nothing else looks unusual — that is normal for a message from that agency. If it asks you to do something, go to the official app or website yourself, not through this message.",
-      "Says it's from a government agency — check with the agency yourself, through its official website or app",
-      25,
-    );
-
-    // Senders that have publicly removed links from their unsolicited SMS — a
-    // link alongside one of these is a scam. Scoped to the confirmed no-link
-    // senders so the flag wording stays accurate (toll operators, by contrast,
-    // do use links).
-    //
-    // SMS ONLY. The 2024 commitment covers unsolicited text messages, not
-    // email: Australia Post, myGov and the ATO all send legitimate email with
-    // clickable links, so applying this to an email flags ordinary mail — and
-    // the flag text ("an SMS from one of these bodies...") is then plainly
-    // wrong about what was checked. Found when a genuine Australia Post
-    // delivery notification scored 38/suspicious on this rule.
-    // The official-link exemption applies here too — this rule's premise is
-    // "these bodies do not put links in their texts", which cannot be the right
-    // call for a link to the body's own domain. It is not repeated in this
-    // condition because the enclosing `if` already requires !linksAreOfficial;
-    // duplicating it would read as an independent guard that is really the same
-    // one. If that outer condition is ever loosened, this branch needs the
-    // check added back explicitly — see the officialLinkExemption tests, which
-    // assert the no-link-sender flag directly rather than through the outer rule.
-    if (channel === "sms" && urlMatch && mentionsAny(lower, PACK.noLinkSenders)) {
-      sig.add("message", PACK.noLinkSendersFlag, 15);
-    }
-  }
-
-  // Agency moves the case onto WhatsApp/Telegram (2026-10-06 roadmap D2 /
-  // #426). Probed 2026-10-06: "ATO notice: ... contact our officer on WhatsApp
-  // +61 ..." scored safe 0. Both halves are required — a named agency (prose
-  // only, so a link's hostname can't supply it) and an explicit instruction to
-  // continue on the app — so "message me on WhatsApp" from a friend is
-  // untouched. Opt-in per pack: see authorityMessagingAppFlag. The gap is
-  // bounded and excludes sentence ends, so it cannot backtrack across the text.
-  if (
-    PACK.authorityMessagingAppFlag &&
-    namedAuthorities.length > 0 &&
-    /\b(?:contact|message|chat|continue|reach|speak|talk)\b[^.!?]{0,40}\b(?:on|via|through|using)\s+(?:whatsapp|telegram)\b/i.test(proseOnly)
-  ) {
-    sig.add("message", PACK.authorityMessagingAppFlag, 30);
-  }
-
+  addKeywordSignals(sig, text, PACK, AGENCY_SIGNALS, channel, { whoIsNamed, links });
   addKeywordSignals(sig, text, PACK, FOREIGN_AUTHORITY_SIGNALS, channel);
-
-  // Consumer brands impersonated in SMS but not government agencies, so they get
-  // their own flag wording. Which brands these are is regional, so the lists
-  // come from the pack; the `word` list is matched on boundaries because short
-  // names like "agl" would otherwise fire on "bagel" and "flagship".
-  const shortBrandHit = BRAND_MENTIONS.word.some((b) =>
-    new RegExp(`\\b${b}\\b`, "i").test(lower));
-
-  // containsLoose, not mentions: these entries exist to catch the GLUED form a
-  // scam domain uses — "amazonsupport.tk", "coinspotsecure.com" — which is
-  // exactly what a word boundary refuses. Routing them through mentions()
-  // dropped "Verify at amazonsupport.tk now" from 20 to 0 with no flags at all.
-  // Their protection against firing inside an innocent word is entry length,
-  // not an anchor; the short ones live in BRAND_MENTIONS.word, which IS
-  // boundary-matched.
-  // A brand glued into a hostname is evidence on its own — "amazonsupport.tk"
-  // is not something a genuine message contains, and no legitimate sender
-  // writes their own name that way. A brand in prose ("Your Amazon order has
-  // shipped") is what a genuine message DOES contain, so only that half is
-  // deferred. Without this split "Verify at amazonsupport.tk now" scored 0.
-  //
-  // Entries as the registrable label each would own: "nbn co" is nbnco.
-  const brandLabels: ReadonlySet<string> = new Set(
-    [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].map((b) => b.toLowerCase().replace(/\s+/g, "")),
-  );
-  const brandInHostname = [...BRAND_MENTIONS.substring, ...BRAND_MENTIONS.word].some((b) => {
-    const brand = b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // The brand appears inside a hostname label.
-    // No leading `[a-z0-9-]*`: under `.test` it changes nothing a match can
-    // be, but it made every start position in a long run of letters scan to
-    // the end hunting for the dot — quadratic, times the brand list. The
-    // trailing run stays inside one label, so 63 (the DNS label maximum)
-    // bounds it without refusing any real hostname.
-    const glued = new RegExp(`${brand}[a-z0-9-]{0,63}\\.[a-z]{2,}`, "i");
-    // …but not as the sender's own registrable domain. The leading class admits
-    // a DOT so a subdomain qualifies: "tools.usps.com" and "www.royalmail.com"
-    // are the carrier's own tracking pages, and without it every legitimate
-    // subdomain read as a squat — which then corroborated the deferred agency
-    // row and put a genuine carrier SMS back at 45, the exact double-score this
-    // split exists to remove.
-    //
-    // The trailing guard keeps that dot safe: the brand must end the host, so
-    // "usps.com.evil.tk" and "royalmail.com.secure-pay.tk" (the real domain used
-    // as a PREFIX of the attacker's) and "myusps.net" are all still caught. The
-    // optional second suffix group admits a two-part public suffix —
-    // "nzpost.co.nz", "auspost.com.au" — which a single-label guard rejected,
-    // putting a genuine NZ Post SMS at 45.
-    //
-    // The lookahead rejects a further host character OR a dot that begins
-    // another label, but not a bare trailing dot: "Details at www.nzpost.co.nz."
-    // ends a sentence, and reading that period as part of the host scored the
-    // message 45 too.
-    const ownDomain = new RegExp(
-      `(?:^|[\\s/@.])${brand}\\.[a-z]{2,}(?:\\.[a-z]{2,})?(?![a-z0-9-]|\\.[a-z0-9-])`,
-      "i",
-    );
-    // …nor only ever inside another listed brand's own site. Judged alone, a
-    // short entry reads a longer one's real domain as a squat of itself — "nbn"
-    // in nbnco.com.au. See gluedOnlyOnListedBrandSites.
-    return (
-      glued.test(lower) &&
-      !ownDomain.test(lower) &&
-      !gluedOnlyOnListedBrandSites(lower, glued, brandLabels, PACK.brandSuffixes)
-    );
-  });
-  if (shortBrandHit || BRAND_MENTIONS.substring.some((b) => !wording.friendlyApps.has(b) && containsLoose(lower, b))) {
-    // Deferred for the same reason as the agency mention above: naming a brand
-    // is what a genuine message from that brand does. Left scored, it also
-    // became the agency mention's corroboration — postal operators sit in BOTH
-    // lists in GB, US, NZ and IE (AU is the only pack where they do not
-    // overlap), so one mention scored twice and each half propped up the other.
-    // "USPS: your package is out for delivery today. No action needed." reached
-    // likely_scam (45) while its AU twin scored 0.
-    if (brandInHostname) {
-      sig.add("message", "Says it's from a well-known company — check by opening the official app or website yourself, not a link in this message", 20);
-    } else {
-      // A link to the brand's own site is the same kind of fact as its name —
-      // it is where the genuine message sends you — so it may not settle this
-      // row (see pointsOnlyAtNamedBrand). Anything else that scores still does:
-      // urgency, an ask, a call-back prompt.
-      //
-      // That reaches the overlap above as well. In GB, US, NZ and IE the postal
-      // sites are on legitDomains, so the agency row already stands down for a
-      // text linking to one, and this row was all that was left: "Royal Mail:
-      // your parcel is out for delivery today. Track it at
-      // https://www.royalmail.com/…" scored 35, as did its USPS, NZ Post and
-      // An Post twins.
-      //
-      // An email has a sender domain, and a body link must not stand in for it.
-      // So there the sender has to be a listed organisation's own domain too.
-      const onlyNamedBrand =
-        channel === "sms"
-          ? urlMatch !== null && pointsOnlyAtNamedBrand(scannable, proseOnly, urlMatch, PACK)
-          : isBrandsOwnEmail(text, PACK);
-      const ownSiteLink = onlyNamedBrand ? linkRow : undefined;
-      sig.addDeferred(
-        "message",
-        "Mentions a well-known company, and nothing else looks unusual — that is normal for a message from that company. If it asks you to do something, go to the official app or website yourself, not through this message.",
-        "Says it's from a well-known company — check by opening the official app or website yourself, not a link in this message",
-        20,
-        { notCorroboratedBy: ownSiteLink },
-      );
-    }
-  }
+  addKeywordSignals(sig, text, PACK, BRAND_SIGNALS, channel, { whoIsNamed });
 
   // The fake-transaction callback — see `signals/callbackSms`. Scored here on SMS
   // and by `checkEmail` on email, but asked about on both: the two call rows

@@ -83,7 +83,10 @@
 //      (`rewardsAndAsks`), then the small fee and the rules that pair bank
 //      details with a story (`signals/bankDetailAsks`). What those share needs
 //      nothing the context lacks, so it is a function they call (`bankDetails`)
-//      and not a field. These are the ones the email discount is for, so
+//      and not a field. A message's links, agencies and brands do need the link
+//      scorer, so those arrive on the context too (`whoIsNamed`), and the two
+//      rules that count only beside another declare that they wait (`alone`).
+//      These are the ones the email discount is for, so
 //      unlike step 3 they stay inside the discounted pass: see
 //      `signals/keywordWeight` for how the declared weight and that discount are
 //      kept to one number, applied once.
@@ -148,7 +151,9 @@ import type { SignalSource } from "./engineTypes";
 import type { PhoneIntel } from "./phoneIntel";
 import type { RegionPack } from "./regions";
 import type { RewardsAndAsks } from "./rewardsAndAsks";
+import { AGENCY_SIGNALS } from "./signals/agencyClaims";
 import { BANK_DETAIL_SIGNALS, PAYMENT_CHANGE_SIGNALS } from "./signals/bankDetailAsks";
+import { BRAND_SIGNALS } from "./signals/brandClaims";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
 import { CLICKFIX_SIGNALS } from "./signals/clickfix";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
@@ -168,6 +173,7 @@ import {
   REQUEST_SIGNALS,
   REWARD_SIGNALS,
 } from "./signals/rewardAndRequest";
+import { MESSAGE_LINK_SIGNALS } from "./signals/messageLinks";
 import { MESSAGING_HIJACK_SIGNALS } from "./signals/messagingHijack";
 import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
@@ -179,6 +185,7 @@ import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
 import { SMALL_FEE_SIGNALS } from "./signals/smallFee";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
+import type { WhoIsNamed } from "./whoIsNamed";
 
 /**
  * Which surface the text arrived on.
@@ -247,7 +254,11 @@ export type Reads =
    */
   | "matches"
   /** Which reward and request words count, as `rewardsAndAsks` decided it. */
-  | "rewardsAndAsks";
+  | "rewardsAndAsks"
+  /** The message's links, as the link scorer judged them. */
+  | "links"
+  /** Which agencies and brands are named, as `whoIsNamed` decided it. */
+  | "whoIsNamed";
 
 /**
  * A signal's weight, per channel where it differs.
@@ -376,6 +387,21 @@ export interface Context {
    * text, which counts every listed word.
    */
   rewardsAndAsks?: RewardsAndAsks;
+
+  /**
+   * The first link in the message as written, and whether any of them looks bad
+   * by itself. Absent when there is none. Judging a link takes the link scorer
+   * and the blocklist, which no signal can import.
+   */
+  links?: { first: string; suspicious: boolean };
+
+  /**
+   * Which agencies and brands the message names, and whether it leads to them.
+   *
+   * Here for both of the reasons above: several rules share it, and it checks
+   * links. Absent on free text, where naming someone counts for nothing.
+   */
+  whoIsNamed?: WhoIsNamed;
 }
 
 /**
@@ -393,6 +419,8 @@ function available(ctx: Context): Set<Reads> {
   if (ctx.words !== undefined) set.add("words");
   if (ctx.matches !== undefined) set.add("matches");
   if (ctx.rewardsAndAsks !== undefined) set.add("rewardsAndAsks");
+  if (ctx.links !== undefined) set.add("links");
+  if (ctx.whoIsNamed !== undefined) set.add("whoIsNamed");
   if (ctx.hostname !== undefined) set.add("hostname");
   if (ctx.url !== undefined) set.add("url");
   if (ctx.headers !== undefined) set.add("headers");
@@ -419,6 +447,12 @@ export interface Hit {
   text: string;
   source: SignalSource;
   scale?: number;
+  /**
+   * A signal whose row may not settle this one, for a signal that waits. It is
+   * part of the same claim and not evidence about it: a link to the named brand's
+   * own site. See `alone` on `SignalDef`.
+   */
+  notSettledBy?: SignalId;
 }
 
 /**
@@ -461,6 +495,15 @@ export interface SignalDef {
    * drift into one.
    */
   supersedes?: readonly SignalId[];
+  /**
+   * Set on a signal that waits: it scores only when another signal does, and
+   * until then its row reads this instead, at no points.
+   *
+   * For a name that genuine messages carry too, such as "ATO". The weight and the
+   * wait are facts the signal declares. Whether anything else scored is a question
+   * about the finished list, so the entry point answers it. See `addDeferred`.
+   */
+  alone?: string;
   /**
    * Whether this signal is a claim about the world (a brand name, an agency, an
    * allowlist, a trusted suffix) or a rule that cannot go stale (character
@@ -602,6 +645,8 @@ export function unsatisfiableReads(
         return channels.some((c) => c !== "phone");
       // Worked out by the message pass, which serves texts and emails.
       case "rewardsAndAsks":
+      case "links":
+      case "whoIsNamed":
         return channels.some((c) => c === "sms" || c === "email");
       // A link can appear in an SMS, an email or free text, and is the whole
       // input on the url channel. Never on the phone channel.
@@ -633,9 +678,10 @@ export function unsatisfiableReads(
  * composites were written here
  * from the start rather than converted. The keyword rules that need only their
  * own list (`signals/listedPhrases`) are in, and so are the reward and request
- * words (`signals/rewardAndRequest`), the small fee (`signals/smallFee`) and the
- * bank-detail rules (`signals/bankDetailAsks`); `scamDetector.ts` still owns the
- * rest.
+ * words (`signals/rewardAndRequest`), the small fee (`signals/smallFee`), the
+ * bank-detail rules (`signals/bankDetailAsks`), and a message's links, agencies
+ * and brands (`signals/messageLinks`, `signals/agencyClaims`,
+ * `signals/brandClaims`); `scamDetector.ts` still owns the rest.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -666,6 +712,9 @@ export const SIGNALS: readonly SignalDef[] = [
   ...SMALL_FEE_SIGNALS,
   ...BANK_DETAIL_SIGNALS,
   ...PAYMENT_CHANGE_SIGNALS,
+  ...MESSAGE_LINK_SIGNALS,
+  ...AGENCY_SIGNALS,
+  ...BRAND_SIGNALS,
 ];
 
 /**
@@ -858,6 +907,8 @@ export function registryProblems(
 export interface ScoredHit extends Hit {
   id: SignalId;
   points: number;
+  /** Set when the signal waits. The points count only once something else scores. */
+  alone?: string;
 }
 
 /**
@@ -1005,7 +1056,7 @@ export function registryScore(
         .reduce((n, h) => n + weight * (h.scale ?? 1), 0);
       const points = Math.round(cumulative) - handed;
       handed += points;
-      rows.push({ ...hit, id: def.id, points });
+      rows.push({ ...hit, id: def.id, points, ...(def.alone !== undefined && { alone: def.alone }) });
     });
   }
   return rows;
@@ -1036,6 +1087,8 @@ export interface SignalInventoryEntry {
    * it is reporting.
    */
   supersedes: SignalId[];
+  /** Whether the weight counts only beside another signal's. See `alone`. */
+  waits: boolean;
 }
 
 export function signalInventory(defs: readonly SignalDef[] = SIGNALS): SignalInventoryEntry[] {
@@ -1054,6 +1107,7 @@ export function signalInventory(defs: readonly SignalDef[] = SIGNALS): SignalInv
         // diffed, and a list whose order follows the declaration would report a
         // change when a declaration was merely reordered.
         supersedes: [...(def.supersedes ?? [])].sort((a, b) => a.localeCompare(b, "en")),
+        waits: def.alone !== undefined,
       };
     })
     // Collation pinned, not defaulted. This artefact exists to be diffed

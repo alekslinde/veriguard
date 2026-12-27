@@ -264,7 +264,7 @@ describe("pack invariants (every region)", () => {
   // (NZ "acc" ⊂ "account"), and would have read "message" as the SSA, "security"
   // as the SEC and "weird"/"third" as the IRD.
   //
-  // The fix is mechanical rather than curated (mentionsAny in scamDetector
+  // The fix is mechanical rather than curated (mentions() in scamDetector
   // boundary-matches anything ≤3 chars), so this test asserts the *behaviour*
   // holds for every pack rather than policing list contents — a new region
   // inherits the protection without its author opting in.

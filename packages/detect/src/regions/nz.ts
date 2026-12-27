@@ -125,7 +125,7 @@ const IDENTITY_REREG = [
 
 // Matched case-insensitively by the scorer, so entries are lower-case only.
 // Short acronyms here ("ird", "acc", "dia", "inz", "fma") are matched on word
-// boundaries by mentionsAny in scamDetector, not as bare substrings — otherwise
+// boundaries by mentions() in scamDetector, not as bare substrings — otherwise
 // "ird" fires inside "weird" and "third", and "acc" inside "account", which
 // flagged "your account is fine" as government impersonation. The boundary rule
 // is automatic for entries of 3 characters or fewer, so they are safe to list.
