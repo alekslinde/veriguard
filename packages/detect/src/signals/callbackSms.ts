@@ -28,11 +28,10 @@
 //
 // ## The rows that stand down
 //
-// The generic "asks you to call" row and the crypto-exchange callback read the
-// same facts, so scoring them too counts one observation twice. Both are still
-// scored in `checkSms`, so `supersedes` cannot name them; they ask
-// `isTransactionCallback` instead of restating the gate. It answers on the email
-// channel too, where the row itself is scored outside that function.
+// The rows about calling (`signals/callAsks`) read the same facts, so scoring them
+// too counts one observation twice. This one supersedes them. On email it is
+// scored after the body pass they belong to, so that pass asks it as well and
+// leaves out its row: see `scoredElsewhere` on `addKeywordSignals`.
 
 import type { Context, Hit, SignalDef } from "../signalRegistry";
 
@@ -104,6 +103,7 @@ export const CALLBACK_SMS_SIGNALS: readonly SignalDef[] = [
     // there has not been measured.
     channels: ["sms", "email"],
     weight: 30,
+    supersedes: ["call.questions", "call.prompt", "call.exchange"],
     kind: "structural",
     evaluate: (ctx: Context): Hit[] =>
       isTransactionCallback(ctx.original)

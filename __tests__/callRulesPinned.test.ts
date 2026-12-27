@@ -13,6 +13,8 @@ import { checkSms, checkEmail, checkCustom } from "@veriguard/detect/scamDetecto
 // as well, where it is scored in another pass.
 //
 // None of these rules runs on free text, so the last column has scores and no rows.
+//
+// The brand row is here for the order of the evidence: it comes before these.
 
 type Row = [start: string, points: number];
 
@@ -22,7 +24,8 @@ const COINSPOT = "Wants you to phone a crypto company — coinspot and";
 const COINBASE = "Wants you to phone a crypto company — coinbase and";
 const COINJAR = "Wants you to phone a crypto company — coinjar and";
 const CALLBACK = "Says you paid for something, and gives a number to call";
-const PINNED = [CALL, OFFER, COINSPOT, COINBASE, COINJAR, CALLBACK];
+const BRAND = "Says it's from a well-known company";
+const PINNED = [CALL, OFFER, COINSPOT, COINBASE, COINJAR, CALLBACK, BRAND];
 
 const asEmail = (body: string, from = "Notices <notices.9912@gmail.com>") =>
   `From: ${from}\nSubject: hi\n\n${body}`;
@@ -125,6 +128,13 @@ const cases: Array<{
     custom: { score: 10, rows: [] },
   },
   {
+    label: "a routine notice that gives no number",
+    text: "Your appointment is booked for Friday.",
+    sms: { score: 0, rows: [] },
+    email: { score: 0, rows: [] },
+    custom: { score: 10, rows: [] },
+  },
+  {
     label: "with a deadline",
     text: "Your appointment is booked for Friday. Any questions, call us on 0400 000 000. Act now, this is urgent.",
     sms: { score: 40, rows: [[CALL, 20]] },
@@ -206,15 +216,15 @@ const cases: Array<{
   {
     label: "an exchange, a number and a call",
     text: "CoinSpot security: phone 1800 123 456 about your account.",
-    sms: { score: 50, rows: [[COINSPOT, 30]] },
-    email: { score: 41, rows: [[COINSPOT, 21]] },
+    sms: { score: 50, rows: [[BRAND, 20], [COINSPOT, 30]] },
+    email: { score: 41, rows: [[BRAND, 20], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   {
     label: "the generic prompt too",
     text: "CoinSpot security: call us on 1800 123 456 about your account.",
-    sms: { score: 70, rows: [[CALL, 20], [COINSPOT, 30]] },
-    email: { score: 55, rows: [[CALL, 14], [COINSPOT, 21]] },
+    sms: { score: 70, rows: [[BRAND, 20], [CALL, 20], [COINSPOT, 30]] },
+    email: { score: 55, rows: [[BRAND, 20], [CALL, 14], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   {
@@ -227,8 +237,8 @@ const cases: Array<{
   {
     label: "two exchanges, and the first on our list is named",
     text: "Swyftx and Coinbase security: phone 1800 123 456 about your account.",
-    sms: { score: 50, rows: [[COINBASE, 30]] },
-    email: { score: 41, rows: [[COINBASE, 21]] },
+    sms: { score: 50, rows: [[BRAND, 20], [COINBASE, 30]] },
+    email: { score: 41, rows: [[BRAND, 20], [COINBASE, 21]] },
     custom: { score: 10, rows: [] },
   },
   {
@@ -262,29 +272,29 @@ const cases: Array<{
   {
     label: "contact support",
     text: "CoinSpot security: contact support on 1800 123 456.",
-    sms: { score: 50, rows: [[COINSPOT, 30]] },
-    email: { score: 41, rows: [[COINSPOT, 21]] },
+    sms: { score: 50, rows: [[BRAND, 20], [COINSPOT, 30]] },
+    email: { score: 41, rows: [[BRAND, 20], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   {
     label: "contact us",
     text: "CoinSpot security: contact us on 1800 123 456.",
-    sms: { score: 50, rows: [[COINSPOT, 30]] },
-    email: { score: 41, rows: [[COINSPOT, 21]] },
+    sms: { score: 50, rows: [[BRAND, 20], [COINSPOT, 30]] },
+    email: { score: 41, rows: [[BRAND, 20], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   {
     label: "a helpline",
     text: "CoinSpot security helpline: 1800 123 456.",
-    sms: { score: 50, rows: [[COINSPOT, 30]] },
-    email: { score: 41, rows: [[COINSPOT, 21]] },
+    sms: { score: 50, rows: [[BRAND, 20], [COINSPOT, 30]] },
+    email: { score: 41, rows: [[BRAND, 20], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   {
     label: "a link",
     text: "CoinSpot security: phone 1800 123 456 or see https://example.com/a.",
-    sms: { score: 35, rows: [] },
-    email: { score: 30, rows: [] },
+    sms: { score: 35, rows: [[BRAND, 20]] },
+    email: { score: 30, rows: [[BRAND, 20]] },
     custom: { score: 0, rows: [] },
   },
   {
@@ -319,8 +329,8 @@ const cases: Array<{
   {
     label: "it settles an offer for questions",
     text: "CoinSpot: your card is in the post. Any questions, call us on 1800 123 456.",
-    sms: { score: 70, rows: [[CALL, 20], [COINSPOT, 30]] },
-    email: { score: 55, rows: [[CALL, 14], [COINSPOT, 21]] },
+    sms: { score: 70, rows: [[BRAND, 20], [CALL, 20], [COINSPOT, 30]] },
+    email: { score: 55, rows: [[BRAND, 20], [CALL, 14], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   // ── The fake transaction, which the rows above repeat ──
@@ -334,15 +344,15 @@ const cases: Array<{
   {
     label: "beside an exchange",
     text: "CoinSpot: your withdrawal of $90.00 was processed. If you did not authorise this, phone or call 1800 123 456 to cancel.",
-    sms: { score: 50, rows: [[CALLBACK, 30]] },
-    email: { score: 50, rows: [[CALLBACK, 30]] },
+    sms: { score: 50, rows: [[BRAND, 20], [CALLBACK, 30]] },
+    email: { score: 50, rows: [[BRAND, 20], [CALLBACK, 30]] },
     custom: { score: 10, rows: [] },
   },
   {
     label: "beside both",
     text: "CoinSpot: your withdrawal of $90.00 was processed. If you did not authorise this, call us on 1800 123 456 to cancel.",
-    sms: { score: 50, rows: [[CALLBACK, 30]] },
-    email: { score: 50, rows: [[CALLBACK, 30]] },
+    sms: { score: 50, rows: [[BRAND, 20], [CALLBACK, 30]] },
+    email: { score: 50, rows: [[BRAND, 20], [CALLBACK, 30]] },
     custom: { score: 10, rows: [] },
   },
   {
@@ -362,8 +372,8 @@ const cases: Array<{
   {
     label: "not with the official app, so the exchange counts",
     text: "CoinSpot: your withdrawal of $90.00 was processed. If you did not authorise this, use the official app or call us on 1800 123 456.",
-    sms: { score: 70, rows: [[CALL, 20], [COINSPOT, 30]] },
-    email: { score: 55, rows: [[CALL, 14], [COINSPOT, 21]] },
+    sms: { score: 70, rows: [[BRAND, 20], [CALL, 20], [COINSPOT, 30]] },
+    email: { score: 55, rows: [[BRAND, 20], [CALL, 14], [COINSPOT, 21]] },
     custom: { score: 10, rows: [] },
   },
   {

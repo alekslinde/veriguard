@@ -101,8 +101,9 @@ src/
                         url; the keyword rules that need only their own list,
                         such as urgency words and named fake platforms; the
                         reward and request words; the small-fee and bank-detail
-                        rules; and the links, agencies and brands in a message.
-                        Everything else is still scored in scamDetector.ts
+                        rules; the links, agencies and brands in a message; and
+                        being asked to call. Everything else is still scored in
+                        scamDetector.ts
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
                         the splice rule's strip, so the two cannot disagree
   messageBody.ts      ← where a message's real body starts, past the header block
@@ -116,6 +117,8 @@ src/
   rewardsAndAsks.ts   ← which reward and request words in a message count
   whoIsNamed.ts       ← which agencies and brands a message names, and whether it leads to them
   bankDetails.ts      ← whether a message mentions bank details, in the region's own terms
+  callPrompts.ts      ← whether a message asks you to call, or only offers a number for questions
+  dialableNumber.ts   ← whether a message gives a number someone could dial
   jobOffer.ts         ← whether a job offers a day's pay for next to no work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
