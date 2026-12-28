@@ -127,6 +127,7 @@ src/
   callPrompts.ts      ← whether a message asks you to call, or only offers a number for questions
   dialableNumber.ts   ← whether a message gives a number someone could dial
   jobOffer.ts         ← whether a job offers a day's pay for next to no work, or vague online work
+  jobFee.ts           ← whether a message offers the reader a job and has them pay for it
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
   emailHeaders.ts     ← header parsing, what headers can contradict, and SPF/DKIM/DMARC summarising
