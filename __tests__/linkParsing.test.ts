@@ -131,6 +131,12 @@ describe("a link with another address inside it", () => {
     "https://sso.example.com/start?next=http://100.101.102.103/",
     "https://wa.me/?text=https%3A%2F%2Fwww.anzacdayride.org.au%2F",
     "https://sso.example.com/start?next=http://[::1]:3000/",
+    "https://sso.example.com/start?next=http://[::]:3000/",
+    "https://sso.example.com/start?next=http%3A%2F%2F%5B%3A%3A1%5D%3A3000%2F",
+    "https://sso.example.com/start?next=http://[fc00::5]/",
+    "https://sso.example.com/start?next=http://[fd12:3456:789a::5]/",
+    "https://sso.example.com/start?next=http://[fe80::5]/",
+    "https://sso.example.com/start?next=http://[febf::5]/",
     // Worth 10 and 20 alone
     "https://sso.example.com/start?back=https://secure.example.org/",
     "https://www.google.com/url?q=https://my-nice-little-shop.example/",
@@ -150,7 +156,7 @@ describe("a link with another address inside it", () => {
     expect(flags.join("\n")).not.toMatch(/another address inside/);
   });
 
-  it.each(["http://10.evil.tk/", "http://127.0.0.1.evil.tk/", "http://localhost.evil.tk/", "http://100.63.1.1/", "http://100.128.1.1/", "http://169.253.1.1/", "http://0.0.0.1/", "http://210.1.2.3/"])("is not fooled by %s", (inside) => {
+  it.each(["http://10.evil.tk/", "http://127.0.0.1.evil.tk/", "http://localhost.evil.tk/", "http://100.63.1.1/", "http://100.128.1.1/", "http://169.253.1.1/", "http://0.0.0.1/", "http://210.1.2.3/", "http://[2001:db8::1]/", "//[2001:db8::1]/", "http%3A%2F%2F%5B2001%3Adb8%3A%3A1%5D%2F", "http://[::2]/", "http://[::1:1]/", "http://[fec0::1]/", "http://[fe7f::1]/", "http://[fb00::1]/", "http://[fe00::1]/", "http://[fd::1]/"])("is not fooled by %s", (inside) => {
     expect(checkUrl(`https://sso.example.com/start?next=${inside}`, undefined, "AU").score).toBeGreaterThanOrEqual(30);
   });
 

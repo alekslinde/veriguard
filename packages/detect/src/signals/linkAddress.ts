@@ -45,6 +45,18 @@ function redirects(ctx: Context): boolean {
   );
 }
 
+/**
+ * Whether a host serves pages from IPFS. A gateway takes the page's id in the path
+ * (ipfs.io/ipfs/<id>) or in front of its own name (<id>.ipfs.dweb.link), and the
+ * second is what browsers are sent on to. A long id counts on any site, as it does in
+ * the path. A name in its place (my-page.ipns.dweb.link) counts only on a gateway.
+ * Other names on a gateway's domain can be ordinary pages: docs.ipfs.io.
+ */
+const servesIpfs = (host: string, gateways: ReadonlySet<string>): boolean =>
+  gateways.has(host)
+  || /(?:^|\.)[a-z0-9]{20,}\.ip[fn]s\./.test(host)
+  || [...gateways].some((g) => host.endsWith(`.ipfs.${g}`) || host.endsWith(`.ipns.${g}`));
+
 /** What a free host is worth when the pack gives it no score of its own. */
 const USUAL_HOSTING_SCORE = 35;
 
@@ -83,17 +95,18 @@ const WHERE_IT_LEADS: readonly SignalDef[] = [
     channels: ["url"],
     weight: 35,
     kind: "structural",
+    // `new URL()` accepts brackets around an IPv6 address and nothing else.
     evaluate: (ctx) =>
       row(
-        /^(\d{1,3}\.){3}\d{1,3}$/.test(ctx.hostname ?? ""),
+        /^(?:(\d{1,3}\.){3}\d{1,3}$|\[)/.test(ctx.hostname ?? ""),
         "Uses a bare number (an IP address) where a website name should be",
         "link",
       ),
   },
   {
     // Decentralised hosting that can't be taken down, used more and more for
-    // phishing (D9 / #56). A known public gateway, or any host that serves the
-    // /ipfs/<CID> path. The path is matched as written: a CID's case matters.
+    // phishing (D9 / #56). A gateway's host, or the /ipfs/<CID> path on any host.
+    // The path is matched as written: a CID's case matters.
     id: "url.ipfs",
     reads: ["hostname", "address"],
     channels: ["url"],
@@ -101,7 +114,7 @@ const WHERE_IT_LEADS: readonly SignalDef[] = [
     kind: "epistemic",
     evaluate: (ctx) =>
       row(
-        ctx.pack.ipfsGateways.has(ctx.hostname ?? "")
+        servesIpfs(ctx.hostname ?? "", ctx.pack.ipfsGateways)
           || /\/ipfs\/[A-Za-z0-9]{20,}/.test(ctx.address?.url.pathname ?? ""),
         "Stored on a network where pages can't be taken down (IPFS) — scammers use it more and more for fake pages",
         "link",
