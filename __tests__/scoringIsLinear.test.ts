@@ -103,6 +103,14 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "https://a.example/?u=".repeat(Math.ceil(n / 20)),
   },
   {
+    // The start of an address without a scheme, which never reaches its host.
+    label: "runs of blanks and slashes inside a link",
+    build: (n) => {
+      const run = (part: string) => part.repeat(Math.ceil(n / 4 / part.length));
+      return `https://a.example/?u=${run("%20")}x&v=${run("/")}&w=/${run("%09")}x&y=${run("/%09")}&${run("z=//")}`;
+    },
+  },
+  {
     label: "a host that is a run of dots, and one inside a link",
     build: (n) => `https://a${".".repeat(n / 2)}a https://a.example/?u=https://a${".".repeat(n / 2)}a`,
   },

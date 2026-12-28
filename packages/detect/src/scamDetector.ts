@@ -780,11 +780,23 @@ function stripListManagementHeaders(raw: string): string {
   return out.join("\n");
 }
 
-/** Where another address starts inside a link: a second scheme, or "next=//host". */
-const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\\/]{2}[\w[-])/i;
+/**
+ * Where another address starts inside a link: a second scheme, or "next=//host".
+ *
+ * Without a scheme it is read as a browser reads it. Two slashes or more, either
+ * way round, start a host in any alphabet, and blanks before or between them are
+ * skipped.
+ */
+const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\0- ]*[\\/][\t\n\r]*[\\/][\\/\t\n\r]*[^\s\\/&?#=])/i;
 
-/** Where the reader came from, not where the link goes. */
-const CAME_FROM_PARAM = /([?&](?:ref|referr?er|utm_\w{1,20})=)[^&#\s]*/gi;
+/** What stands in front of the host there. */
+const BEFORE_HOST = /^[\0- \\/]+/;
+
+/**
+ * Where the reader came from, not where the link goes. Its "=" goes with its value,
+ * or what follows a space in the value would look like an address of its own.
+ */
+const CAME_FROM_PARAM = /([?&](?:ref|referr?er|utm_\w{1,20}))=[^&#\s]*/gi;
 
 /** Each hop may encode the address again. This many layers are read. */
 const ENCODED_LAYERS = 3;
@@ -792,9 +804,18 @@ const ENCODED_LAYERS = 3;
 /** Most sites inside one link that are scored, from its front and its back. */
 const MAX_SITES_INSIDE = 40;
 
+/**
+ * The IPv4 address inside an IPv6 one, or the host as it was. `new URL()` writes
+ * "[::ffff:127.0.0.1]" as "[::ffff:7f00:1]".
+ */
+const unmapped = (hostname: string): string =>
+  hostname.replace(/^\[::ffff:([\da-f]{1,4}):([\da-f]{1,4})\]$/, (_, high: string, low: string) =>
+    [parseInt(high, 16), parseInt(low, 16)].flatMap((half) => [half >> 8, half & 255]).join("."));
+
 /** The reader's own computer or private network, where a sign-in may return to. */
 const isOwnNetwork = (hostname: string): boolean =>
-  /^(?:0\.0\.0\.0|(?:127|10)(?:\.\d+){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d+){2})$/.test(hostname)
+  /(?:^|\.)localhost\.?$/.test(hostname)
+  || /^(?:0\.0\.0\.0|(?:127|10)(?:\.\d+){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d+){2})$/.test(unmapped(hostname))
   // The same in IPv6, as `new URL()` shortens it.
   || /^\[(?:::1?\]|f[cd][\da-f]{2}:|fe[89ab][\da-f]:)/.test(hostname);
 
@@ -811,8 +832,8 @@ function linksInside(link: string): string[] {
   for (let layer = 0; layer < ENCODED_LAYERS; layer++) {
     // The first piece is the link itself.
     for (const piece of text.replace(CAME_FROM_PARAM, "$1").split(ADDRESS_INSIDE).slice(1)) {
-      const [written] = piece.split(/[&\s"'<>]/, 1);
-      const address = /^h/i.test(written) ? written : `https:${written}`;
+      const [written] = piece.replace(BEFORE_HOST, "//").split(/[&\s"'<>]/, 1);
+      const address = written.startsWith("//") ? `https:${written}` : written;
       try {
         const { hostname } = new URL(address);
         if (!isOwnNetwork(hostname)) bySite.set(hostname, address);
