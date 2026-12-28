@@ -7,7 +7,8 @@ import { checkEmail } from "@veriguard/detect/scamDetector";
 
 // What an email's headers contradict among themselves, and what each contradiction
 // is worth. The scores, the rows and their order were read off the engine before
-// these checks moved into the signal registry.
+// these checks moved into the signal registry. One has changed since: replies to a
+// subdomain of the sender's.
 //
 // The points on each row were not: the first row used to carry the total and the
 // rest showed 0, so a Reply-To that goes elsewhere beside a false name read as 80
@@ -60,8 +61,8 @@ const cases: Array<{ label: string; text: string; score: number; rows: Row[] }> 
   {
     label: "Replies go elsewhere: a subdomain",
     text: "From: Sam <sam@example.org>\nReply-To: b@mail.example.org\n\nHello.",
-    score: 40,
-    rows: [[REPLY_TO, 40]],
+    score: 0,
+    rows: [],
   },
   {
     label: "Replies go elsewhere: no sender",
@@ -456,6 +457,67 @@ describe("header checks", () => {
       const found = (checkEmail(text).signals ?? []).filter((s) => CHECKS.some((start) => s.text.startsWith(start)));
       expect(found.map((s) => s.source)).toEqual(found.map(() => "sender"));
     }
+  });
+});
+
+// A shop that writes from "mail.example.com" and takes replies at "example.com" was
+// told apart from itself, and its ordinary order emails scored 40, "suspicious".
+describe("replies to the sender's own organisation", () => {
+  const rows = (from: string, replyTo: string, more = "") =>
+    analyseEmailIdentities(parseEmailHeaders(`From: a@${from}\nReply-To: b@${replyTo}${more}`)).flags;
+
+  it.each([
+    ["mail.example.com", "example.com"],
+    ["example.com", "help.example.com"],
+    ["news.example.com", "help.example.com"],
+    ["a.b.example.com", "c.example.com"],
+    ["mail.example.com.au", "example.com.au"],
+    ["mail.example.co.uk", "HELP.Example.co.uk"],
+    ["acme.onmicrosoft.com", "mail.acme.onmicrosoft.com"],
+    ["mail.example.uk.com", "example.uk.com"],
+    // Nobody's subdomain, but the same address still.
+    ["uk.com", "uk.com"],
+  ])("is no finding: %s to %s", (from, replyTo) => {
+    expect(rows(from, replyTo)).toEqual([]);
+  });
+
+  it.each([
+    ["example.com", "example.net"],
+    ["example.com", "example.com.evil.top"],
+    ["example.com", "myexample.com"],
+    ["example.com", "example-help.com"],
+    // Two names under one public suffix, which nobody owns.
+    ["example.com.au", "other.com.au"],
+    ["example.co.uk", "other.co.uk"],
+    ["example.com.au", "com.au"],
+    ["com.au", "org.au"],
+    ["uk.com", "us.com"],
+  ])("still is one to anybody else: %s to %s", (from, replyTo) => {
+    expect(rows(from, replyTo)).toEqual([expect.stringContaining(REPLY_TO)]);
+  });
+
+  // Anyone can have one of these, so a shared ending says nothing.
+  it.each([
+    "onmicrosoft.com", "firebaseapp.com",
+    "ae.org", "br.com", "cn.com", "co.com", "com.de", "com.se", "de.com", "eu.com", "gb.net",
+    "in.net", "jpn.com", "ru.com", "sa.com", "uk.com", "uk.net", "us.com", "us.org", "za.com",
+    "duckdns.org", "eu.org", "pp.ua",
+  ])("still is one between two strangers on %s", (shared) => {
+    expect(rows(`acme.${shared}`, `other.${shared}`)).toEqual([expect.stringContaining(REPLY_TO)]);
+    expect(rows(`mail.acme.${shared}`, `mail.other.${shared}`)).toHaveLength(1);
+    expect(rows(`acme.${shared}`, shared)).toHaveLength(1);
+    // The return address asks the same question.
+    expect(rows(`acme.${shared}`, `acme.${shared}`, `\nReturn-Path: <c@other.${shared}>`)).toEqual([
+      expect.stringContaining(RETURN),
+    ]);
+    expect(rows(`acme.${shared}`, `acme.${shared}`, `\nReturn-Path: <c@bounce.acme.${shared}>`)).toEqual([]);
+  });
+
+  it("leaves an ordinary order email safe, and a false name still caught", () => {
+    const order = (from: string) =>
+      checkEmail(`From: ${from}\nReply-To: help@example.com\nSubject: Your order\n\nThanks for your order. It ships on Friday.`);
+    expect(order("Example Shop <orders@mail.example.com>")).toMatchObject({ verdict: "safe", score: 0 });
+    expect(order("PayPal <orders@mail.example.com>")).toMatchObject({ verdict: "suspicious", score: 40 });
   });
 });
 

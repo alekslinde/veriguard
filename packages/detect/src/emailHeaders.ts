@@ -65,6 +65,7 @@ const IMPERSONATED_BRANDS = [
   "coinspot", "swyftx", "binance", "binance au",
 ];
 
+import { normaliseHost } from "./hostname";
 import { registrableDomain } from "./publicSuffix";
 
 /**
@@ -91,6 +92,27 @@ const CLAIMS = IMPERSONATED_BRANDS.map((brand) => {
 });
 
 /**
+ * Domains that hand out subdomains, so two of them can belong to two strangers:
+ * Microsoft 365 and Firebase tenants, names sold under "uk.com" and its like, and free
+ * ones. The public suffix list here leaves these out on purpose: see publicSuffix.
+ */
+const SUBDOMAINS_FOR_ANYONE = new Set([
+  "onmicrosoft.com", "firebaseapp.com",
+  "ae.org", "br.com", "cn.com", "co.com", "com.de", "com.se", "de.com", "eu.com", "gb.net",
+  "in.net", "jpn.com", "ru.com", "sa.com", "uk.com", "uk.net", "us.com", "us.org", "za.com",
+  "duckdns.org", "eu.org", "pp.ua",
+]);
+
+/** The part of a hostname one organisation controls, or "" when there is none. */
+function ownedDomain(host: string): string {
+  const domain = registrableDomain(host);
+  if (!SUBDOMAINS_FOR_ANYONE.has(domain)) return domain;
+  const labels = normaliseHost(host).split(".");
+  const own = labels.length - domain.split(".").length - 1;
+  return own < 0 ? "" : labels.slice(own).join(".");
+}
+
+/**
  * Do two domains belong to the same organisation?
  *
  * Compared on the registrable domain rather than by suffix matching, because
@@ -102,12 +124,13 @@ const CLAIMS = IMPERSONATED_BRANDS.map((brand) => {
  * bare public suffix reduces to nothing.
  *
  * Using a subdomain of a domain requires control of that domain's DNS, which
- * is why this is evidence of a relationship rather than of a coincidence.
+ * is why this is evidence of a relationship rather than of a coincidence. Where a
+ * domain gives its subdomains to anyone, only the same subdomain counts.
  */
 export function sharesOrganisationalDomain(a: string, b: string): boolean {
   if (!a || !b) return false;
-  const left = registrableDomain(a);
-  const right = registrableDomain(b);
+  const left = ownedDomain(a);
+  const right = ownedDomain(b);
   return left !== "" && left === right;
 }
 
@@ -327,6 +350,10 @@ interface HeaderCheck {
  * `analyseEmailIdentities` needs them too and those signals import this file.
  */
 export const HEADER_CHECKS = {
+  /**
+   * Replies to another organisation. Shops often write from "mail.example.com" and take
+   * replies at "example.com", so another domain of the sender's own is no finding.
+   */
   replyTo: {
     points: 40,
     find: (h) => {
@@ -334,6 +361,7 @@ export const HEADER_CHECKS = {
       const replyTo = lower(h.replyTo);
       const replyDomain = domainOf(replyTo);
       if (!domain || !replyDomain || domain === replyDomain) return undefined;
+      if (sharesOrganisationalDomain(domain, replyDomain)) return undefined;
       return `Replies go to a different address — the email shows ${lower(h.fromAddress)}, but your answer would go to ${replyTo}`;
     },
   },
