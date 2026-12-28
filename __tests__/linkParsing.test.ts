@@ -70,8 +70,20 @@ describe("a link with another address inside it", () => {
     ["the path", "https://abc.r.us-east-1.awstrack.me/L0/https:%2F%2Famazon-login.tk%2Fx/1/0100"],
     ["the fragment", `https://example.com/go#${BAD}`],
     ["no scheme", "https://shop.example.com/login?next=//amazon-login.tk/x"],
+    ["no scheme and three slashes", "https://shop.example.com/login?next=///amazon-login.tk/x"],
+    ["no scheme and many slashes, encoded", "https://shop.example.com/login?next=%2F%2F%2F%2F%2Famazon-login.tk/x"],
+    ["no scheme and one slash encoded", "https://shop.example.com/login?next=/%2Famazon-login.tk/x"],
+    ["no scheme and mixed slashes", "https://shop.example.com/login?next=/%5C/amazon-login.tk/x"],
+    ["no scheme and a tab between the slashes", "https://shop.example.com/login?next=/%09/amazon-login.tk/x"],
+    ["no scheme and a line break after the slashes", "https://shop.example.com/login?next=//%0D%0Aamazon-login.tk/x"],
+    ["no scheme and a space in front", "https://shop.example.com/login?next=%20//amazon-login.tk/x"],
+    ["no scheme and an encoded letter", "https://shop.example.com/login?next=//%61mazon-login.tk/x"],
+    ["no scheme and a name in front of the host", "https://shop.example.com/login?next=//:@amazon-login.tk/x"],
     ["backslashes", "https://shop.example.com/login?next=https:%5C%5Camazon-login.tk/x"],
     ["one slash", "https://shop.example.com/login?next=https:/amazon-login.tk/x"],
+    ["no slashes", "https://shop.example.com/login?next=https:amazon-login.tk/x"],
+    ["no slashes, encoded", "https://shop.example.com/login?next=https%3Aamazon-login.tk/x"],
+    ["no slashes and a name in front of the host", "https://shop.example.com/login?next=https:1@amazon-login.tk/x"],
     ["an encoded letter", "https://shop.example.com/login?next=%68ttps://amazon-login.tk/x"],
     ["a stray percent sign", `https://shop.example.com/login?off=100%&next=${encodeURIComponent(BAD)}`],
     ["a name in front of the host", "https://shop.example.com/login?next=https://auspost.com.au@amazon-login.tk/x"],
@@ -95,6 +107,18 @@ describe("a link with another address inside it", () => {
     expect(alone.verdict).toBe(verdict);
     expect(result.verdict).toBe(verdict);
   });
+
+  // The first letter of each is not an English one.
+  it.each(["//%D0%B0uspost-help.tk/", "//аuspost-help.tk/", "///%D0%B0uspost-help.tk/", "//%E6%97%A5%E6%9C%AC.tk/"])(
+    "finds %s, in another alphabet",
+    (inside) => {
+      const alone = checkUrl(new URL(inside, "https://shop.example.com/").href, undefined, "AU");
+      const result = checkUrl(`https://www.ato.gov.au/x?back=${inside}`, undefined, "AU");
+      expect(alone.score).toBeGreaterThanOrEqual(30);
+      expect(result.score).toBe(alone.score);
+      expect(result.flags[0]).toMatch(/^Has another address inside it/);
+    },
+  );
 
   it("finds a listed malicious site inside", () => {
     const blocklist = { has: (host: string) => host === "ordinary.example" };
@@ -137,6 +161,25 @@ describe("a link with another address inside it", () => {
     "https://sso.example.com/start?next=http://[fd12:3456:789a::5]/",
     "https://sso.example.com/start?next=http://[fe80::5]/",
     "https://sso.example.com/start?next=http://[febf::5]/",
+    "https://sso.example.com/start?next=http://[::ffff:127.0.0.1]:3000/",
+    "https://sso.example.com/start?next=http://[::ffff:7f00:1]/",
+    "https://sso.example.com/start?next=http://[::ffff:0.0.0.0]/",
+    "https://sso.example.com/start?next=http://[::ffff:192.168.1.5]/",
+    "https://sso.example.com/start?next=http://[::ffff:10.0.255.5]/",
+    // A program of the reader's own that serves IPFS
+    "https://sso.example.com/start?next=http://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi.ipfs.localhost:8080/",
+    "https://sso.example.com/start?next=http://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi.ipfs.localhost.:8080/",
+    // A scheme or a port, and no host
+    "https://shop.example.com/x?proxy=http:8080",
+    "https://shop.example.com/x?proxy=http:65535/status",
+    "https://shop.example.com/x?scheme=https:&id=1",
+    "https://shop.example.com/x?scheme=https:",
+    "https://shop.example.com/x?q=what%20does%20http:%20mean",
+    // Slashes that lead nowhere else
+    "https://shop.example.com/login?next=/account//orders",
+    "https://shop.example.com/login?next=//&id=1",
+    "https://shop.example.com/login?next=/x&sep=///",
+    "https://shop.example.com/search?q=and/or",
     // Worth 10 and 20 alone
     "https://sso.example.com/start?back=https://secure.example.org/",
     "https://www.google.com/url?q=https://my-nice-little-shop.example/",
@@ -156,7 +199,7 @@ describe("a link with another address inside it", () => {
     expect(flags.join("\n")).not.toMatch(/another address inside/);
   });
 
-  it.each(["http://10.evil.tk/", "http://127.0.0.1.evil.tk/", "http://localhost.evil.tk/", "http://100.63.1.1/", "http://100.128.1.1/", "http://169.253.1.1/", "http://0.0.0.1/", "http://210.1.2.3/", "http://[2001:db8::1]/", "//[2001:db8::1]/", "http%3A%2F%2F%5B2001%3Adb8%3A%3A1%5D%2F", "http://[::2]/", "http://[::1:1]/", "http://[fec0::1]/", "http://[fe7f::1]/", "http://[fb00::1]/", "http://[fe00::1]/", "http://[fd::1]/"])("is not fooled by %s", (inside) => {
+  it.each(["http://10.evil.tk/", "http://127.0.0.1.evil.tk/", "http://localhost.evil.tk/", "http://100.63.1.1/", "http://100.128.1.1/", "http://169.253.1.1/", "http://0.0.0.1/", "http://210.1.2.3/", "http://[2001:db8::1]/", "//[2001:db8::1]/", "http%3A%2F%2F%5B2001%3Adb8%3A%3A1%5D%2F", "http://[::2]/", "http://[::1:1]/", "http://[fec0::1]/", "http://[fe7f::1]/", "http://[fb00::1]/", "http://[fe00::1]/", "http://[fd::1]/", "http:203.0.113.9/", "http:3405803785/", "http://[::ffff:203.0.113.9]/", "http://[::ffff:172.32.0.1]/", "http://[::ffff:0:7f00:1]/", "http://[64:ff9b::7f00:1]/", "http://notlocalhost.tk/", "http://bafybeigdyrzt5sfp7udm7hu.ipfs.notlocalhost/"])("is not fooled by %s", (inside) => {
     expect(checkUrl(`https://sso.example.com/start?next=${inside}`, undefined, "AU").score).toBeGreaterThanOrEqual(30);
   });
 
@@ -165,6 +208,14 @@ describe("a link with another address inside it", () => {
     expect(verified("https://www.ato.gov.au/x")).toBe(true);
     expect(verified("https://www.ato.gov.au/x?next=https://my.gov.au/")).toBe(true);
     expect(verified("https://www.ato.gov.au/x?next=https://unknown.example/")).toBe(false);
+    expect(verified("https://www.ato.gov.au/x?next=/account")).toBe(true);
+    expect(verified("https://www.ato.gov.au/x?utm_source=a%20//b")).toBe(true);
+    expect(verified("https://www.ato.gov.au/x?scheme=http:")).toBe(true);
+    expect(verified("https://www.ato.gov.au/x?next=http:my.gov.au/")).toBe(true);
+    expect(verified("https://www.ato.gov.au/x?next=http:unknown.example/")).toBe(false);
+    expect(verified("https://www.ato.gov.au/x?next=///my.gov.au/")).toBe(true);
+    expect(verified("https://www.ato.gov.au/x?next=///unknown.example/")).toBe(false);
+    expect(verified("https://www.ato.gov.au/x?next=//%D0%B0.example/")).toBe(false);
   });
 
   it("does not let the real site vouch for where it forwards to", () => {
@@ -174,8 +225,9 @@ describe("a link with another address inside it", () => {
     expect(score("https://auspost.com.au/track?url=https://auspost.com.au/home")).toBe(own);
     expect(score("https://auspost.com.au/track?url=https://parcels.example.net/x")).toBeGreaterThan(own);
     expect(score("https://auspost.com.au/track?back=https://parcel-fee.top/x")).toBeGreaterThan(own);
-    // There is an address here, but not one that can be read.
     expect(score("https://auspost.com.au/track?url=https:parcels.example.net/x")).toBeGreaterThan(own);
+    // There is an address here, but not one that can be read.
+    expect(score("https://auspost.com.au/track?url=https://[parcels/x")).toBeGreaterThan(own);
   });
 
   // Sign-in and return links between sites of one organisation, or to a clean one.
