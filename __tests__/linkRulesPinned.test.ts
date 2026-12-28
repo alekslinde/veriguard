@@ -170,6 +170,22 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
   {
     label: "A bare number: an IPv6 address",
     url: "https://[2001:db8::1]/a",
+    score: 35,
+    rows: [
+      ["Uses a bare number (an IP address) where a website name should be", 35],
+    ],
+  },
+  {
+    label: "A bare number: an IPv6 address with a port",
+    url: "https://[2001:DB8:0:0::1]:8080/a",
+    score: 35,
+    rows: [
+      ["Uses a bare number (an IP address) where a website name should be", 35],
+    ],
+  },
+  {
+    label: "A bare number: an IPv6 address in the query",
+    url: "https://example.org/a?b=[2001:db8::1]",
     score: 0,
     rows: [],
   },
@@ -183,8 +199,161 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     ],
   },
   {
-    label: "Hosted where it can't be taken down: a subdomain of one",
-    url: "https://a.ipfs.io/a",
+    label: "Hosted where it can't be taken down: an ordinary page on a gateway's domain",
+    url: "https://docs.ipfs.io/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long id in front of a gateway",
+    url: "https://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi.ipfs.io/a",
+    score: 40,
+    rows: [
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a 20-character id in front of a gateway",
+    url: "https://bafybeigdyrzt5sfp7ud.ipfs.io/a",
+    score: 40,
+    rows: [
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a 19-character id in front of a gateway",
+    url: "https://bafybeigdyrzt5sfp7u.ipfs.io/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long hyphenated name in front of a gateway",
+    url: "https://a-long-ordinary-page-name.ipfs.io/a",
+    score: 20,
+    rows: [
+      ["Lots of hyphens in the web address (4)", 20],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a name for an id, on a site that ends like a gateway",
+    url: "https://my-page.ipns.mydweb.link/a",
+    score: 30,
+    rows: [
+      ["The web address ends in .link", 30],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a short id, on a gateway",
+    url: "https://my-page.ipfs.dweb.link/a",
+    score: 70,
+    rows: [
+      ["The web address ends in .link", 30],
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long id further from the gateway",
+    url: "https://bafybeigdyrzt5sfp7udm7hu.docs.ipfs.io/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: an id on a gateway that has its own part for them",
+    url: "https://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi.ipfs.dweb.link/a",
+    score: 70,
+    rows: [
+      ["The web address ends in .link", 30],
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a name for an id, on a gateway",
+    url: "https://my-page.ipns.dweb.link/a",
+    score: 70,
+    rows: [
+      ["The web address ends in .link", 30],
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a gateway's part for ids, with no id",
+    url: "https://ipfs.dweb.link/a",
+    score: 30,
+    rows: [
+      ["The web address ends in .link", 30],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long id in front of any site",
+    url: "https://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi.ipfs.example.org/a",
+    score: 40,
+    rows: [
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long name id in front of any site, in capitals",
+    url: "https://K51QZI5UQU5DLVJ2BAXNQNDEPEB86CBK3NG7N3I46UZYXZYQJ2XJONZLLNV0V8.IPNS.example.org/a",
+    score: 40,
+    rows: [
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a 20-character id in front of any site",
+    url: "https://www.bafybeigdyrzt5sfp7ud.ipfs.example.org/a",
+    score: 40,
+    rows: [
+      ["Stored on a network where pages can't be taken down (IPFS)", 40],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long hyphenated name in front of any site",
+    url: "https://my-bafybeigdyrzt5sfp7udm7hu.ipfs.example.org/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a gateway's part for names, with no name",
+    url: "https://ipns.dweb.link/a",
+    score: 30,
+    rows: [
+      ["The web address ends in .link", 30],
+    ],
+  },
+  {
+    label: "Hosted where it can't be taken down: a gateway's name inside another site's",
+    url: "https://my-page.ipns.dweb.link.example/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a short name in front of any site's part for names",
+    url: "https://my-page.ipns.example.org/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a 19-character id in front of any site",
+    url: "https://bafybeigdyrzt5sfp7u.ipfs.example.org/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a short name in front of any site",
+    url: "https://my-page.ipfs.example.org/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a long id in front of a name that starts the same",
+    url: "https://bafybeigdyrzt5sfp7udm7hu.ipfsnews.example.org/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Hosted where it can't be taken down: a name that ends like a gateway",
+    url: "https://bafybeigdyrzt5sfp7udm7hu.notipfs.io/a",
     score: 0,
     rows: [],
   },

@@ -781,7 +781,7 @@ function stripListManagementHeaders(raw: string): string {
 }
 
 /** Where another address starts inside a link: a second scheme, or "next=//host". */
-const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\\/]{2}[\w-])/i;
+const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\\/]{2}[\w[-])/i;
 
 /** Where the reader came from, not where the link goes. */
 const CAME_FROM_PARAM = /([?&](?:ref|referr?er|utm_\w{1,20})=)[^&#\s]*/gi;
@@ -794,7 +794,9 @@ const MAX_SITES_INSIDE = 40;
 
 /** The reader's own computer or private network, where a sign-in may return to. */
 const isOwnNetwork = (hostname: string): boolean =>
-  /^(?:0\.0\.0\.0|(?:127|10)(?:\.\d+){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d+){2})$/.test(hostname);
+  /^(?:0\.0\.0\.0|(?:127|10)(?:\.\d+){3}|(?:192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d+){2})$/.test(hostname)
+  // The same in IPv6, as `new URL()` shortens it.
+  || /^\[(?:::1?\]|f[cd][\da-f]{2}:|fe[89ab][\da-f]:)/.test(hostname);
 
 /**
  * The addresses written inside a link, one per site: google.com/url?q=…, a
