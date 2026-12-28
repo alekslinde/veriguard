@@ -102,7 +102,9 @@ the time — rewriting it to match the outcome destroys that.
 
 ## The Region coverage table and the rotation
 
-Every roadmap carries a `## Region coverage` table, one row per region pack:
+Every roadmap carries a `## Region coverage` table, one row per region pack. A
+row naming two regions (`IN, JP`) is not read, so both would count as not
+researched:
 
 ```markdown
 ## Region coverage
@@ -322,10 +324,10 @@ an issue.** Same before/after discipline a probe uses — a sweep looks outward
 for threats, but a proposal is a claim about *our code*, and that claim is
 checked the same way either direction.
 
-The region word lists are not the whole detector. `packages/detect/src/scamDetector.ts`
-carries composite signals — `jobSignals`, `investmentGroupSignals`, the quishing
-regex — that already cover patterns a word-list grep reports as missing. Grep
-both, or the proposal describes a gap that isn't there.
+The region word lists are not the whole detector. `packages/detect/src/signals/`
+holds composite signals — `jobOffers.ts`, `investmentTip.ts`, the QR code rules in
+`messageTricks.ts` — that already cover patterns a word-list grep reports as
+missing. Grep both, or the proposal describes a gap that isn't there.
 
 For each candidate phrase, record the current verdict and score, then:
 
@@ -338,7 +340,7 @@ For each candidate phrase, record the current verdict and score, then:
   so an overlapping entry scores one phrase twice and can move a verdict on its
   own. The engine records three prior instances of
   exactly this bug: `mygovid` and `new bsb` (`regions/au.ts`), and `updated bank
-  details` (`regions/base.ts`, with the fix in `scamDetector.ts`) — all under
+  details` (`regions/base.ts`, with the fix in `signals/bankDetailAsks.ts`) — all under
   `packages/detect/src/`.
 - **Covered by a composite** — propose extending the composite, not the word
   list. A phrase bolted onto a list to catch something a composite nearly
@@ -361,7 +363,7 @@ same test before the issue is opened costs one scratch test file instead of a
 wasted implementation PR, and files an issue scoped to the half that is real.
 
 The audit of the 2026-08-31 cycle is the argument for the move: of three HIGH
-proposals, one was already fully caught by `jobSignals`, one was half-caught by
+proposals, one was already fully caught by the job-offer composite, one was half-caught by
 the quishing regex, and both carried a phrase that would have double-scored.
 None of that was visible from the word lists alone.
 
@@ -515,7 +517,7 @@ Steps 4 and 5 are the ones that get skipped. See below.
 
 ## Reviewing this file
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-28.*
 
 **This file describes a moving target, so it rots differently from the sweeps
 it sits beside.** A sweep is a dated snapshot and is correct forever — the
@@ -591,7 +593,7 @@ dates rather than being bumped forward — a visibly stale date is the honest
 signal when the review did not happen.
 
 **Registered is not the same as read.** Every supported region now has a tier-1
-source, but the registry is mostly a citation list rather than a feed: 11 of 73
+source, but the registry is mostly a citation list rather than a feed: 11 of 71
 tier-1 sources publish one the brief can poll, and the rest are checked by hand
 with reachability the only thing automated. A region showing tier-1 coverage
 here has an authority worth citing — unless that authority carries a `feed:`,

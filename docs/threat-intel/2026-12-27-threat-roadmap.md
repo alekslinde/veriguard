@@ -436,7 +436,8 @@ Not measured this cycle.
 | NZ | deep | Quiet — no new consumer-scam item dated this cycle |
 | IE | deep | Quiet; IE-D8 still outstanding, seventh cycle |
 | CA | light | Quiet; Desjardins holiday advisory already covered by existing coercion-script signals |
-| IN, JP | light | Reviewed; both already covered by existing structural signals or out of text-scope, no new proposal |
+| IN | light | Reviewed; already covered by existing structural signals or out of text-scope, no new proposal |
+| JP | light | Reviewed; already covered by existing structural signals or out of text-scope, no new proposal |
 | IT | light | 1 new proposal (IT-1, BancoPosta) |
 | KE | light | 1 new proposal (KE-1, Safaricom/Fuliza brand seeding) |
 | NG | light | Sourcing evidence for BASE-1; no `ng.ts` change needed |
