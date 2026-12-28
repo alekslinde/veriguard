@@ -28,7 +28,28 @@ const DISPUTE_IT = [
   /call\s.{0,30}(dispute|cancel|reverse|refund|unauthori[sz]ed)/i,
   /to\s+(dispute|cancel|reverse)\s+(this|the)\s+(charge|payment|order|invoice|subscription)/i,
 ];
-const LARGE_AMOUNT = /\$\s*[2-9]\d{2}|\$\s*[1-9]\d{3}/;
+
+const CODE = "(?:usd|aud|nzd|cad|gbp|eur)";
+/** "1.299,99" and "1 299,99". The cents are required: "€1.299" is the price of a litre. */
+const CONTINENTAL = String.raw`[1-9]\d{0,2}(?:[. \u00a0\u202f]\d{3}){1,2},\d{2}(?!\d)`;
+
+/**
+ * 200 or more, in the money of any region covered, however it is written:
+ * "$1,299.99", "AUD 399.99", "£399", "399,99 €", "400 dollars".
+ *
+ * One threshold for every currency. They are close enough in worth, and these
+ * bills ask for several hundred of whichever it is.
+ */
+const LARGE_AMOUNT = new RegExp(
+  [
+    String.raw`(?:[$£€]\s*|\b${CODE}[ :]{0,2})(?:[2-9]\d{2}|[1-9]\d{3}|[1-9]\d{0,2},\d{3}(?!\d)|${CONTINENTAL})`,
+    // The currency comes last. A number after it means it belongs to that one:
+    // "invoice 4471 AUD 39.99".
+    String.raw`(?<![\d.,])(?:(?:[2-9]\d{2}|[1-9]\d{3,6}|[1-9]\d{0,2}(?:,\d{3}){1,2})(?:[.,]\d{2})?|${CONTINENTAL})` +
+      String.raw`[ \u00a0]?(?:[$£€]|(?:${CODE}|(?:(?:us|australian|canadian|nz|new zealand) )?dollars|euros?|pounds)\b)(?! ?[$£€]?\d)`,
+  ].join("|"),
+  "i",
+);
 const LINK = /https?:\/\//i;
 
 const wantsItDisputed = (ctx: Context): boolean => DISPUTE_IT.some((p) => p.test(ctx.original));
