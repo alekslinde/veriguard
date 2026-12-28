@@ -32,17 +32,11 @@ import { checkPhone, checkSms, checkEmail, checkUrl, checkCustom } from "@verigu
 //     against synthetic signals rather than against whatever is registered
 //     today. A test that exercised only real signals would stop covering the
 //     shape as the real ones changed.
-//   · The engine does not move where it has not been converted. A signal
-//     scoring from both the registry and an inline site is the one way this
-//     refactor silently changes a verdict, so both halves are asserted: the
-//     registry contributes nothing on an unconverted channel, and the
-//     converted channel has no inline site left.
+//   · No rule scores twice. A signal scoring from both the registry and an
+//     inline site is the one way this refactor silently changes a verdict, so a
+//     converted channel is asserted to have no inline site left.
 //
-// Converted so far: the phone channel (see phoneSignals.test.ts for those
-// signals' own behaviour, and checkPhonePinned.test.ts for the conversion's
-// behaviour-preservation pin), and the ClickFix pair on sms, email and custom
-// (clickFixPinned.test.ts). url is still entirely scored inline in
-// scamDetector.ts.
+// What each conversion kept the same is pinned in the `*Pinned.test.ts` files.
 
 const ctx = (over: Partial<Context> = {}): Context => ({
   channel: "sms",
@@ -70,25 +64,22 @@ describe("the registry holds what has been converted, and only that", () => {
     // conversion — deliberately and visibly, as that test's own comment said it
     // would be. What replaces it is the invariant that matters from here on.
     //
-    // `channels: "all"` is rejected while the conversion is partly done, and
-    // that is the load-bearing half: a signal claiming every channel would run
-    // on `url` too, where nothing has been converted and the inline site is
-    // still live, so it would score twice. Until step 4 lands, every signal
-    // names the channels it was converted for.
+    // `channels: "all"` is rejected, and that is the load-bearing half: no entry
+    // point scores the whole registry, so a signal claiming every channel would
+    // be listed on some where nothing ever asks it.
     expect(SIGNALS.length).toBeGreaterThan(0);
     expect(SIGNALS.every((d) => d.channels !== "all")).toBe(true);
   });
 
-  it("scores nothing on a channel not yet converted", () => {
-    // `url` is still entirely scored inline, so the registry must contribute
-    // nothing there or every signal it holds would score twice — the one way
-    // this refactor can silently change a verdict.
-    //
-    // sms, email and custom have left this list: ClickFix is converted on all
-    // three, so "the registry scores nothing here" stopped being true of them.
-    // Their equivalent is the pinned characterisation test, which asserts the
-    // scores themselves rather than their absence.
-    expect(registryScore(ctx({ channel: "url" }))).toEqual([]);
+  it("has no rule about a link's address left scoring inline", async () => {
+    // One left behind would score twice, or once from the old path, and the pins
+    // could not tell which.
+    const { readFileSync } = await import("fs");
+    const src = readFileSync("packages/detect/src/scamDetector.ts", "utf8");
+    const scorer = src.slice(src.indexOf("function scoreLink("));
+    const body = scorer.slice(0, scorer.indexOf("\n}\n"));
+    expect(body).toContain('addLinkSignals(sig, link, "url")');
+    expect(body).not.toContain("sig.add(");
   });
 
   it("has no phone signal left scoring inline", async () => {
@@ -657,6 +648,7 @@ describe("reads makes overlap and missing inputs visible", () => {
       phone: "phone",
       matches: "matches",
       rewardsAndAsks: "rewardsAndAsks",
+      address: "address",
       links: "links",
       whoIsNamed: "whoIsNamed",
     };
@@ -747,6 +739,50 @@ describe("reads makes overlap and missing inputs visible", () => {
       }
       expect([...undeclared], def.id).toEqual([]);
     }
+  });
+
+  it("declares every context field a link rule reads", () => {
+    const links = [
+      "https://commbаnk-secure-login-help.tk/ipfs/QmAbCdEfGhIjKlMnOpQrStUv",
+      "https://commbank.co.nz/oauth2/a",
+      "https://oaypal.com/a?url=https://example.com",
+      "https://paypal-agl.pages.dev/a",
+      "https://acme.registermymfa.com/a",
+      "https://linkedin.com/slink",
+    ];
+    for (const def of SIGNALS.filter((d) => runsOn(d, "url"))) {
+      const undeclared = new Set<string>();
+      for (const link of links) {
+        const url = new URL(link);
+        const full = ctx({
+          channel: "url",
+          original: link,
+          body: link.toLowerCase(),
+          hostname: url.hostname,
+          url: link.toLowerCase(),
+          address: { url, text: link, wrapped: true, listed: true, own: [] },
+        });
+        def.evaluate(
+          new Proxy(full, {
+            get(target, field, receiver) {
+              const free = ["channel", "pack", ...def.reads] as string[];
+              if (!free.includes(String(field))) undeclared.add(String(field));
+              return Reflect.get(target, field, receiver);
+            },
+          }),
+        );
+      }
+      expect([...undeclared], def.id).toEqual([]);
+    }
+  });
+
+  it("knows only the url channel has a link to judge", () => {
+    const reader = fires({ reads: ["address"], channels: ["url"] });
+    const address = { url: new URL("https://example.com"), text: "", wrapped: false, listed: false, own: [] };
+    expect(registryScore(ctx({ channel: "url" }), [reader])).toEqual([]);
+    expect(registryScore(ctx({ channel: "url", address }), [reader])).toHaveLength(1);
+    expect(unsatisfiableReads(reader)).toEqual([]);
+    expect(unsatisfiableReads(fires({ reads: ["address"], channels: ["sms", "email"] }))).toEqual(["address"]);
   });
 
   it("names two signals sharing a tokeniser", () => {
@@ -990,7 +1026,8 @@ describe("a declared channel is a channel some entry point actually scores", () 
     { idPrefix: "wallet.", helper: "addWalletUpdateSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "endorsement.", helper: "addEndorsementSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "alert.", helper: "addFalseAlertSignals", viaVariable: ["sms", "email"] },
-    { idPrefix: "enrolment.", helper: "addEnrolmentHostSignals", viaVariable: [] },
+    { idPrefix: "enrolment.", helper: "addLinkSignals", viaVariable: [] },
+    { idPrefix: "url.", helper: "addLinkSignals", viaVariable: [] },
     { idPrefix: "messaging.", helper: "addMessagingHijackSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "callback.", helper: "addCallbackSmsSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "coercion.", helper: "addCoercionScriptSignals", viaVariable: ["sms", "email"] },

@@ -2,22 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseEmailHeaders, analyseEmailIdentities, domainOf } from "./emailHeaders";
-import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, hasMixedScriptHost, displayedHyphenCount, stripTrailingPunctuation, withScheme } from "./urlSanitizer";
+import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, stripTrailingPunctuation, withScheme } from "./urlSanitizer";
 import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
 import { stem } from "./stemGuess";
-import { registrableLabel, registrableDomain, publicSuffix, isNationalCommercialSuffix } from "./publicSuffix";
-import { findKeyboardTypo } from "./keyboardAdjacency";
-import { BASE_SIGNALS } from "./regions/base";
-import { BRAND_OWN_SITES, SQUAT_SPELLINGS } from "./regions/brandOwnSites";
+import { registrableLabel, registrableDomain, publicSuffix } from "./publicSuffix";
+import { BRAND_OWN_SITES } from "./regions/brandOwnSites";
 import { detectType } from "./detectType";
+import { LURE_IN_NAME, onLegitDomain } from "./brandAddress";
 import { isOfficialHost, isOrganisationHost } from "./organisationHosts";
 import { normaliseHost } from "./hostname";
 import { unwrapSecurityLink } from "./linkWrappers";
 import { linksStayWithSender, readsAsPasswordNotice } from "./passwordNotice";
 import { analysePhone, type PhoneIntel } from "./phoneIntel";
 import { isShortened, expandUrl, type ExpandFetch } from "./urlExpander";
-import { resolveRegionPack, supportedRegions, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
+import { resolveRegionPack, DEFAULT_REGION, type RegionInput, type RegionCoverage, type RegionPack } from "./regions";
 import { hasDialableNumber } from "./dialableNumber";
 import { readRewardsAndAsks } from "./rewardsAndAsks";
 import { readWhoIsNamed } from "./whoIsNamed";
@@ -35,7 +34,7 @@ import { GREETING_SIGNALS, SENDER_SIGNALS } from "./signals/emailSender";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FAKE_BILL_SIGNALS } from "./signals/fakeBill";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
-import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
+import { LINK_ADDRESS_SIGNALS, NESTED_URL_PARAM } from "./signals/linkAddress";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALL_SIGNALS } from "./signals/callAsks";
 import { CALLBACK_SMS_SIGNALS } from "./signals/callbackSms";
@@ -781,70 +780,6 @@ function stripListManagementHeaders(raw: string): string {
   return out.join("\n");
 }
 
-/**
- * The MULTI-label suffixes on which a covered region's brands legitimately
- * register — `co.uk`, `com.au`, `co.nz`, `com.sg`.
- *
- * Consulted only for multi-label suffixes; single-label TLDs are exempt by
- * default, since that is where brands register worldwide and no list could
- * enumerate them (see the call site).
- *
- * The union across packs rather than a per-region lookup, because brands are
- * not confined to one country — `bankofireland.co.uk` is genuine, and `paypal`
- * is in all six full packs. What the union excludes is the case this exists
- * for: an open-registration foreign namespace like `.gov.co` or `.co.io`,
- * where a covered brand owning the label is evidence of a squat rather than of
- * ownership.
- *
- * Computed once. The packs are immutable, so this cannot go stale, and it keeps
- * the typosquat loop from rebuilding a set per URL.
- */
-const BRAND_SUFFIXES: ReadonlySet<string> = new Set(
-  supportedRegions().flatMap((code) => resolveRegionPack(code).brandSuffixes),
-);
-
-/** Suffixes whose registry vets who may register, in any pack. */
-const VETTED_SUFFIXES: ReadonlySet<string> = new Set(
-  supportedRegions().flatMap((code) =>
-    resolveRegionPack(code).trustedHostSuffixes.map((s) => s.replace(/^\./, "")),
-  ),
-);
-
-/**
- * For each brand, the suffixes of the packs that list it: where it trades, as
- * far as the packs know. "commbank" maps to Australia's endings only.
- */
-const BRAND_HOME_SUFFIXES: ReadonlyMap<string, ReadonlySet<string>> = (() => {
-  const homes = new Map<string, Set<string>>();
-  for (const code of supportedRegions()) {
-    const { typosquatBrands, brandSuffixes } = resolveRegionPack(code);
-    for (const brand of [...typosquatBrands.substring, ...typosquatBrands.word]) {
-      const home = homes.get(brand) ?? new Set<string>();
-      for (const suffix of brandSuffixes) home.add(suffix);
-      homes.set(brand, home);
-    }
-  }
-  return homes;
-})();
-
-/**
- * The brands from the global floor, as a set for the ownership rule.
- *
- * These are the entries every pack inherits, so "is this brand global" cannot
- * be asked of the resolved pack — by then the two layers are unioned and
- * indistinguishable. Read from BASE_SIGNALS directly, which is the one place
- * that distinction survives.
- */
-const GLOBAL_BRANDS: ReadonlySet<string> = new Set(BASE_SIGNALS.typosquatBrands);
-
-/**
- * A query parameter carrying a whole second URL — the open-redirect shape.
- *
- * checkUrl scores it for hiding where the link goes, whatever is inside. What
- * is inside is judged separately: see linksInside.
- */
-const NESTED_URL_PARAM = /[?&](url|u|redirect|dest|destination|target|continue|next)=https?(:|%3a)/i;
-
 /** Where another address starts inside a link: a second scheme, or "next=//host". */
 const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\\/]{2}[\w-])/i;
 
@@ -919,24 +854,6 @@ function sendsElsewhere(url: URL, pack: RegionPack, blocklist?: HostLookup): boo
 // ────────────────────────────────────────────────────────────────────────────
 // URL checker
 // ────────────────────────────────────────────────────────────────────────────
-
-/** What a copy adds to a company's name: "paypal-secure-login.com". A bank's "securities" are its own. */
-const LURE_IN_NAME =
-  /log-?in|sign-?in|verif|secur(?!ities)|confirm|validat|unlock|updat|refund|rebate|claim|billing|payment(?!s|ech)|redeliver|suspend/;
-
-/** What Anzac sites and streets are called. ANZ's own words, as in "anzaccards", are not here. */
-const ANZAC =
-  /anzac(?![a-z])|anzacs?(?=appeal|ave|biscuit|bridge|cent(?:enary|re)|cottage|cove|dawn|day|field|gallipoli|health|hill|history|hotel|house|legend|march|memorial|museum|parade|park|portal|reserve|ride|road|spirit|square|station|street|terrace|tour|trek|walk|weekend)/g;
-
-/**
- * Words with a bank's name in them: purchasealerts.com scored 45 as a Chase
- * squat, and anzacday.org.au as an ANZ one. A second "chase" or "anz" in the
- * host still counts.
- */
-function withoutLookalikeWords(host: string): string {
-  const rest = host.replace(/(?:pur|steeple)chase/g, "");
-  return LURE_IN_NAME.test(host) ? rest : rest.replace(ANZAC, "");
-}
 
 /**
  * A link as found in a message, made ready for `new URL()`: trimmed of the
@@ -1058,15 +975,6 @@ function scoreLink(
   own: readonly string[] = [],
 ): CheckResult {
   const PACK = resolveRegionPack(region);
-  const {
-    shortenerDomains: SCAM_DOMAINS,
-    suspiciousTlds: SUSPICIOUS_TLDS,
-    ipfsGateways: IPFS_GATEWAYS,
-    suspiciousHosting: SUSPICIOUS_HOSTING,
-    hostingScores: HOSTING_SCORES,
-    legitDomains: LEGIT_AU_DOMAINS,
-    typosquatBrands: TYPOSQUAT_BRANDS,
-  } = PACK;
   const sig = new Signals();
   let urlObj: URL | null = null;
 
@@ -1109,7 +1017,7 @@ function scoreLink(
   // list", not "not legitimate".
   //
   // Not when the link hands the reader on to a site that is not on the list.
-  const isLegit = (host: string) => LEGIT_AU_DOMAINS.some((d) => host === d || host.endsWith("." + d));
+  const isLegit = (host: string) => onLegitDomain(host, PACK);
   if (isLegit(hostname) && linksInside(input).every((link) => isLegit(new URL(link).hostname))) {
     return downgradeForCoverage(
       {
@@ -1123,370 +1031,15 @@ function scoreLink(
     );
   }
 
-  // URLhaus live blocklist — hostname confirmed malicious by abuse.ch reporters
-  if (blocklist?.has(hostname)) {
-    sig.add("link", "On a live list of dangerous websites (URLhaus) — security researchers have reported this site as harmful", 70);
-  }
-
-  if (unwrapped) {
-    sig.add("link", `An email security service changed this link — the real address is ${hostname}`);
-  }
-  addEnrolmentHostSignals(sig, hostname, PACK, "url");
-
-  // Known URL shorteners
-  if (SCAM_DOMAINS.some((d) => hostname === d || hostname.endsWith("." + d))) {
-    sig.add("link", "Shortened link — it hides where it really goes", 40);
-  }
-
-  // Suspicious TLDs
-  const tldMatch = SUSPICIOUS_TLDS.find((t) => hostname.endsWith(t));
-  if (tldMatch) {
-    sig.add("link", `The web address ends in ${tldMatch} — scammers often use this ending`, 30);
-  }
-
-  // IP address instead of domain
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)) {
-    sig.add("link", "Uses a bare number (an IP address) where a website name should be", 35);
-  }
-
-  // IPFS-hosted content (D9 / #56). Decentralised hosting that can't be taken
-  // down — increasingly used for phishing. Match known public gateways by
-  // hostname OR any host serving the /ipfs/<CID> path convention.
-  if (IPFS_GATEWAYS.has(hostname) || /\/ipfs\/[A-Za-z0-9]{20,}/.test(urlObj.pathname)) {
-    sig.add("link", "Stored on a network where pages can't be taken down (IPFS) — scammers use it more and more for fake pages", 40);
-  }
-
-  // Free-tier cloud dev platforms abused as phishing hosting (D1/D2 / #63).
-  // These inherit a "trusted" reputation from the parent platform, so URL
-  // filters wave them through. Match on the registrable suffix only.
-  const hostingMatch = SUSPICIOUS_HOSTING.find((h) => hostname === h || hostname.endsWith("." + h));
-  if (hostingMatch) {
-    sig.add("link", `Hosted on ${hostingMatch} — anyone can put a page there for free. Scammers use it for fake pages because the address looks respectable`, HOSTING_SCORES[hostingMatch] ?? 35);
-  }
-
-  // Trusted-service redirect abuse (D16 / roadmap). A legitimate host whose
-  // query string carries a full second URL is a classic open-redirect cloak.
-  // Kept to a low score because legitimate tracking links do this too.
-  const REDIRECT_HOSTS = ["lnkd.in", "cdn.ampproject.org"];
-  const carriesNestedUrl = NESTED_URL_PARAM.test(urlObj.search);
-  if (REDIRECT_HOSTS.some((h) => hostname === h || hostname.endsWith("." + h)) ||
-      (hostname === "linkedin.com" || hostname.endsWith(".linkedin.com")) && urlObj.pathname.includes("/slink") ||
-      // google.com/share.google?q=…, an unpublished form phishing kits route
-      // through (Barracuda, 25 Nov 2026). Not the share.google host, which is
-      // what the Google app produces whenever someone shares a page.
-      (registrableLabel(hostname) === "google" && /^\/share\.google\/?$/i.test(urlObj.pathname)) ||
-      carriesNestedUrl) {
-    sig.add("link", "Uses a well-known site to send you somewhere else — the real destination is hidden in the link and may be harmful", 15);
-  }
-
-  // Typosquatted brands for this region. Which brands get impersonated is the
-  // most region-specific signal we have, so the lists come from the pack.
-  //
-  // Two exemptions, and the distinction matters:
-  //
-  //  1. Eligibility-restricted suffixes (`.gov.au`, `.gov.uk`, `.nhs.uk`) —
-  //     the registry vets who may register, so a brand name is genuine.
-  //     Deliberately NOT `.co.uk` or `.org.uk`: those are open registrations,
-  //     and exempting them would whitelist the domains scammers actually buy.
-  //  2. The brand *owns the registrable label* — `barclays.co.uk` and
-  //     `tesco.com` are the real sites. Typosquats bolt the brand onto
-  //     something else (`barclays-secure-verify.co.uk`, `login-tesco.com`), so
-  //     the brand appears in the label without being it.
-  //
-  // Without (2), dropping `.co.uk` from the trusted list flagged 21 of 24 real
-  // UK brand sites as likely_scam. Without (1) being narrow, the UK's most
-  // common suffix silently disabled brand scoring altogether.
-  const onTrustedSuffix = PACK.trustedHostSuffixes.some((s) => hostname.endsWith(s));
-  if (!onTrustedSuffix && !isLegit(hostname) && !BRAND_OWN_SITES.has(registrableDomain(hostname))) {
-    // The registrable label: the name the brand would own, ignoring subdomains
-    // and the public suffix. "www.barclays.co.uk" → "barclays";
-    // "barclays-secure.co.uk" → "barclays-secure"; "login.barclays.com.evil.top"
-    // → "evil".
-    //
-    // Resolved against the Public Suffix List rather than a hand-kept set of
-    // two-part suffixes. That set was explicitly scoped to "the ccTLDs the packs
-    // actually cover", which is a rule that expires: with SG live at `minimal`,
-    // "barclays.com.sg" computed its registrable label as "com", missed the
-    // brand-owns-the-label exemption and scored 55/likely_scam — a false
-    // positive on a real bank's own site.
-    //
-    // The PSL also keeps the defect the hand-written list was built to fix.
-    // `.gov.co`, `.com.co` and `.co.io` are genuine public suffixes and are in
-    // the list, so `chase.gov.co` still resolves to "chase.gov.co" rather than
-    // letting the brand own the label and silently exempting itself.
-    const registrable = registrableLabel(hostname);
-
-    // Whether owning the registrable label proves ownership depends on the
-    // SHAPE of the suffix, so this is a denylist, not an allowlist.
-    //
-    // Single-label (`.com`, `.de`, `.tv`) is where brands register worldwide,
-    // so the exemption applies by default — there are more such TLDs than any
-    // list could enumerate. Gating on a 45-entry union of the packs' own
-    // suffixes inverted that and flagged 216 of 216 real sites in a sweep.
-    // Multi-label is a national namespace where the country matters:
-    // `barclays.co.uk` is Barclays, `barclays.gov.co` is a squat in Colombia's
-    // government namespace, which is sold openly. The PSL cannot answer this
-    // alone — `gov.co` is a genuine public suffix, so it correctly makes
-    // "barclays" the registrable label and the squat would exempt itself.
-    const suffix = publicSuffix(hostname);
-    const onBrandSuffix = !suffix.includes(".") || BRAND_SUFFIXES.has(suffix);
-
-    // A GLOBAL brand inverts the multi-label default, and has to.
-    //
-    // The pack union only reads correctly while every brand is authored in the
-    // pack whose national suffixes it registers under, and the global floor is
-    // exactly the set where that is false: no pack lists `.com.br`, `.co.jp` or
-    // `.co.za`, so `paypal.com.br` and `amazon.co.za` were flagged — 96 such
-    // flags across six brands and 18 national suffixes. Enumerating the world's
-    // commercial namespaces is the "scoped to what we cover today" mistake the
-    // PSL adoption already unpicked, and an attempt to enumerate the squat
-    // namespaces instead shipped two regressions on contact. So
-    // `isNationalCommercialSuffix` answers it from the PSL's own data.
-    //
-    // WIDENS rather than replaces, and must stay `||`: the two conditions ask
-    // different questions, and a global brand owning its label is genuine if
-    // either says so. As a ternary it discarded the pack union for those six
-    // brands and scored `amazon.org.uk`, `paypal.me.uk` and `netflix.org.au`
-    // 45/likely_scam where main scored 0/safe — nine of the 31 multi-label
-    // suffixes the packs author sit outside the commercial set (`org.uk`,
-    // `me.uk`, `asn.au`…). Widening cannot reopen the squats: those suffixes
-    // are in no pack's `brandSuffixes` either.
-    const knownForeignSite = PACK.brandForeignSites.includes(registrableDomain(hostname));
-    const brandOwnsLabel = (brand: string) =>
-      registrable === brand
-      && !SQUAT_SPELLINGS.has(brand)
-      && (onBrandSuffix || knownForeignSite
-        || (GLOBAL_BRANDS.has(brand) && isNationalCommercialSuffix(suffix)));
-
-    // Separator-delimited words within the registrable label, so "agl-billing"
-    // yields ["agl","billing"] — that's how a short brand is matched without
-    // colliding with "eagleshop".
-    const labelWords = registrable.split(/[^a-z0-9]+/i).filter(Boolean);
-
-    // "Uses the name X in a web address that isn't theirs" rather than "looks
-    // like it's impersonating X": the reader is deciding whether to trust a link, and the
-    // hedge invited them to weigh it up. Naming *where* the brand appears is
-    // also the teachable part — the tell is the brand sitting somewhere other
-    // than the registrable label, which is exactly what the check tests.
-    for (const brand of TYPOSQUAT_BRANDS.substring) {
-      // The brand owning the whole label is the real site, not a squat.
-      if (withoutLookalikeWords(hostname).includes(brand) && !brandOwnsLabel(brand) && !own.includes(brand)) {
-        sig.add("link", `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`, 45);
-      }
-    }
-    for (const brand of TYPOSQUAT_BRANDS.word) {
-      const alreadyScored = TYPOSQUAT_BRANDS.substring.some((b) => b.includes(brand) && hostname.includes(b));
-      if (labelWords.includes(brand) && !brandOwnsLabel(brand) && !own.includes(brand) && !alreadyScored) {
-        sig.add("link", `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`, 45);
-      }
-    }
-
-    // The exact name of a brand, on the ending of a country no pack lists it in:
-    // commbank.co.nz (#599). The exemption above has to let these through,
-    // because the address alone cannot say whose site it is. Probed 2026-12-22,
-    // 498 such names resolved: some were the brand (ebay.co.uk, jbhifi.co.nz),
-    // some an unrelated business (hcf.co.uk is a financial adviser), and some
-    // were for sale. So this asks the reader to check and accuses no one. At 15
-    // a plain address stays safe, and one asking for a login reads suspicious.
-    const foreignBrand = [...TYPOSQUAT_BRANDS.substring, ...TYPOSQUAT_BRANDS.word].find(
-      (brand) => brand === registrable,
-    );
-    if (
-      foreignBrand && suffix.includes(".") && brandOwnsLabel(foreignBrand)
-      && !knownForeignSite && !GLOBAL_BRANDS.has(foreignBrand)
-      && !VETTED_SUFFIXES.has(suffix) && !BRAND_HOME_SUFFIXES.get(foreignBrand)?.has(suffix)
-    ) {
-      sig.add(
-        "link",
-        `Uses the name "${foreignBrand}" with another country's ending (.${suffix}) — this could be its site there, a different business or a copy. Compare it with the address you normally use before you sign in or pay.`,
-        15,
-      );
-    }
-
-    // ── Keyboard-adjacency typosquat ───────────────────────────────────────
-    //
-    // The rules above need the brand to APPEAR in the label; a squat that
-    // misspells it ("payppal.com", "wsstpac.com") contains no brand string and
-    // scored nothing. Structural by construction — it is about keystrokes, so
-    // it needs no per-country research and improves every region including `ZZ`.
-    //
-    // Scored BELOW the substring rules (35 vs 45): a visible brand is
-    // unambiguous, a near-miss is inference. Enough to reach `suspicious`
-    // alone, not `likely_scam` without corroboration.
-    //
-    // Both brand lists feed this, unlike the rules above. The substring/word
-    // split guards against a short brand matching inside a longer word ("nib"
-    // in "nibble"), which cannot arise here — every candidate is within one
-    // character of the brand, so the length floor rejects it first. Excluding
-    // the word list was the first cut and dropped every brand listed only
-    // there, so "startrackk.com" scored nothing. Verified across all packs: no
-    // brand is a keyboard-typo of any other.
-    const typo = findKeyboardTypo(registrable, [
-      ...TYPOSQUAT_BRANDS.substring,
-      ...TYPOSQUAT_BRANDS.word,
-    ]);
-    //
-    // Suppress only where the SUBSTRING RULE ALREADY SCORED this brand, which
-    // is NOT the same as whether the hostname contains it. Testing containment
-    // (`!hostname.includes(typo)`) silently disabled the whole doubling shape,
-    // since doubling leaves the brand intact ("startrackk" contains
-    // "startrack"). It survived review because the worked example, "payppal",
-    // doubles a letter mid-word and so happens not to contain "paypal".
-    //
-    // So this mirrors the two rules above exactly rather than approximating
-    // them: `startrack` is a WORD brand the substring rule never looked at, so
-    // a containment test suppressed a flag nothing had scored. A brand present
-    // but exempt (owning the label, or on a trusted suffix) scored nothing to
-    // double against — and is the real site, so must not be flagged here
-    // either, which is what `brandOwnsLabel` separates.
-    const scoredBySubstringRule =
-      typo !== null
-      && TYPOSQUAT_BRANDS.substring.includes(typo)
-      && hostname.includes(typo)
-      && !brandOwnsLabel(typo);
-    const scoredByWordRule =
-      typo !== null
-      && TYPOSQUAT_BRANDS.word.includes(typo)
-      && labelWords.includes(typo)
-      && !brandOwnsLabel(typo);
-    const isRealBrandSite = typo !== null && brandOwnsLabel(typo);
-
-    if (typo && !scoredBySubstringRule && !scoredByWordRule && !isRealBrandSite) {
-      sig.add(
-        "link",
-        `One letter away from "${typo}" — scammers register misspelt addresses and wait for people to make a typing mistake`,
-        35,
-      );
-    }
-  }
-
-  // ── Punycode / internationalised domain ──────────────────────────────────
-  //
-  // `new URL()` punycodes a non-ASCII hostname, so a homoglyph domain arrives
-  // already encoded — "commbаnk.com" (Cyrillic а) becomes "xn--commbnk-6fg.com".
-  // Two bugs before this block existed: nothing scored it (a Cyrillic lookalike
-  // of a major bank scored 30, because urlSanitizer deliberately does not fold
-  // homoglyphs to Latin and left the signal to the scorer), and the hyphen rule
-  // counted hyphens in the ENCODED form, reporting "Heaps of hyphens in the
-  // domain (3)" for a hostname displaying none. A false explanation on a real
-  // detection is worse than a miss — the teaching layer is the product.
-  //
-  // An encoded label is NOT automatically an attack. "münchen.de" and a wholly
-  // Japanese domain are ordinary internationalised names, and scoring them
-  // suspicious would punish non-Latin scripts for being non-Latin — a false
-  // positive aimed at people whose language is not English. What separates an
-  // attack is MIXED SCRIPT WITHIN ONE LABEL, because a homoglyph only has value
-  // if the rest of the word still reads as the brand being impersonated.
-  //
-  // Scored against the PRE-ENCODING hostname from the raw input: the encoded
-  // form has no script information left in it.
-  const punycodeLabels = hostname.split(".").filter((l) => l.startsWith("xn--"));
-  const isPunycode = punycodeLabels.length > 0;
-  if (isPunycode) {
-    // Tested against `raw`, the untouched argument — `input` has already been
-    // through normaliseForAnalysis, which punycodes the hostname and destroys
-    // the script information this depends on. That mismatch was a real bug: the
-    // rule worked when checkUrl was called directly and silently downgraded to
-    // the benign-IDN branch on the analyzeContent path the app actually uses,
-    // which is how it reached the metamorphic harness as a "homoglyph makes the
-    // verdict WEAKER" violation rather than as a failing unit test.
-    if (hasMixedScriptHost(asWritten)) {
-      sig.add(
-        "link",
-        "Mixes in letters that only look ordinary — some are Cyrillic or Greek. This is how a fake address is made to read exactly like a real one",
-        45,
-      );
-    } else {
-      // A legitimate-looking IDN. Worth naming so the reader knows the address
-      // is not plain ASCII, but not an accusation on its own.
-      sig.add(
-        "link",
-        "Uses letters from outside the English alphabet — that is normal for many websites, but compare it with the real address if you weren't expecting it",
-        10,
-      );
-    }
-  }
-
-  // Excessive hyphens (scam site hallmark)
-  //
-  // Counted on the PRE-ENCODING hostname. Punycode uses hyphens structurally,
-  // so counting them in `hostname` invents hyphens the reader cannot see — that
-  // is what put "Heaps of hyphens in the domain (3)" on hosts displaying none.
-  //
-  // Skipping the rule outright for internationalised hosts was the first fix
-  // and was too blunt: it also discarded the REAL hyphens in
-  // "münchen-bank-secure-login.de", so a single accented letter shed a signal
-  // its plain-ASCII twin still scored. Counting on the original keeps the
-  // artefact out without handing evaders a way to switch the rule off.
-  const hyphens = isPunycode
-    ? displayedHyphenCount(asWritten)
-    : (hostname.match(/-/g) || []).length;
-  if (hyphens >= 3) {
-    sig.add("link", `Lots of hyphens in the web address (${hyphens}) — scammers often do this`, 20);
-  }
-
-  // HTTP not HTTPS
-  if (urlObj.protocol === "http:") {
-    sig.add("link", "No secure connection (no HTTPS) — other people could read what you type there", 15);
-  }
-
-  // Very long URL
-  if (input.length > 200) {
-    sig.add("link", "Very long link — this is often done to hide where it really goes", 15);
-  }
-
-  // Weird subdomains depth
-  const parts = hostname.split(".");
-  if (parts.length > 5) {
-    sig.add("link", "Too many parts in the web address — scammers add them to make a fake address look real", 20);
-  }
-
-  // Legit-looking patterns but suspicious
-  if (fullUrl.includes("login") || fullUrl.includes("signin") || fullUrl.includes("verify") || fullUrl.includes("secure")) {
-    sig.add("link", "Has a word like login, verify or secure in it — common in links to fake sign-in pages", 10);
-  }
-
-  // AiTM (adversary-in-the-middle) phishing-kit path shape (D3 / #357 /
-  // 2026-09-25 sweep). Tycoon 2FA, Mamba 2FA, EvilProxy, Sneaky 2FA and
-  // Evilginx — the dominant 2026 phishing-as-a-service kits — all proxy a
-  // Microsoft 365 or Google Workspace login page behind an "/oauth2/" or
-  // "/openid/" path to relay MFA and steal the resulting session cookie. A
-  // genuine OAuth2/OpenID endpoint lives on a small, known set of identity-
-  // provider hosts; that same path shape on any other domain is the kit's
-  // fingerprint, not a coincidence.
-  //
-  // Matched on the registrable domain, not a naive last-two-labels split — AU
-  // and UK domains routinely have three-label public suffixes (.com.au,
-  // .co.uk), which a naive split would misread as the "domain" and match
-  // nothing. registrableDomain() already handles this correctly elsewhere in
-  // this file (see the typosquat check above).
-  //
-  // Scored at +15, one point under the "suspicious" threshold (score >= 20 in
-  // scoreToResult), so a lone hit stays "safe". That is a deliberate FP guard —
-  // self-hosted OAuth2/OIDC servers (Ory Hydra, an Azure AD B2C custom domain)
-  // legitimately use this path shape on a non-provider domain. It is not a full
-  // guard: a self-hosted host whose URL also carries "login"/"verify"/"secure"
-  // picks up the +10 keyword signal above and reaches "suspicious". Accepted —
-  // a real kit URL almost always carries further signals (abused hosting, a
-  // high-abuse TLD) and lands at likely_scam regardless.
-  const KNOWN_OAUTH_HOSTS = new Set([
-    "login.microsoftonline.com", "login.live.com", "login.windows.net",
-    "account.microsoft.com", "accounts.google.com", "appleid.apple.com",
-    "auth0.com", "okta.com", "login.okta.com",
-  ]);
-  if (/\/(oauth2|openid)\//i.test(urlObj.pathname)) {
-    const registrable = registrableDomain(hostname);
-    const isKnownOauthHost =
-      KNOWN_OAUTH_HOSTS.has(hostname) ||
-      (registrable !== "" && KNOWN_OAUTH_HOSTS.has(registrable));
-    if (!isKnownOauthHost) {
-      sig.add(
-        "link",
-        "Has a sign-in address like Microsoft's or Google's, on a site we don't know as a sign-in service — fake login pages do this to copy your sign-in and take over your account",
-        15,
-      );
-    }
-  }
+  const address = {
+    url: urlObj,
+    text: input,
+    wrapped: Boolean(unwrapped),
+    listed: blocklist?.has(hostname) === true,
+    own,
+  };
+  const link = { pack: PACK, original: asWritten, body: fullUrl, hostname, url: fullUrl, address };
+  addLinkSignals(sig, link, "url");
 
   const score = Math.min(sig.total(), 100);
   return scoreToResult(score, sig, "URL", PACK.coverage, PACK.reportingBody);
@@ -2128,17 +1681,12 @@ function addInvestmentTipSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, INVESTMENT_TIP_SIGNALS);
 }
 
-/** Signals about the hostname alone. */
-function addEnrolmentHostSignals(
-  sig: Signals,
-  hostname: string,
-  pack: RegionPack,
-  channel: Channel,
-): void {
-  for (const row of registryScore(
-    { channel, pack, original: hostname, body: hostname, hostname },
-    ENROLMENT_HOST_SIGNALS,
-  )) {
+/**
+ * Score everything a link's address says by itself. The rows arrive in the order
+ * the list is written in: see `signals/linkAddress`.
+ */
+function addLinkSignals(sig: Signals, link: Omit<Context, "channel">, channel: Channel): void {
+  for (const row of registryScore({ ...link, channel }, LINK_ADDRESS_SIGNALS)) {
     sig.add(row.source, row.text, row.points);
   }
 }

@@ -455,6 +455,49 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     rows: [],
   },
   {
+    label: "A brand's name: a global brand's site in a country we don't cover",
+    url: "https://paypal.com.ar/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A brand's name: any other brand there",
+    url: "https://commbank.com.ar/a",
+    score: 45,
+    rows: [
+      ["Uses the name \"commbank\" in a web address that isn't theirs", 45],
+    ],
+  },
+  {
+    label: "A brand's name: its own name on an ending of one part",
+    url: "https://westpac.tv/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A brand's name: a site we know, on an ending we don't",
+    url: "https://harveynorman.com.my/a",
+    region: "IE",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A brand's name: on an ending the registry vets",
+    url: "https://paypal.example.gov/a",
+    region: "US",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A brand's name: a site that ends like a listed one",
+    url: "https://paypalrevenue.ie/a",
+    region: "IE",
+    score: 45,
+    rows: [
+      ["Uses the name \"paypal\" in a web address that isn't theirs", 45],
+    ],
+  },
+  {
     label: "A brand's name: a global brand on an open ending",
     url: "https://paypal.com.co/a",
     score: 45,
@@ -817,6 +860,14 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     ],
   },
   {
+    label: "Letters from other alphabets: in a later part of the name",
+    url: "https://www.münchen.de/a",
+    score: 10,
+    rows: [
+      ["Uses letters from outside the English alphabet", 10],
+    ],
+  },
+  {
     label: "Letters from other alphabets: a whole name in Cyrillic",
     url: "https://пример.com/a",
     score: 10,
@@ -847,6 +898,23 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     score: 45,
     rows: [
       ["Mixes in letters that only look ordinary", 45],
+    ],
+  },
+  {
+    label: "Letters from other alphabets: made ordinary before we saw it",
+    url: "https://commbank.com/a",
+    original: "https://commbаnk.com/a",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "Letters from other alphabets: hyphens in the original",
+    url: "https://xn--mnchen-3ya.de/a",
+    original: "https://münchen-a-b-c.de/a",
+    score: 30,
+    rows: [
+      ["Uses letters from outside the English alphabet", 10],
+      ["Lots of hyphens in the web address (3)", 20],
     ],
   },
   {
@@ -914,6 +982,14 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     ],
   },
   {
+    label: "The rest of the address: no secure connection, in capitals",
+    url: "HTTP://example.org/a",
+    score: 15,
+    rows: [
+      ["No secure connection (no HTTPS)", 15],
+    ],
+  },
+  {
     label: "The rest of the address: 200 characters",
     url: "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     score: 0,
@@ -926,6 +1002,18 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     rows: [
       ["Very long link", 15],
     ],
+  },
+  {
+    label: "The rest of the address: 200 characters and a full stop",
+    url: "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "The rest of the address: 200 characters, longer once encoded",
+    url: "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé",
+    score: 0,
+    rows: [],
   },
   {
     label: "The rest of the address: six parts",
@@ -1040,6 +1128,46 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
     ],
   },
   {
+    label: "A sign-in address: login.live.com",
+    url: "https://login.live.com/oauth2/b",
+    score: 10,
+    rows: [
+      ["Has a word like login, verify or secure in it", 10],
+    ],
+  },
+  {
+    label: "A sign-in address: login.windows.net",
+    url: "https://login.windows.net/oauth2/b",
+    score: 10,
+    rows: [
+      ["Has a word like login, verify or secure in it", 10],
+    ],
+  },
+  {
+    label: "A sign-in address: account.microsoft.com",
+    url: "https://account.microsoft.com/oauth2/b",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A sign-in address: accounts.google.com",
+    url: "https://accounts.google.com/oauth2/b",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A sign-in address: appleid.apple.com",
+    url: "https://appleid.apple.com/oauth2/b",
+    score: 0,
+    rows: [],
+  },
+  {
+    label: "A sign-in address: acme.auth0.com",
+    url: "https://acme.auth0.com/oauth2/b",
+    score: 0,
+    rows: [],
+  },
+  {
     label: "A sign-in address: another Google page",
     url: "https://www.google.com/oauth2/a",
     score: 15,
@@ -1074,6 +1202,15 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
   {
     label: "Not scored by these rules: a misspelling on an official site that leads on to a stranger",
     url: "https://oaypal.gov.au/go?url=https://example.net/a",
+    score: 15,
+    rows: [
+      ["Uses a well-known site to send you somewhere else", 15],
+    ],
+  },
+  {
+    label: "Not scored by these rules: a brand's name on a listed site that leads on to a stranger",
+    url: "https://paypal.revenue.ie/go?url=https://example.net/a",
+    region: "IE",
     score: 15,
     rows: [
       ["Uses a well-known site to send you somewhere else", 15],
@@ -1249,6 +1386,15 @@ const cases: Array<{ label: string; url: string; region?: string; original?: str
       ["No secure connection (no HTTPS)", 15],
       ["Has a word like login, verify or secure in it", 10],
       ["The points add up to 120", -20],
+    ],
+  },
+  {
+    label: "Together, for the order of the rows: a brand and an accent",
+    url: "https://paypal-münchen.com/a",
+    score: 55,
+    rows: [
+      ["Uses the name \"paypal\" in a web address that isn't theirs", 45],
+      ["Uses letters from outside the English alphabet", 10],
     ],
   },
   {
