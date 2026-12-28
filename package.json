@@ -22,6 +22,7 @@
     "build:mcp": "npm run build --workspace @veriguard/mcp",
     "test": "NODE_OPTIONS=--disable-warning=DEP0205 vitest run",
     "test:watch": "NODE_OPTIONS=--disable-warning=DEP0205 vitest",
+    "signals": "NODE_OPTIONS=--disable-warning=DEP0205 vitest run __tests__/signalInventory.test.ts --update",
     "seed": "NODE_OPTIONS=--disable-warning=DEP0205 npx tsx scripts/seed-db.ts",
     "region-demand": "NODE_OPTIONS=--disable-warning=DEP0205 npx tsx scripts/region-demand.ts",
     "check-calendar": "NODE_OPTIONS=--disable-warning=DEP0205 npx tsx scripts/check-calendar-sources.ts",

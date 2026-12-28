@@ -216,6 +216,7 @@ That tells a future reader what they need and points nowhere.
 npm run dev           ← Start dev server (http://localhost:3000)
 npm test              ← Run Vitest tests (run before committing)
 npm run lint          ← ESLint (Next 16.5 + strict react-hooks rules)
+npm run signals       ← Re-record the signal inventory after changing a signal
 npm run seed          ← Seed the database
 npm run build         ← Production build
 npm run check-readme  ← Which READMEs are behind the code they document
