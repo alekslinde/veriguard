@@ -719,8 +719,10 @@ describe("reads makes overlap and missing inputs visible", () => {
       "Your va benefits claim assistance is ready.",
       "Our bank details have changed. Pay the $2 processing fee.",
       "CoinSpot: your card is in the post. Any questions, call us on 1800 123 456.",
+      "Your PayPal account was charged $399. To cancel this order, ring 1800 123 456.",
+      "Dear customer, your receipt.svg is attached.",
     ];
-    for (const def of SIGNALS.filter((d) => runsOn(d, "sms"))) {
+    for (const def of SIGNALS.filter((d) => runsOn(d, "sms") || runsOn(d, "email"))) {
       const undeclared = new Set<string>();
       for (const text of texts) {
         const full = ctx({
@@ -731,6 +733,7 @@ describe("reads makes overlap and missing inputs visible", () => {
           rewardsAndAsks: { rewards: [], asks: [], services: [], friendlyApps: new Set<string>() },
           links: { first: "https://example.com/a", suspicious: true },
           whoIsNamed: { agencies: ["ato"], claimsAgency: true, brand: "named", leadsToBrand: true },
+          headers: parseEmailHeaders("From: Notices <notices@example.org>"),
         });
         def.evaluate(
           new Proxy(full, {
@@ -930,6 +933,13 @@ describe("every channel is named", () => {
 // Structural, like `emailDiscount`'s list check and for the same reason: the
 // claim is about the entry point's source, and the alternative is a comment.
 describe("a declared channel is a channel some entry point actually scores", () => {
+  /** Only an email has these, so `checkEmail` scores them, after the discount. */
+  const emailList = (idPrefix: string, list: string) => ({
+    idPrefix,
+    helper: "addMatcherCompositeSignals",
+    viaVariable: [] as Channel[],
+    list,
+  });
   const keywordList = (idPrefix: string, list: string) => ({
     idPrefix,
     helper: "addKeywordSignals",
@@ -959,7 +969,8 @@ describe("a declared channel is a channel some entry point actually scores", () 
     viaVariable: Channel[];
     /**
      * The list a shared helper is handed. The keyword rules all go through
-     * `addKeywordSignals`, so its calls are told apart by this argument.
+     * `addKeywordSignals`, and the email rules through `addMatcherCompositeSignals`,
+     * so their calls are told apart by this argument.
      */
     list?: string;
   }> = [
@@ -1008,6 +1019,11 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("code.", "CODE_HANDOVER_SIGNALS"),
     keywordList("held.", "HELD_MONEY_SIGNALS"),
     keywordList("typo.", "TYPO_SIGNALS"),
+    emailList("sender.", "SENDER_SIGNALS"),
+    emailList("greeting.", "GREETING_SIGNALS"),
+    emailList("attachment.", "ATTACHMENT_SIGNALS"),
+    emailList("device.", "DEVICE_CODE_SIGNALS"),
+    emailList("bill.", "FAKE_BILL_SIGNALS"),
   ];
 
   /** The channel a call names: the literal, or the variable it passes on. */
@@ -1083,10 +1099,15 @@ describe("a declared channel is a channel some entry point actually scores", () 
   // and a keyword rule outside keeps points it should lose. A name that waits is
   // inside and still declares none, because its row is exempt once settled.
   const exemptOnceSettled = ["agency.named", "brand.named"];
-  it.each(helpers)("$idPrefix signals declare the email weight their pass gives them", ({ idPrefix, list }) => {
+  it.each(helpers)("$idPrefix signals declare the email weight their pass gives them", ({ idPrefix, helper }) => {
     for (const def of SIGNALS.filter((d) => d.id.startsWith(idPrefix) && runsOn(d, "email"))) {
-      const share = list === undefined || exemptOnceSettled.includes(def.id) ? 1 : KEYWORD_EMAIL_SHARE;
-      expect(weightFor(def, "email"), def.id).toBe(weightFor(def, "sms") * share);
+      // With no text-message weight there is nothing to compare, and nothing to discount.
+      if (!runsOn(def, "sms")) {
+        expect(helper, def.id).not.toBe("addKeywordSignals");
+        continue;
+      }
+      const discounted = helper === "addKeywordSignals" && !exemptOnceSettled.includes(def.id);
+      expect(weightFor(def, "email"), def.id).toBe(weightFor(def, "sms") * (discounted ? KEYWORD_EMAIL_SHARE : 1));
     }
   });
 });
