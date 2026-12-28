@@ -255,7 +255,8 @@ const cases: Array<{
     fires: "callback",
     text: "CoinSpot: Your withdrawal of $1,249.00 was processed. If you did not authorise this, call 1800 035 544 to cancel.",
     sms: 50,
-    email: 50,
+    // By email it is a fake bill as well.
+    email: 95,
     custom: 10,
   },
   {
