@@ -102,9 +102,9 @@ the time — rewriting it to match the outcome destroys that.
 
 ## The Region coverage table and the rotation
 
-Every roadmap carries a `## Region coverage` table, one row per region pack. A
-row naming two regions (`IN, JP`) is not read, so both would count as not
-researched:
+Every roadmap carries a `## Region coverage` table. A row naming two regions
+(`IN, JP`) is not read, so both would count as not researched. Give each region
+pack a row of its own:
 
 ```markdown
 ## Region coverage
@@ -594,7 +594,7 @@ signal when the review did not happen.
 
 **Registered is not the same as read.** Every supported region now has a tier-1
 source, but the registry is mostly a citation list rather than a feed: 11 of 71
-tier-1 sources publish one the brief can poll, and the rest are checked by hand
+tier-1 sources (retired ones aside) publish one the brief can poll, and the rest are checked by hand
 with reachability the only thing automated. A region showing tier-1 coverage
 here has an authority worth citing — unless that authority carries a `feed:`,
 it does not mean anything has been read from it this cycle.
