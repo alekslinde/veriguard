@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Loads report mock data from JSON file and computes derived stats
-import mockData from "./mock-data.json" assert { type: "json" };
+import mockData from "./mock-data.json" with { type: "json" };
 import { FeedStats, PublicReport } from "@/lib/reportStore";
 
 const NOW = Date.now();
