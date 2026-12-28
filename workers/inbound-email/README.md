@@ -1,6 +1,6 @@
 # Inbound Email Worker
 
-*Last reviewed: 2026-12-22.*
+*Last reviewed: 2026-12-28.*
 
 Receives forwarded suspicious emails at `check@<domain>`, sends the raw message
 to the Next app's `/api/inbound` for analysis, and replies to the forwarder with
@@ -143,7 +143,7 @@ value silently reverts at the next deploy.
 Every way a forward can die now says so in the Worker's logs
 (`npx wrangler tail`, or the dashboard's live logs). A healthy forward logs only
 its `inbound References entries: N, auth: [...], envelope: ...` line (plus
-`inbound truncated: ...` when it was over the size cap), so any *warning or
+`inbound truncated: ...` when it was over the size cap), so a *warning or
 error* here is the diagnosis.
 
 In `auth:`, each bracket is one server's authentication verdicts, labelled
@@ -154,11 +154,16 @@ decides whether a reply is allowed.
 | Log line | Means |
 | --- | --- |
 | `inbound webhook rejected: HTTP 401 … INBOUND_SECRET likely does not match` | The three copies of the secret have drifted. See above. |
-| `inbound webhook rejected: HTTP 5xx` | The app is up but erroring — check the app's own logs for `inbound analysis failed`. |
+| `inbound webhook rejected: HTTP 5xx` | The app's host is up but the route itself failed — check the app's own logs. |
 | `inbound webhook unreachable` | Wrong `INBOUND_WEBHOOK_URL`, or the app is down. |
 | `inbound skipped by API: rate-limited` | Working as intended — the per-sender budget. |
+| `inbound skipped by API: analysis-error` | The analysis threw. The app answers 200 so that mail never bounces; its own logs have the error, as `inbound analysis failed`. |
 | `reply refused by the mail platform (inbound References entries: N, auth: [...], envelope: ..., fresh-send eligible: ...)` | The platform declined the reply and reports several distinct causes through one error, so it passes that wording through rather than naming one. Everything measured rides along. Read the `receiver` set first: `dmarc=fail` there is the DMARC condition. A `References` count over 100 is the chain condition. See *When NO reply is sent*. |
 | `inbound dropped: raw message empty or unreadable` | There was nothing to send to the API. |
+
+One warning is not about a missing reply: `delivery confirmation rejected` or
+`delivery confirmation failed` means the reply went out, but the app was not
+told, so that check is missing from the public count.
 
 Silence in the Worker's log while mail still goes unanswered means the message
 never reached the Worker — check the Email Routing rule binding

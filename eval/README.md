@@ -1,6 +1,6 @@
 # Corpus eval
 
-*Last reviewed: 2026-12-23.*
+*Last reviewed: 2026-12-28.*
 
 Aggregate quality measurement for the detection engine. Run it with:
 
@@ -28,9 +28,8 @@ gate green and useless.
 The runner calls `checkContent` — the same entrypoint as
 `app/api/check/route.ts`, which also scores the email inside a forward or an
 encoded source — and reduces the resulting cards to the worst verdict,
-because that is the one a user acts on. Measuring the per-type checkers instead
-understates the engine: a message whose only signal is the hostname scores 0 as
-a message and 85 as a URL card.
+because that is the one a user acts on. Calling a per-type checker directly
+would measure a result no user is shown.
 
 Two things are deliberately excluded so a run is reproducible:
 
@@ -401,8 +400,8 @@ waved the case through, and the composite padded above a `From:` line after all.
 
 Eight violations across four cases, all the same shape: `likely_scam (100) →
 suspicious (38)`, with the drop landing entirely on the padding step. The signal
-lost was *"Sender claims to be official but domain doesn't match"* — the
-impersonation row the email path derives from headers. On `au-sms-0007` the
+lost was the impersonation row the email path derives from headers, today worded
+*Says it's from "…", but the address is …*. On `au-sms-0007` the
 forward first *raised* the score 60 → 82, which is the wrapper correctly adding
 signal, before padding took it to 42.
 
@@ -513,7 +512,8 @@ false positive costs most: telling someone a real ATO message is a scam teaches
 them to distrust the verdict *and* the sender.
 
 Seven of the ten flagged when first written; all ten score clean now (see *The
-false-positive work* below). The signals responsible were:
+false-positive work* below). The signals responsible, in the wording they had
+then, were:
 
 - **"Claims to be from a government agency" (+25)** fired on any mention of the
   agency, including genuine mail from it. Every real ATO message says "ATO".
@@ -567,10 +567,11 @@ a *verdict*. It scores safe now.
 
 **Read this as a record of what changed in the engine, not as a measurement.**
 The numbers below are what the corpus showed before and after a specific piece
-of work; the interval on the "after" figure reaches 12% against 29 benign cases,
-which is why the thresholds were withdrawn and why neither number belongs in a
-claim. What is durable here is the *diagnosis* — three signals that fired on a
-message's subject rather than on anything wrong with it.
+of work; the interval on the "after" figure reaches 12% against the 29 AU benign
+cases there were then, which is why the thresholds were withdrawn and why
+neither number belongs in a claim. What is durable here is the *diagnosis* —
+three signals that fired on a message's subject rather than on anything wrong
+with it.
 
 Against the AU benign corpus the flagged share went from 41.4% to 0.0% [0-12].
 All three causes were found by the sender-template cases:
