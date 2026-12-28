@@ -4,7 +4,7 @@ A no-nonsense scam detector. Paste a suspicious link, text message, phishing ema
 
 Detection is region-aware: local government domains, banks, phone number formats, and the scams actually in circulation, with full coverage for Australia, the UK, US, New Zealand and Ireland.
 
-*Last reviewed: 2026-12-23.*
+*Last reviewed: 2026-12-28.*
 
 ---
 
@@ -19,7 +19,7 @@ Under the hood it runs:
 
 - **Links** — checks URLs against a live malware/phishing blocklist ([URLhaus](https://urlhaus.abuse.ch), from abuse.ch), URL-shortener expansion, suspicious TLDs, IP-address hosting, typosquatted brand domains, and phishing keywords. Defanged links (`hxxp://evil[.]tk`) and schemeless ones (`evil.tk/login`) are recognised too, so sharing a link safely doesn't cost you the check. The blocklist needs an abuse.ch Auth-Key (see [Running locally](#running-locally)), and it does not match on hosts that serve files for anyone, such as `github.com` or `drive.google.com` ([`lib/sharedHosts.ts`](lib/sharedHosts.ts)).
 - **Text messages** — urgency language, reward bait, requests for sensitive info, embedded suspicious links, and government-agency impersonation.
-- **Emails** — all the message checks plus sender-domain analysis, generic greetings, and **email authentication** (SPF / DKIM / DMARC) parsed straight from the raw headers. Forwarded emails are unwrapped back to the original scam, and **tracking pixels** are detected and flagged — both in the app pipeline around the scorer.
+- **Emails** — all the message checks plus sender-domain analysis, generic greetings, and **email authentication** (SPF / DKIM / DMARC) parsed straight from the raw headers. Forwarded emails are unwrapped back to the original scam, encoded and HTML bodies are read as the recipient would see them, and the worst result counts. **Tracking pixels** are detected and flagged. All of that happens in the app pipeline around the scorer.
 - **Phone numbers** — line-type detection (mobile / fixed / VoIP / premium / free-call), region-specific premium-rate ranges, wangiri (one-ring) and premium-rate country risk, and spoofing-risk notes.
 
 **Screenshots and QR codes:** drop or upload an image and it'll try to decode a QR code first (client-side via jsQR), then fall back to OCR (Tesseract.js) to pull out the text — then run all the checks above on whatever it finds. **Both run on your own device** — the image never leaves it. A server-side OCR fallback exists for browsers that can't run the WASM engine — or when on-device processing fails or times out.
@@ -133,10 +133,12 @@ a release ships.
 ### Handy commands
 
 ```bash
-npm test         # run the Vitest suite
-npm run lint     # ESLint (Next core-web-vitals + TypeScript)
-npm run seed     # seed the database with sample reports
-npm run build    # production build
+npm test           # run the Vitest suite
+npm run typecheck  # check the types
+npm run lint       # ESLint (Next core-web-vitals + TypeScript)
+npm run eval       # score the example corpus (see eval/README.md)
+npm run seed       # seed the database with sample reports
+npm run build      # production build
 ```
 
 ---
@@ -156,11 +158,11 @@ npm run build    # production build
 
 ## Detection logic
 
-All scam detection is **rule-based** and runs in [`packages/detect/`](packages/detect/) — chiefly [`scamDetector.ts`](packages/detect/src/scamDetector.ts), with [`phoneIntel.ts`](packages/detect/src/phoneIntel.ts), [`emailHeaders.ts`](packages/detect/src/emailHeaders.ts), [`urlSanitizer.ts`](packages/detect/src/urlSanitizer.ts), and the per-country signal data in [`packages/detect/src/regions/`](packages/detect/src/regions/). It uses keyword lists, domain allowlists/denylists, regex patterns, and a weighted scoring system. **No models in the scoring path today** — and no user content sent anywhere for scoring. ML, NLP or LLM help is on the table wherever it can meet that same privacy bar.
+All scam detection is **rule-based** and runs in [`packages/detect/`](packages/detect/) — chiefly [`scamDetector.ts`](packages/detect/src/scamDetector.ts), with [`phoneIntel.ts`](packages/detect/src/phoneIntel.ts), [`emailHeaders.ts`](packages/detect/src/emailHeaders.ts), [`urlSanitizer.ts`](packages/detect/src/urlSanitizer.ts), and the per-country signal data in [`packages/detect/src/regions/`](packages/detect/src/regions/). It uses keyword lists, domain allowlists/denylists, regex patterns, and a weighted scoring system. **No models in the scoring path today** — and no user content sent to any third party for scoring. ML, NLP or LLM help is on the table wherever it can meet that same privacy bar.
 
 The educational modules — [`threatRadar.ts`](lib/threatRadar.ts) and [`scamCalendar.ts`](lib/scamCalendar.ts) — are deliberately kept out of that path. Neither is imported by the scorer.
 
-The only outbound calls are to fixed, trusted infrastructure — the URLhaus blocklist (abuse.ch) and HEAD requests to a whitelist of known URL-shortener hosts to expand short links. Neither involves sending the content you paste off-device for analysis.
+A check on the website is scored on Veriguard's own server and not kept; the browser extension scores on your device. The only outbound calls scoring makes are to fixed, trusted infrastructure — the URLhaus blocklist (abuse.ch) and HEAD requests to a whitelist of known URL-shortener hosts to expand short links. Neither sends what you paste to anyone for analysis: the blocklist is downloaded whole, and a shortener is asked only about its own link.
 
 **That promise is enforced, not just stated.** [`__tests__/privacyInvariant.test.ts`](__tests__/privacyInvariant.test.ts) runs the real engine over real scam inputs with the network intercepted and fails the build if any host from the submitted content, other than an allowlisted URL shortener, is contacted; a lint rule bans Node's network modules from the detector entirely, covering the DNS and socket paths the test can't see. The engine takes its network transport as an argument, so with none supplied it cannot reach the network at all.
 
