@@ -97,7 +97,9 @@
 //      Those run after the discount, so each declares one bare weight. Last came
 //      the rules about a link's address (`signals/linkAddress`,
 //      `signals/linkBrands`). They read the link as parsed, so it arrives on the
-//      context too, with whether it is on the live list (`address`).
+//      context too, with whether it is on the live list (`address`). What an email's
+//      headers contradict among themselves (`signals/headerChecks`) had been one sum
+//      over several rows, so the first row showed all of its points.
 //
 // Remaining:
 //
@@ -174,6 +176,7 @@ import { DEVICE_CODE_SIGNALS } from "./signals/deviceCode";
 import { GREETING_SIGNALS, SENDER_SIGNALS } from "./signals/emailSender";
 import { FAKE_BILL_SIGNALS } from "./signals/fakeBill";
 import { FAMILY_IMPERSONATION_SIGNALS } from "./signals/familyImpersonation";
+import { HEADER_SIGNALS } from "./signals/headerChecks";
 import { HELD_MONEY_SIGNALS } from "./signals/heldMoney";
 import { INVESTMENT_TIP_SIGNALS } from "./signals/investmentTip";
 import { JOB_OFFER_SIGNALS } from "./signals/jobOffers";
@@ -729,11 +732,10 @@ export function unsatisfiableReads(
  * the rules about calling (`signals/callAsks`), and the rest of what a message says
  * (`signals/messageTricks`, `signals/jobOffers`, `signals/codeHandover`,
  * `signals/heldMoney`). The rules only an email has are in as well
- * (`signals/emailSender`, `signals/attachments`, `signals/deviceCode`,
- * `signals/fakeBill`), except what its headers contradict among themselves, which
- * `analyseEmailIdentities` scores. The rules about a link's address are in too
- * (`signals/linkAddress`, which holds the enrolment host as well, so that the rows
- * keep their order). What `scamDetector.ts` still scores are questions about the
+ * (`signals/emailSender`, `signals/headerChecks`, `signals/attachments`,
+ * `signals/deviceCode`, `signals/fakeBill`). The rules about a link's address are in
+ * too (`signals/linkAddress`, which holds the enrolment host as well, so that the
+ * rows keep their order). What `scamDetector.ts` still scores are questions about the
  * finished list, and a link that can't be read at all.
  */
 export const SIGNALS: readonly SignalDef[] = [
@@ -776,6 +778,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...HELD_MONEY_SIGNALS,
   ...TYPO_SIGNALS,
   ...SENDER_SIGNALS,
+  ...HEADER_SIGNALS,
   ...GREETING_SIGNALS,
   ...ATTACHMENT_SIGNALS,
   ...DEVICE_CODE_SIGNALS,

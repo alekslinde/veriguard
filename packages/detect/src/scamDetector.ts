@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Aleksandr Linde
 // SPDX-License-Identifier: Apache-2.0
 
-import { parseEmailHeaders, analyseEmailIdentities, domainOf } from "./emailHeaders";
+import { parseEmailHeaders, domainOf } from "./emailHeaders";
 import { extractIdentifiers, normaliseForAnalysis, defang, refang, isDefanged, normaliseUnicode, stripTrailingPunctuation, withScheme } from "./urlSanitizer";
 import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
@@ -34,6 +34,7 @@ import { GREETING_SIGNALS, SENDER_SIGNALS } from "./signals/emailSender";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FAKE_BILL_SIGNALS } from "./signals/fakeBill";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
+import { HEADER_SIGNALS } from "./signals/headerChecks";
 import { LINK_ADDRESS_SIGNALS, NESTED_URL_PARAM } from "./signals/linkAddress";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { CALL_SIGNALS } from "./signals/callAsks";
@@ -169,8 +170,8 @@ class Signals {
   }
 
   /**
-   * Fold in a sub-result (the SMS pass over an email body, the header identity
-   * check). Its reasons keep their own wording, and `discount` divides the
+   * Fold in a sub-result (the SMS pass over an email body, a link inside free
+   * text). Its reasons keep their own wording, and `discount` divides the
    * sub-total across them in proportion to what each contributed, so the rows
    * still sum to the weighted score the caller adds. A sub-result that carries
    * no signals of its own falls back to one row holding the whole amount.
@@ -1394,7 +1395,7 @@ function pointsOnlyAtNamedBrand(
  * NOT a claim that the sender is authentic — nothing here verifies SPF or DKIM,
  * and a spoofed From would pass. That is why it only ever suppresses a signal
  * that would otherwise misfire and never lowers a score by itself; header-based
- * spoofing is caught separately by analyseEmailIdentities.
+ * spoofing is caught separately, by `signals/headerChecks`.
  */
 function isOwnDomainSender(
   channel: "sms" | "email",
@@ -2062,7 +2063,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
 
   // What the headers contradict among themselves: a brand in the display name, a
   // Reply-To or Return-Path that goes elsewhere, and failed checks for faked senders.
-  sig.merge("sender", analyseEmailIdentities(headers), 1);
+  addMatcherCompositeSignals(sig, text, PACK, "email", HEADER_SIGNALS, { headers });
 
   addMatcherCompositeSignals(sig, text, PACK, "email", GREETING_SIGNALS);
   addMatcherCompositeSignals(sig, text, PACK, "email", ATTACHMENT_SIGNALS);

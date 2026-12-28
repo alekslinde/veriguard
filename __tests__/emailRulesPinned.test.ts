@@ -702,7 +702,7 @@ const cases: Array<{ label: string; text: string; region?: string; score: number
     label: "Together, for the order of the rows: everything, with Reply-To",
     text: "From: Medicare <a@example.tk>\nReply-To: b@example.net\nSubject: hi\n\nDear Customer, hello.",
     score: 100,
-    rows: [[AGENCY, 25, "message"], [ENDING, 30, "sender"], [PRETENDS, 40, "sender"], [REPLY_TO, 80, "sender"], [MASKED, 0, "sender"], [NO_NAME, 15, "sender"]],
+    rows: [[AGENCY, 25, "message"], [ENDING, 30, "sender"], [PRETENDS, 40, "sender"], [REPLY_TO, 40, "sender"], [MASKED, 40, "sender"], [NO_NAME, 15, "sender"]],
   },
   {
     label: "Together, for the order of the rows: with a linked picture",
