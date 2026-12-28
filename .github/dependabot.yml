@@ -27,6 +27,13 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
+    ignore:
+      # typescript-eslint, which eslint-config-next brings in, accepts
+      # TypeScript below 6.1, so npm refuses to install anything newer. Remove
+      # this once its peer range moves. The worker below has no ESLint, and is
+      # already on 7.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
     groups:
       production-minor-patch:
         dependency-type: "production"

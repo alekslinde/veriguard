@@ -17,6 +17,9 @@
     // future `document` or `window` reference fails the build here even though
     // the root config, which includes dom for the app, would accept it.
     "lib": ["ES2022"],
+    // `URL` and `AbortSignal`, which Node and every browser have. TypeScript 6
+    // no longer picks up installed `@types` packages unless they are named.
+    "types": ["node"],
     "module": "ESNext",
     // Declarations are emitted with whatever specifiers the source wrote, so
     // "Bundler" here produced `.d.ts` files full of extensionless relative

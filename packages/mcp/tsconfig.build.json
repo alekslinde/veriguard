@@ -12,6 +12,9 @@
     // global a compile error here rather than a runtime failure in someone's
     // MCP client.
     "lib": ["ES2022"],
+    // TypeScript 6 no longer picks up installed `@types` packages unless they
+    // are named.
+    "types": ["node"],
     "module": "ESNext",
     // "Bundler" matches how the source is written and is correct here in a way
     // it is not for the engine: this package is bundled, so the emitted entry
