@@ -84,6 +84,7 @@
 {"id":"splice.wording","reads":["original"],"channels":["sms","email","custom"],"weights":{"url":0,"sms":25,"email":25,"phone":0,"custom":25},"kind":"structural","supersedes":[],"waits":false},
 {"id":"task.payment","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":40,"email":40,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"typo.common","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":10,"email":7,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
+{"id":"upfront.job","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":35,"email":35,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"upfront.loan","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":35,"email":35,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"upfront.prize","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":35,"email":35,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"upfront.removal","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":35,"email":35,"phone":0,"custom":0},"kind":"epistemic","supersedes":[],"waits":false},

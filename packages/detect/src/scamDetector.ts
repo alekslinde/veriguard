@@ -1676,7 +1676,7 @@ function addCoercionScriptSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, COERCION_SCRIPT_SIGNALS);
 }
 
-/** A payment demanded before a prize or loan, or to avoid removal. */
+/** A payment demanded before a prize, a loan or a job, or to avoid removal. */
 function addUpfrontFeeSignals(
   sig: Signals,
   text: string,
@@ -1958,7 +1958,7 @@ export function checkSms(
 
   addKeywordSignals(sig, text, PACK, HELD_MONEY_SIGNALS, channel);
 
-  // Pay first to get a prize or a loan, or to stay in the country — see
+  // Pay first to get a prize, a loan or a job, or to stay in the country — see
   // `signals/upfrontFee`. Skipped on email like the other registry composites.
   if (channel !== "email") {
     addUpfrontFeeSignals(sig, text, PACK, channel);

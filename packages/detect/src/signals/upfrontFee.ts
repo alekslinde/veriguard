@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Pay a little first, to get something or to avoid something (probed
-// 2026-12-24). Three stories around one demand:
+// 2026-12-24). Four stories around one demand:
 //
 //   · A prize that needs postage, tax or a fee before it is sent.
 //   · A loan or grant that is approved, once you pay something up front.
+//   · A job that is yours, once you pay for the registration, the uniform or the
+//     check (#652). What tells it from a new starter's real costs is in `jobFee`.
 //   · Removal from the country, unless a charge is settled.
 //
 // Lost money that has been "found" is the same trick, and is scored beside the
@@ -22,12 +24,14 @@
 // one more row (a link, a deadline, prize wording) makes it a likely scam. A bare
 // number, so the email discount never applies.
 
+import { asksFeeForJob } from "../jobFee";
 import type { SignalDef } from "../signalRegistry";
 import { row, said, sentences, WARNS_OF_SCAM } from "./shared";
 import { withoutWarnings } from "./warnings";
 
 export const PRIZE_FEE_FLAG = "Says you won something, but you have to pay to get it";
 export const LOAN_FEE_FLAG = "Offers you a loan or grant, but you have to pay first";
+export const JOB_FEE_FLAG = "Offers you a job, but you have to pay to get it";
 export const REMOVAL_FEE_FLAG = "Threatens to remove you from the country unless you pay";
 
 const COST =
@@ -100,6 +104,18 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
         `${LOAN_FEE_FLAG} — a real lender takes its fees out of the loan or adds them to the repayments. If you pay first, the loan never comes. Look the lender up on your financial regulator's register.`,
       );
     },
+  },
+  {
+    id: "upfront.job",
+    reads: ["original"],
+    channels: ["sms", "email"],
+    weight: 35,
+    kind: "structural",
+    evaluate: (ctx) =>
+      row(
+        asksFeeForJob(withoutWarnings(said(ctx), WARNS_OF_SCAM)),
+        `${JOB_FEE_FLAG} — a real employer pays you, and doesn't charge for registration, training or a uniform before you start. If a job needs a licence or a police check, you pay the office that issues it, not the recruiter. Look up the employer yourself and ask if the job is real.`,
+      ),
   },
   {
     id: "upfront.removal",

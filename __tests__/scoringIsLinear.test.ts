@@ -92,6 +92,15 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "you have won your loan pay the need $9 avoid unless located the money ".repeat(Math.ceil(n / 70)),
   },
   {
+    // The job comes first, or the rule stops before it looks for a payment.
+    label: "repeated openings of a paid-for job",
+    build: (n) => "You're hired. " + "selected for application for a pay fee N3 need $9 deposit salary not you ".repeat(Math.ceil(n / 73)),
+  },
+  {
+    label: "repeated sums and payment methods in a job message",
+    build: (n) => "New hires. " + "N3 $9 fee sort code iban need cover zelle will be $5 to $6 ".repeat(Math.ceil(n / 60)),
+  },
+  {
     label: "repeated openings of a hurried payment",
     build: (n) =>
       "anydesk read your pc is pay supplier i'm in a flat can't show send the i paid upgrade pay with "
