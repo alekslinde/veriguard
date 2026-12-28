@@ -107,7 +107,7 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     label: "runs of blanks and slashes inside a link",
     build: (n) => {
       const run = (part: string) => part.repeat(Math.ceil(n / 4 / part.length));
-      return `https://a.example/?u=${run("%20")}x&v=${run("/")}&w=/${run("%09")}x&y=${run("/%09")}&${run("z=//")}`;
+      return `https://a.example/?u=${run("%20")}x&v=${run("/")}&w=/${run("%09")}x&y=${run("/%09")}&${run("z=//")}&${run("http:")}`;
     },
   },
   {

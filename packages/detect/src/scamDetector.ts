@@ -785,9 +785,10 @@ function stripListManagementHeaders(raw: string): string {
  *
  * Without a scheme it is read as a browser reads it. Two slashes or more, either
  * way round, start a host in any alphabet, and blanks before or between them are
- * skipped.
+ * skipped. After a scheme the slashes can be missing: "http:evil.tk" is a site, and
+ * "http:8080" a port.
  */
-const ADDRESS_INSIDE = /(?=https?:[\\/])|(?<==)(?=[\0- ]*[\\/][\t\n\r]*[\\/][\\/\t\n\r]*[^\s\\/&?#=])/i;
+const ADDRESS_INSIDE = /(?=https?:(?:[\\/]|(?!\d{0,5}(?:[\s\\/&?#]|$))))|(?<==)(?=[\0- ]*[\\/][\t\n\r]*[\\/][\\/\t\n\r]*[^\s\\/&?#=])/i;
 
 /** What stands in front of the host there. */
 const BEFORE_HOST = /^[\0- \\/]+/;
