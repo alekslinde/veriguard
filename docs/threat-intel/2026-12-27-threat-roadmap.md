@@ -94,7 +94,7 @@ each region's tier-1 authorities, not from the brief.
 3. **[AU]** Seed `au.ts`'s `brandMentions` with the Australian charity
    names the ACNC's December warning names as impersonated (Australian
    Red Cross, Vinnies/St Vincent de Paul, Salvation Army) — the AU half
-   of item 2, measured today at `safe 10` → `likely_scam 45` using the
+   of item 2, measured today at `suspicious 25` → `likely_scam 45` using the
    existing brand-mention mechanism alone, before BASE-2 even ships.
 4. **[US]** Set `authorityMessagingAppFlag` on `us.ts`, citing the
    SSA's own 1 Nov 2026 consumer alert ("government employees will
@@ -134,8 +134,8 @@ in three comments — `signals/bankDetailAsks.ts:60`,
 strings or logic).
 Measured: `checkSms("Red Cross urgently needs your Christmas donation
 to help flood victims. Please donate now: https://redcross-giving-au.com",
-undefined, "AU")` → `safe 10` (the lone "urgent" hit). See AU-1 in the
-proposals table.
+undefined, "AU")` → `suspicious 25` (10 for the "urgent" hit, 15 for the
+plain link). See AU-1 in the proposals table.
 
 **Checked and already covered, no new proposal:** the ASIC
 eToro-impersonation ring (AU-1 from the 2026-12-20 cycle — confirmed
@@ -333,10 +333,10 @@ should move under the proposed gate.
 
 Before (no entry): `checkSms("Red Cross urgently needs your Christmas
 donation to help flood victims. Please donate now:
-https://redcross-giving-au.com", undefined, "AU")` → `safe 10`.
+https://redcross-giving-au.com", undefined, "AU")` → `suspicious 25`.
 After (local-copy edit, reverted before commit): `likely_scam 45` — the
-existing brand-mention mechanism settles the deferred urgency hit (+10)
-against the new brand credit (+20) and the link (+15).
+existing brand-mention mechanism adds the new brand credit (+20) to the
+urgency hit (+10) and the link (+15).
 
 **Acceptance criteria:** the lure above should reach `likely_scam`
 once the names are added — met today by the brand-mention mechanism
