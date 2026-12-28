@@ -9,7 +9,7 @@ a message without sending it anywhere.
 
 Documentation: [veriguard.app/packages](https://veriguard.app/packages).
 
-*Last reviewed: 2026-12-27.*
+*Last reviewed: 2026-12-28.*
 
 ```bash
 npm install @veriguard/detect
@@ -105,8 +105,8 @@ src/
                         asked to call; the rest of what a message says, such
                         as QR codes, easy jobs and codes to pass on; and an
                         email's sender, greeting, attachments, sign-in codes
-                        and fake bills. The rules about a link's address are
-                        still scored in scamDetector.ts.
+                        and fake bills. `linkAddress.ts` is everything the url
+                        channel scores.
                         `warnings.ts` sets a warning about a scam aside, so
                         that a rule reads only the rest of the message
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
@@ -115,6 +115,7 @@ src/
                         and any forwarding or quoting wrapper
   senderClaim.ts      ← whether an email claims to be from an organisation, or only names it
   organisationHosts.ts ← whether a host belongs to an organisation the region lists
+  brandAddress.ts     ← whose name a web address carries, and whether it is theirs
   looseMatch.ts       ← finds a listed name inside a longer word, whatever the spacing
   svgFiles.ts         ← whether an email sends an .svg file, or only shows one as a logo
   hostname.ts         ← one spelling of a hostname, so that "Evil.tk." and "evil.tk" compare equal

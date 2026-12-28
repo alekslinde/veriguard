@@ -3,11 +3,11 @@
 
 // A signal as a value, not a call site.
 //
-// Scoring started out inline, and some of it still is: `sig.add` sites spread across
-// near-parallel `check*` functions in scamDetector.ts. A signal there is not
-// a thing you can hold — it is a few lines in the middle of a large function —
-// and anything that needs to reason about signals *as a set* has to reconstruct
-// them by reading code. Three recurring defect classes share that one root:
+// Scoring started out inline: `sig.add` sites spread across near-parallel
+// `check*` functions in scamDetector.ts. A signal there was not a thing you could
+// hold — it was a few lines in the middle of a large function — and anything that
+// needed to reason about signals *as a set* had to reconstruct them by reading
+// code. Three recurring defect classes shared that one root:
 //
 //   · **A blanket channel multiplier.** The email path scores the body at 0.7×,
 //     which is right for keyword-frequency signals and wrong for a gated
@@ -27,7 +27,7 @@
 // a signal declare its channels, its weight and its inputs, and all three defect
 // classes stop being expressible.
 //
-// ## Status: the phone channel and every gated composite that had an exemption
+// ## Status: every rule with a weight of its own
 //
 // Incremental extraction, smallest surface first. Done:
 //
@@ -76,8 +76,6 @@
 //      merge, which is what keeps "a weight read from the registry is the weight
 //      that reaches the score" true rather than merely intended.
 //
-// Remaining:
-//
 //   4. The remaining single-condition signals, a list at a time. Begun with the
 //      rules that need only their own list (`signals/listedPhrases`), then the
 //      reward and request words, whose shared judgements arrive on the context
@@ -96,8 +94,13 @@
 //      kept to one number, applied once. Then the rules only an email has: its
 //      sender (`signals/emailSender`), attachments (`signals/attachments`), a
 //      sign-in code (`signals/deviceCode`) and a fake bill (`signals/fakeBill`).
-//      Those run after the discount, so each declares one bare weight. The rules
-//      about a link's address are left.
+//      Those run after the discount, so each declares one bare weight. Last came
+//      the rules about a link's address (`signals/linkAddress`,
+//      `signals/linkBrands`). They read the link as parsed, so it arrives on the
+//      context too, with whether it is on the live list (`address`).
+//
+// Remaining:
+//
 //   5. Serialise the registry in CI as the signal inventory.
 //
 // ## The order-dependence question, answered
@@ -198,7 +201,7 @@ import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
-import { ENROLMENT_HOST_SIGNALS } from "./signals/enrolmentHost";
+import { LINK_ADDRESS_SIGNALS } from "./signals/linkAddress";
 import { SMALL_FEE_SIGNALS } from "./signals/smallFee";
 import { SPLICED_WORDING_SIGNALS } from "./signals/splicedWording";
 import { TASK_PAYMENT_SIGNALS } from "./signals/taskPayment";
@@ -272,6 +275,8 @@ export type Reads =
   | "matches"
   /** Which reward and request words count, as `rewardsAndAsks` decided it. */
   | "rewardsAndAsks"
+  /** The link being judged, as parsed, and what the entry point knows about it. */
+  | "address"
   /** The message's links, as the link scorer judged them. */
   | "links"
   /** Which agencies and brands are named, as `whoIsNamed` decided it. */
@@ -343,6 +348,26 @@ export interface Context {
   hostname?: string;
   /** The full lowercased URL, when one was parsed. */
   url?: string;
+  /**
+   * The link being judged. Only the url channel has one. A message's links are
+   * judged there first, and arrive as `links`.
+   *
+   * `hostname` and `url` are lowercased for matching, which loses what some rules
+   * read: the case of a path, the scheme, the length. `original` holds the link as
+   * the reader saw it, before `new URL()` encoded its letters.
+   */
+  address?: {
+    /** As parsed. */
+    url: URL;
+    /** The text that was parsed: trimmed, and given a scheme if it had none. */
+    text: string;
+    /** Whether an email security service had changed the link. This is the one inside. */
+    wrapped: boolean;
+    /** Whether the live blocklist has this host. */
+    listed: boolean;
+    /** Names that are no sign of a copy here, because their owner's link led to it. */
+    own: readonly string[];
+  };
   /** Parsed From / Reply-To / Return-Path. Absent off the email channel. */
   headers?: EmailHeaders;
   /** The number and its libphonenumber-derived intel. Absent off the phone channel. */
@@ -436,6 +461,7 @@ function available(ctx: Context): Set<Reads> {
   if (ctx.words !== undefined) set.add("words");
   if (ctx.matches !== undefined) set.add("matches");
   if (ctx.rewardsAndAsks !== undefined) set.add("rewardsAndAsks");
+  if (ctx.address !== undefined) set.add("address");
   if (ctx.links !== undefined) set.add("links");
   if (ctx.whoIsNamed !== undefined) set.add("whoIsNamed");
   if (ctx.hostname !== undefined) set.add("hostname");
@@ -670,6 +696,8 @@ export function unsatisfiableReads(
       case "hostname":
       case "url":
         return channels.some((c) => c !== "phone");
+      case "address":
+        return channels.includes("url");
       case "headers":
         return channels.includes("email");
       case "phone":
@@ -703,8 +731,10 @@ export function unsatisfiableReads(
  * `signals/heldMoney`). The rules only an email has are in as well
  * (`signals/emailSender`, `signals/attachments`, `signals/deviceCode`,
  * `signals/fakeBill`), except what its headers contradict among themselves, which
- * `analyseEmailIdentities` scores. `scamDetector.ts` still owns the rules about a
- * link's address.
+ * `analyseEmailIdentities` scores. The rules about a link's address are in too
+ * (`signals/linkAddress`, which holds the enrolment host as well, so that the rows
+ * keep their order). What `scamDetector.ts` still scores are questions about the
+ * finished list, and a link that can't be read at all.
  */
 export const SIGNALS: readonly SignalDef[] = [
   ...PHONE_SIGNALS,
@@ -716,7 +746,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...WALLET_UPDATE_SIGNALS,
   ...ENDORSEMENT_SIGNALS,
   ...FALSE_ALERT_SIGNALS,
-  ...ENROLMENT_HOST_SIGNALS,
+  ...LINK_ADDRESS_SIGNALS,
   ...MESSAGING_HIJACK_SIGNALS,
   ...CALLBACK_SMS_SIGNALS,
   ...COERCION_SCRIPT_SIGNALS,
