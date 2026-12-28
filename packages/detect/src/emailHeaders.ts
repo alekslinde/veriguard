@@ -292,148 +292,159 @@ export interface IdentityAnalysis {
   score: number;
 }
 
-// Analyse parsed identities for spoofing signals. Conservative: only flags when
-// both sides of a comparison are present, so missing headers never raise a
-// false positive.
+const lower = (value: string | undefined): string => (value ?? "").toLowerCase();
+const fromDomain = (h: Partial<EmailHeaders>): string => domainOf(lower(h.fromAddress));
+
+/**
+ * The brand the display name claims to be when the address isn't that brand's.
+ *
+ * Not when the domain has the brand in it, or a longer word with it ("allianz" has
+ * "anz"), and not for an Australian government or business domain. The checks that
+ * need a false name all ask this, so they can't disagree.
+ */
+function impersonatedBrand(h: Partial<EmailHeaders>): string | undefined {
+  const domain = fromDomain(h);
+  if (!domain || domain.endsWith(".gov.au") || domain.endsWith(".com.au")) return undefined;
+  const display = lower(h.fromDisplay);
+  const brand = CLAIMS.find(
+    ({ pattern, inCapitals }) => pattern.test(display) || inCapitals?.test(h.fromDisplay ?? ""),
+  )?.brand;
+  return brand && !domain.includes(brand.replace(/\s+/g, "")) ? brand : undefined;
+}
+
+/** One thing the headers can contradict: what it is worth, and what to tell the reader. */
+interface HeaderCheck {
+  points: number;
+  /** The reason, or nothing. Only when both sides are there: a missing header is no finding. */
+  find: (h: Partial<EmailHeaders>) => string | undefined;
+}
+
+/**
+ * What an email's headers can contradict among themselves, in the order a reader
+ * sees it.
+ *
+ * The points are here, and not beside the signals in `signals/headerChecks`, because
+ * `analyseEmailIdentities` needs them too and those signals import this file.
+ */
+export const HEADER_CHECKS = {
+  replyTo: {
+    points: 40,
+    find: (h) => {
+      const domain = fromDomain(h);
+      const replyTo = lower(h.replyTo);
+      const replyDomain = domainOf(replyTo);
+      if (!domain || !replyDomain || domain === replyDomain) return undefined;
+      return `Replies go to a different address — the email shows ${lower(h.fromAddress)}, but your answer would go to ${replyTo}`;
+    },
+  },
+  name: {
+    points: 40,
+    find: (h) =>
+      impersonatedBrand(h) &&
+      `Says it's from "${h.fromDisplay}", but the address is ${lower(h.fromAddress)} — the name you see isn't who sent it`,
+  },
+  /** An address in the display name: "service@paypal.com" <noreply@evil.tk>. */
+  addressInName: {
+    points: 35,
+    find: (h) => {
+      const domain = fromDomain(h);
+      const shown = lower(h.fromDisplay).match(/[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,255}\.[a-z]{2,24}/)?.[0];
+      if (!domain || !shown || domainOf(shown) === domain) return undefined;
+      return `Shows one address but was sent from another — the name says ${shown}, the real sender is ${lower(h.fromAddress)}`;
+    },
+  },
+  /**
+   * A return address on another domain, unless something vouches for the pair.
+   *
+   * It is how nearly all mail sent through a platform works: the platform handles the
+   * bounces, on a subdomain or on a domain of its own. Of five real bulk senders on
+   * five platforms, three tripped this rule, and they differed from the other two only
+   * in which subdomain their provider used.
+   *
+   * Two things excuse it, and a spoofer has neither: the two share an organisational
+   * domain, which takes control of its DNS, or DMARC passed, which takes a From domain
+   * that matches an authenticated one.
+   */
+  returnPath: {
+    points: 20,
+    find: (h) => {
+      const domain = fromDomain(h);
+      const returnPath = lower(h.returnPath);
+      const returnDomain = domainOf(returnPath);
+      if (!domain || !returnDomain || domain === returnDomain) return undefined;
+      if (sharesOrganisationalDomain(domain, returnDomain) || lower(h.dmarc).startsWith("pass")) return undefined;
+      return `The return address (${returnPath}) doesn't match the sender — this is common in faked emails`;
+    },
+  },
+  /** The receiving server says this machine may not send for the domain. */
+  spf: {
+    points: 35,
+    find: (h) => {
+      const spf = lower(h.spf);
+      if (spf !== "fail" && spf !== "softfail") return undefined;
+      return `May not really come from ${fromDomain(h) || "the address it shows"} — the server that sent it isn't on that address's list of allowed senders (SPF ${spf === "fail" ? "failed" : "soft-failed"})`;
+    },
+  },
+  dmarc: {
+    points: 40,
+    find: (h) =>
+      lower(h.dmarc) === "fail"
+        ? `Failed a check for faked senders — it can't show that it really came from ${fromDomain(h) || "the address you see"} (DMARC failed)`
+        : undefined,
+  },
+  /**
+   * A false name on a domain that lets anyone fake it. "None" is easily read as a clean
+   * result, which is why it is worth saying.
+   */
+  unprotected: {
+    points: 25,
+    find: (h) => {
+      const brand = lower(h.dmarc) === "none" ? impersonatedBrand(h) : undefined;
+      return (
+        brand &&
+        `Nothing stops people faking email from ${fromDomain(h)} (DMARC none) — it uses the name "${h.fromDisplay}", but the real ${brand} is protected against this`
+      );
+    },
+  },
+  /** "dkim=pass" looks reassuring, but here somebody unrelated to the sender signed it. */
+  signer: {
+    points: 15,
+    find: (h) => {
+      const domain = fromDomain(h);
+      const signer = lower(h.dkimDomain);
+      if (lower(h.dkim) !== "pass" || !signer || !domain) return undefined;
+      if (signer === domain || signer.endsWith(`.${domain}`) || domain.endsWith(`.${signer}`)) return undefined;
+      return `Signed by someone other than the sender — the email shows ${domain}, but ${signer} signed it (DKIM)`;
+    },
+  },
+  /** Written in another language's settings, under a name whose customers expect English. */
+  language: {
+    points: 15,
+    find: (h) => {
+      const language = h.acceptLanguage ?? "";
+      const brand = language && !lower(language).startsWith("en") ? impersonatedBrand(h) : undefined;
+      return (
+        brand &&
+        `Written with the language set to ${language}, while using the name ${brand} — a real Australian sender would normally use English`
+      );
+    },
+  },
+} satisfies Record<string, HeaderCheck>;
+
+/**
+ * What the headers contradict among themselves, and what it adds up to.
+ *
+ * For callers with headers and no message to check. `checkEmail` scores the same
+ * checks through the signal registry, where each keeps its own points.
+ */
 export function analyseEmailIdentities(h: Partial<EmailHeaders>): IdentityAnalysis {
   const flags: string[] = [];
   let score = 0;
-
-  const fromAddress = (h.fromAddress ?? "").toLowerCase();
-  const fromDisplay = (h.fromDisplay ?? "").toLowerCase();
-  const replyTo = (h.replyTo ?? "").toLowerCase();
-  const returnPath = (h.returnPath ?? "").toLowerCase();
-
-  const fromDom = domainOf(fromAddress);
-  const replyDom = domainOf(replyTo);
-  const returnDom = domainOf(returnPath);
-
-  // Brand the visible name lays claim to (if any) — reused by several checks.
-  const brand = CLAIMS.find(({ pattern, inCapitals }) => pattern.test(fromDisplay) || inCapitals?.test(h.fromDisplay ?? ""))?.brand;
-
-  // True only when the display name claims a brand the real sending domain
-  // doesn't belong to — i.e. genuine impersonation. The domain must NOT contain
-  // the brand and must not be an AU gov/business domain, so a legitimate sender
-  // whose own domain carries the brand (or merely a substring of it, e.g.
-  // "allianz" ⊃ "anz") isn't flagged. Shared by the masking, dmarc=none and
-  // locale checks so they can't disagree.
-  const govLike = fromDom.endsWith(".gov.au") || fromDom.endsWith(".com.au");
-  const impersonatesBrand =
-    !!brand && !!fromDom && !fromDom.includes(brand.replace(/\s+/g, "")) && !govLike;
-
-  // 1. From ≠ Reply-To (different domains) — replies route elsewhere.
-  if (fromDom && replyDom && fromDom !== replyDom) {
-    flags.push(
-      `Replies go to a different address — the email shows ${fromAddress}, but your answer would go to ${replyTo}`,
-    );
-    score += 40;
+  for (const { points, find } of Object.values(HEADER_CHECKS)) {
+    const flag = find(h);
+    if (!flag) continue;
+    flags.push(flag);
+    score += points;
   }
-
-  // 2. Display-name masking — the visible name names a brand the actual sending
-  //    domain doesn't belong to.
-  if (fromDisplay && fromDom) {
-    if (impersonatesBrand) {
-      flags.push(
-        `Says it's from "${h.fromDisplay}", but the address is ${fromAddress} — the name you see isn't who sent it`,
-      );
-      score += 40;
-    }
-    // Display name itself contains an email address whose domain differs from
-    // the real one (e.g. "service@paypal.com" <noreply@evil.tk>).
-    const nameAddr = fromDisplay.match(/[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,255}\.[a-z]{2,24}/);
-    if (nameAddr && domainOf(nameAddr[0]) !== fromDom) {
-      flags.push(
-        `Shows one address but was sent from another — the name says ${nameAddr[0]}, the real sender is ${fromAddress}`,
-      );
-      score += 35;
-    }
-  }
-
-  // 3. Return-Path / envelope sender ≠ From — moderate signal, but only when
-  //    the two are unrelated AND nothing vouches for the pairing.
-  //
-  //    A bounce path on a different domain from the From is how essentially all
-  //    platform-sent mail works: the platform owns the bounce handling, so the
-  //    envelope sender lives on a subdomain or on the platform's own domain.
-  //    Measured across five real bulk senders on five independent platforms,
-  //    three tripped this rule, and they differed from the two that did not
-  //    only in which subdomain their provider happened to use.
-  //
-  //    Two things rescue an honest mismatch, and neither is available to a
-  //    spoofer:
-  //
-  //      • the two domains share an organisational domain (bounce.shop.test vs
-  //        mail.shop.test) — a subdomain of the From domain can only be used by
-  //        someone controlling that domain's DNS;
-  //      • DMARC passed, which requires the From domain to be aligned with an
-  //        authenticated identifier. A spoofer who could satisfy that would not
-  //        need to spoof.
-  //
-  //    Absent both, the mismatch still scores: an unrelated bounce domain with
-  //    no passing DMARC is the shape the rule was written for.
-  const relatedDomains = sharesOrganisationalDomain(fromDom, returnDom);
-  const dmarcPassed = (h.dmarc ?? "").toLowerCase().startsWith("pass");
-  if (fromDom && returnDom && fromDom !== returnDom && !relatedDomains && !dmarcPassed) {
-    flags.push(
-      `The return address (${returnPath}) doesn't match the sender — this is common in faked emails`,
-    );
-    score += 20;
-  }
-
-  // ── Authentication verdicts ────────────────────────────────────────────────
-  const spf = (h.spf ?? "").toLowerCase();
-  const dkim = (h.dkim ?? "").toLowerCase();
-  const dmarc = (h.dmarc ?? "").toLowerCase();
-  const dkimDom = (h.dkimDomain ?? "").toLowerCase();
-  const acceptLanguage = h.acceptLanguage ?? "";
-
-  // 4. Hard authentication failures — the receiving server says the sending
-  //    machine isn't authorised for this domain. Strong spoof signal.
-  if (spf === "fail" || spf === "softfail") {
-    flags.push(
-      `May not really come from ${fromDom || "the address it shows"} — the server that sent it isn't on that address's list of allowed senders (SPF ${spf === "fail" ? "failed" : "soft-failed"})`,
-    );
-    score += 35;
-  }
-  if (dmarc === "fail") {
-    flags.push(
-      `Failed a check for faked senders — it can't show that it really came from ${fromDom || "the address you see"} (DMARC failed)`,
-    );
-    score += 40;
-  }
-
-  // 5. DMARC=none on an impersonating domain. The mail "passes" checks, but only
-  //    because the lookalike domain publishes no enforcement — so nothing stops
-  //    these lookalikes. Easily mistaken for a clean result, hence worth saying.
-  if (dmarc === "none" && impersonatesBrand) {
-    flags.push(
-      `Nothing stops people faking email from ${fromDom} (DMARC none) — it uses the name "${h.fromDisplay}", but the real ${brand} is protected against this`,
-    );
-    score += 25;
-  }
-
-  // 6. DKIM signed by an unrelated domain. A "dkim=pass" looks reassuring, but
-  //    here the signature was applied by a domain with no relationship to the
-  //    sender — i.e. authorised by someone other than the brand it claims.
-  const aligned =
-    dkimDom === fromDom ||
-    (!!fromDom && dkimDom.endsWith(`.${fromDom}`)) ||
-    (!!dkimDom && fromDom.endsWith(`.${dkimDom}`));
-  if (dkim === "pass" && dkimDom && fromDom && !aligned) {
-    flags.push(
-      `Signed by someone other than the sender — the email shows ${fromDom}, but ${dkimDom} signed it (DKIM)`,
-    );
-    score += 15;
-  }
-
-  // 7. Cross-border locale. Composed in a non-English locale while posing as a
-  //    brand whose customers expect English — e.g. an Australian gov service.
-  if (impersonatesBrand && acceptLanguage && !acceptLanguage.toLowerCase().startsWith("en")) {
-    flags.push(
-      `Written with the language set to ${acceptLanguage}, while using the name ${brand} — a real Australian sender would normally use English`,
-    );
-    score += 15;
-  }
-
   return { flags, score };
 }

@@ -1057,6 +1057,7 @@ describe("a declared channel is a channel some entry point actually scores", () 
     keywordList("held.", "HELD_MONEY_SIGNALS"),
     keywordList("typo.", "TYPO_SIGNALS"),
     emailList("sender.", "SENDER_SIGNALS"),
+    emailList("header.", "HEADER_SIGNALS"),
     emailList("greeting.", "GREETING_SIGNALS"),
     emailList("attachment.", "ATTACHMENT_SIGNALS"),
     emailList("device.", "DEVICE_CODE_SIGNALS"),

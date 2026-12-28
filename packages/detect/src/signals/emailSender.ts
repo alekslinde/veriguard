@@ -6,7 +6,7 @@
 //
 // These read what only an email has, after the discount on its body, so each
 // declares one bare weight. What the headers contradict among themselves, such as a
-// Reply-To that goes elsewhere, is `analyseEmailIdentities`.
+// Reply-To that goes elsewhere, is `headerChecks`.
 
 import { domainOf, parseEmailHeaders } from "../emailHeaders";
 import { bodyAfterHeaders } from "../messageBody";

@@ -104,9 +104,9 @@ src/
                         rules; the links, agencies and brands in a message; being
                         asked to call; the rest of what a message says, such
                         as QR codes, easy jobs and codes to pass on; and an
-                        email's sender, greeting, attachments, sign-in codes
-                        and fake bills. `linkAddress.ts` is everything the url
-                        channel scores.
+                        email's sender, headers, greeting, attachments, sign-in
+                        codes and fake bills. `linkAddress.ts` is everything the
+                        url channel scores.
                         `warnings.ts` sets a warning about a scam aside, so
                         that a rule reads only the rest of the message
   bareHost.ts         ← where a hostname ends in prose; shared by the URL card and
@@ -129,7 +129,7 @@ src/
   jobOffer.ts         ← whether a job offers a day's pay for next to no work, or vague online work
   passwordNotice.ts   ← whether an email about a password is news, or asks for it
   urlSanitizer.ts     ← defanging, refanging, tracking-param stripping
-  emailHeaders.ts     ← header parsing and SPF/DKIM/DMARC summarising
+  emailHeaders.ts     ← header parsing, what headers can contradict, and SPF/DKIM/DMARC summarising
   phoneIntel.ts       ← number intelligence (the one external dep)
   urlExpander.ts      ← shortener resolution, transport injected
   publicSuffix.ts     ← registrable-domain lookup, the hinge of the typosquat rule
