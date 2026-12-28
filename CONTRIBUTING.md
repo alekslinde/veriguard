@@ -178,6 +178,11 @@ Detection is the heart of the project, so it carries the highest bar.
 - **Mind false positives.** Calling a legitimate message a scam erodes trust as
   much as missing a real one. New signals should be weighted, not absolute, and
   a plausible legitimate case should be tested.
+- **Commit the signal inventory.**
+  [`signal-inventory.json`](packages/detect/signal-inventory.json) lists every
+  signal's weight, channels and inputs. If you add a signal or change one of
+  those, `npm test` fails until you run `npm run signals` and commit the file, so
+  a reviewer sees the new weight in the diff.
 - **Region packs are data, not logic.** A country pack in
   [`packages/detect/src/regions/`](packages/detect/src/regions/) layers national
   signals (agencies, banks, brands, number-plan semantics, allowlists) on top of

@@ -101,9 +101,9 @@
 //      headers contradict among themselves (`signals/headerChecks`) had been one sum
 //      over several rows, so the first row showed all of its points.
 //
-// Remaining:
-//
-//   5. Serialise the registry in CI as the signal inventory.
+//   5. Serialise the registry in CI as the signal inventory. Done:
+//      `signal-inventory.json` is `signalInventory()` committed, and a test fails
+//      when the two differ, so a changed weight shows in the diff that changed it.
 //
 // ## The order-dependence question, answered
 //
