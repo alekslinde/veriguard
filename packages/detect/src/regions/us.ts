@@ -488,6 +488,13 @@ export const US: RegionDefinition = {
   noLinkSendersFlag:
     "Has a link, but this sender never contacts you first by text — the IRS, the Social Security Administration, Medicare, USPS and FEMA all say so. A text from one of them with a link is a scam. The IRS always writes by mail first. Go to the agency's .gov site yourself instead.",
 
+  // Agency moves the case onto WhatsApp or Telegram (#655). The SSA says
+  // government employees "will never contact you by text or messaging apps like
+  // WhatsApp" to ask for money or personal information (1 Nov 2026,
+  // ssa.gov/news/en/mip/2026-11-01-e.html).
+  authorityMessagingAppFlag:
+    "Says it's from a US government agency and asks you to move to WhatsApp or Telegram — this is the scam. The Social Security Administration says government employees never contact you on apps like WhatsApp to ask for money or personal details. Report it at reportfraud.ftc.gov.",
+
   foreignAuthorityMentions: FOREIGN_AUTHORITY_MENTIONS,
   foreignAuthorityFlag:
     "Says it's from Interpol, Europol or another country's police or embassy — they have no power over US residents, and never contact anyone to demand money. Report it to the FTC at reportfraud.ftc.gov.",
