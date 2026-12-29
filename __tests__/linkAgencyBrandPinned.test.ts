@@ -288,8 +288,8 @@ const cases: Array<{
   },
   {
     label: "a region without the warning",
-    text: "IRS notice: contact our officer on WhatsApp.",
-    region: "US",
+    text: "Inland Revenue notice: contact our officer on WhatsApp.",
+    region: "NZ",
     sms: { score: 0, rows: [[AGENCY_ALONE, 0]] },
     email: { score: 0, rows: [[AGENCY_ALONE, 0]] },
     custom: { score: 10, rows: [] },

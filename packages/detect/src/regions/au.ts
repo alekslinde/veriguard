@@ -561,6 +561,11 @@ const BRAND_MENTIONS = [
   // "lorna jane" is also a person's name, so a friend's message with a link can
   // read suspicious. Accepted: without it the refund lure scores safe.
   "lorna jane", "lornajane", "net-a-porter", "netaporter",
+  // Charities the ACNC names as impersonated in fake Christmas appeals (Dec 2026,
+  // #654). "red cross" covers "Australian Red Cross" too. A second entry for it
+  // would only make redcross.org.au look like somebody else's site, because every
+  // name in the message has to match the link's owner.
+  "red cross", "st vincent de paul", "salvation army",
 ];
 
 // "agl" would fire on "eagle" and "flagler" as a bare substring.
@@ -577,8 +582,10 @@ const BRAND_MENTIONS = [
 //   - "hcf" has no dictionary collisions, but it is a three-letter acronym in a
 //     product that already learned this lesson with NZ "acc" ⊂ "account", so it
 //     gets the boundary too rather than relying on today's word list.
+//   - "vinnies" (#654) is a first name plus "s", so glued it is any Vinnie's
+//     business ("vinniespizza.com"). "vinnies-appeal.com" still matches.
 //   - "net a porter" (#586) with spaces would match "cabinet a porter".
-const BRAND_MENTION_WORDS = ["agl", "nib", "hcf", "ahm", "net a porter"];
+const BRAND_MENTION_WORDS = ["agl", "nib", "hcf", "ahm", "net a porter", "vinnies"];
 
 // Names whose genuine mail always comes from a .gov.au / .com.au domain, so a
 // mismatched sender domain is textbook impersonation.

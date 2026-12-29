@@ -24,13 +24,10 @@
 //
 // With its link row each reaches likely_scam by text. Before, both scored 15.
 
-import { extractBareHosts } from "../bareHost";
-import { normaliseHost } from "../hostname";
-import { unwrapSecurityLink } from "../linkWrappers";
+import { linkHosts } from "../linkHosts";
 import { isOrganisationHost } from "../organisationHosts";
 import { publicSuffix, registrableLabel } from "../publicSuffix";
 import type { Context, Hit, SignalDef } from "../signalRegistry";
-import { withScheme } from "../urlSanitizer";
 import { said } from "./shared";
 
 export const ACCOUNT_ALERT_FLAG = "Copies a security alert, but the link is not the company's";
@@ -58,19 +55,10 @@ const SETTLED = /\bthank you for\b|\breceipt\b|\b(?:has|have) been (?:paid|recei
  * company, and a squat has to add something to the name.
  */
 function hasStrangerLink(text: string, ctx: Context): boolean {
-  const links = [
-    ...[...text.matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((m) => m[0]),
-    ...extractBareHosts(text, ctx.pack.suspiciousTlds),
-  ].slice(0, 20);
   const prose = text.replace(/https?:\/\/\S+/gi, " ").toLowerCase();
   const words = new Set(prose.match(/[a-z0-9]+(?![a-z0-9-]*\.[a-z])/g) ?? []);
-  return links.some((link) => {
-    let host: string;
-    try {
-      host = normaliseHost(new URL(withScheme(unwrapSecurityLink(link) ?? link)).hostname);
-    } catch {
-      return true;
-    }
+  return linkHosts(text, ctx.pack).some((host) => {
+    if (host === null) return true;
     if (isOrganisationHost(host, ctx.pack)) return false;
     return !(words.has(registrableLabel(host)) && ctx.pack.brandSuffixes.includes(publicSuffix(host)));
   });

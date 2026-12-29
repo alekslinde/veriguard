@@ -101,6 +101,15 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
     build: (n) => "New hires. " + "N3 $9 fee sort code iban need cover zelle will be $5 to $6 ".repeat(Math.ceil(n / 60)),
   },
   {
+    label: "repeated openings of a donation appeal",
+    build: (n) => "flood sick needs your a b donate give your c donation please ".repeat(Math.ceil(n / 61)),
+  },
+  {
+    // Needs a named agency, or the rule stops before it looks for the disclaimer.
+    label: "repeated openings of an agency disclaimer",
+    build: (n) => "ATO never not ask you to contact you continue on a b c ".repeat(Math.ceil(n / 55)),
+  },
+  {
     label: "repeated openings of a hurried payment",
     build: (n) =>
       "anydesk read your pc is pay supplier i'm in a flat can't show send the i paid upgrade pay with "

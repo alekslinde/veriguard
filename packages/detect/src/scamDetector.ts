@@ -7,7 +7,7 @@ import { extractBareHosts } from "./bareHost";
 import { looksNonEnglish } from "./languageGuess";
 import { stem } from "./stemGuess";
 import { registrableLabel, registrableDomain, publicSuffix } from "./publicSuffix";
-import { BRAND_OWN_SITES } from "./regions/brandOwnSites";
+import { BRAND_OWN_SITES, SITE_NAMES } from "./regions/brandOwnSites";
 import { detectType } from "./detectType";
 import { LURE_IN_NAME, onLegitDomain } from "./brandAddress";
 import { isOfficialHost, isOrganisationHost } from "./organisationHosts";
@@ -31,6 +31,7 @@ import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { DEVICE_CODE_SIGNALS } from "./signals/deviceCode";
 import { GREETING_SIGNALS, SENDER_SIGNALS } from "./signals/emailSender";
+import { DONATION_APPEAL_SIGNALS } from "./signals/donationAppeal";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FAKE_BILL_SIGNALS } from "./signals/fakeBill";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
@@ -1360,6 +1361,7 @@ function pointsOnlyAtNamedBrand(
     const owner = registrableLabel(host);
     const ownSite =
       BRAND_OWN_SITES.has(registrableDomain(host)) ||
+      SITE_NAMES.has(registrableDomain(host)) ||
       (brands.has(owner) && pack.brandSuffixes.includes(publicSuffix(host)));
     if (!ownSite) return false;
 
@@ -1372,7 +1374,10 @@ function pointsOnlyAtNamedBrand(
     // would pass as Amazon's own site.
     const bare = (label: string) => withShortCountry(label.replace(/-/g, ""));
     return named.every(
-      (n) => n === owner || (n.length >= 3 && bare(owner).includes(bare(n))),
+      (n) =>
+        n === owner ||
+        (n.length >= 3 && bare(owner).includes(bare(n))) ||
+        SITE_NAMES.get(registrableDomain(host))?.includes(n) === true,
     );
   });
 }
@@ -1686,6 +1691,16 @@ function addUpfrontFeeSignals(
   addMatcherCompositeSignals(sig, text, pack, channel, UPFRONT_FEE_SIGNALS);
 }
 
+/** An appeal for people in trouble, with a link that is no charity's. */
+function addDonationAppealSignals(
+  sig: Signals,
+  text: string,
+  pack: RegionPack,
+  channel: Channel,
+): void {
+  addMatcherCompositeSignals(sig, text, pack, channel, DONATION_APPEAL_SIGNALS);
+}
+
 /** Ordinary situations with a hurry in them: see `signals/pressureScripts`. */
 function addPressureScriptSignals(
   sig: Signals,
@@ -1959,9 +1974,11 @@ export function checkSms(
   addKeywordSignals(sig, text, PACK, HELD_MONEY_SIGNALS, channel);
 
   // Pay first to get a prize, a loan or a job, or to stay in the country — see
-  // `signals/upfrontFee`. Skipped on email like the other registry composites.
+  // `signals/upfrontFee` — and an appeal whose link is no charity's, see
+  // `signals/donationAppeal`. Skipped on email like the other registry composites.
   if (channel !== "email") {
     addUpfrontFeeSignals(sig, text, PACK, channel);
+    addDonationAppealSignals(sig, text, PACK, channel);
   }
 
   // Remote access, the fake boss, the absent landlord, the account upgrade and the
@@ -2053,6 +2070,7 @@ export function checkEmail(text: string, blocklist?: HostLookup, region?: Region
   addTaskPaymentSignals(sig, text, PACK, "email");
   addMessagingHijackSignals(sig, text, PACK, "email");
   addUpfrontFeeSignals(sig, text, PACK, "email");
+  addDonationAppealSignals(sig, text, PACK, "email");
   addPressureScriptSignals(sig, text, PACK, "email");
   addInvestmentTipSignals(sig, text, PACK, "email");
   addCallbackSmsSignals(sig, text, PACK, "email");

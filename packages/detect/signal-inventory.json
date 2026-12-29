@@ -29,6 +29,7 @@
 {"id":"coercion.safeAccount","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":45,"email":45,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"coercion.sextortion","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":45,"email":45,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"device.code","reads":["original"],"channels":["email"],"weights":{"url":0,"sms":0,"email":30,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
+{"id":"donation.appeal","reads":["original"],"channels":["sms","email"],"weights":{"url":0,"sms":20,"email":20,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"endorsement.figure","reads":["body","matches","original"],"channels":["sms","email"],"weights":{"url":0,"sms":30,"email":30,"phone":0,"custom":0},"kind":"epistemic","supersedes":[],"waits":false},
 {"id":"enrolment.host","reads":["hostname"],"channels":["url"],"weights":{"url":30,"sms":0,"email":0,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},
 {"id":"family.impersonation","reads":["body","matches","original"],"channels":["sms","email"],"weights":{"url":0,"sms":45,"email":45,"phone":0,"custom":0},"kind":"structural","supersedes":[],"waits":false},

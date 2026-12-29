@@ -1033,6 +1033,7 @@ describe("a declared channel is a channel some entry point actually scores", () 
     { idPrefix: "coercion.", helper: "addCoercionScriptSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "investment.", helper: "addInvestmentTipSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "upfront.", helper: "addUpfrontFeeSignals", viaVariable: ["sms", "email"] },
+    { idPrefix: "donation.", helper: "addDonationAppealSignals", viaVariable: ["sms", "email"] },
     { idPrefix: "pressure.", helper: "addPressureScriptSignals", viaVariable: ["sms", "email"] },
     keywordList("urgency.", "URGENCY_SIGNALS"),
     keywordList("secrecy.", "SECRECY_SIGNALS"),

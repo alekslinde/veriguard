@@ -18,6 +18,17 @@ import { firstMentioned, row } from "./shared";
 const MOVES_TO_APP =
   /\b(?:contact|message|chat|continue|reach|speak|talk)\b[^.!?]{0,40}\b(?:on|via|through|using)\s+(?:whatsapp|telegram)\b/i;
 
+/**
+ * The agency saying it doesn't do this: "we will never contact you on WhatsApp".
+ * Scored as a request, that made the ATO's own warning a likely scam at 55.
+ *
+ * Only that clause is set aside, so a lure that opens with it is still caught by
+ * what it asks for next. "Don't hesitate to contact us" is a request, and a "we"
+ * in between starts a new thought: "if you don't reply we will message you".
+ */
+const SAYS_IT_NEVER_DOES =
+  /\b(?:never|not|(?:wo|do|does|ca)n['’]?t)\b(?: (?!(?:hesitate|delay|wait|forget|fail|we|i)\b)[\w/]+,?){0,6}? (?:(?:contact|message|chat with|reach|speak to|talk to) (?:you|customers|people|anyone)|(?:ask|tell)(?:ing)? (?:you|customers|people|anyone) to (?:contact|message|chat|continue|reach|speak|talk))\b[^.!?]{0,40}?\b(?:on|via|through|using)\s+(?:whatsapp|telegram)\b/gi;
+
 export const AGENCY_SIGNALS: readonly (KeywordSignalDef | WaitingSignalDef)[] = [
   {
     // Naming an agency proves nothing: every genuine message from the ATO says
@@ -72,7 +83,8 @@ export const AGENCY_SIGNALS: readonly (KeywordSignalDef | WaitingSignalDef)[] = 
     evaluate: (ctx) => {
       const flag = ctx.pack.authorityMessagingAppFlag;
       if (!flag || (ctx.whoIsNamed?.agencies ?? []).length === 0) return [];
-      return row(MOVES_TO_APP.test(ctx.body.replace(/https?:\/\/[^\s]+/gi, " ")), flag);
+      const wording = ctx.body.replace(/https?:\/\/[^\s]+/gi, " ").replace(SAYS_IT_NEVER_DOES, " ");
+      return row(MOVES_TO_APP.test(wording), flag);
     },
   },
 ];

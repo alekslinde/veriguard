@@ -169,11 +169,39 @@ export function roadmapUrl(entry: ThreatEntry): string {
 
 // ── Australia ───────────────────────────────────────────────────────────────
 //
-// Promoted from docs/threat-intel/2026-06-21 through 2026-12-20. Ordered
+// Promoted from docs/threat-intel/2026-06-21 through 2026-12-27. Ordered
 // roughly by how likely someone is to meet it, not by sweep date — the reader
 // wants "what should I know", not our publication history.
 
 const AU_THREATS: ThreatEntry[] = [
+  {
+    id: "fake-charity-appeal",
+    title: "Fake charity appeals",
+    channel: "sms",
+    // 2026-12-27 sweep (AU-1, BASE-2): the ACNC's December 2026 warning names
+    // Australian Red Cross, Vinnies and the Salvation Army among the charities
+    // copied, and SBS reports 96 reports and over $82,000 lost this reporting
+    // period. Scored since #653 and #654.
+    //
+    // Probed 2026-12-29: a Red Cross lure with a link went from suspicious 25 to
+    // likely scam 65, and one naming no charity from safe 0 to suspicious 20.
+    status: "active",
+    coverage: "covered",
+    firstSeen: "2026-12-27",
+    lastSeen: "2026-12-27",
+    summary:
+      "Texts, emails, calls and social media posts asking for an urgent donation, often for flood victims or a Christmas appeal. Some copy a charity you know: the charity regulator, the ACNC, names Australian Red Cross, Vinnies and the Salvation Army. Others invent a charity that doesn't exist.",
+    lures: [
+      "\"Red Cross urgently needs your Christmas donation to help flood victims\"",
+      "\"Donate now before the appeal closes\"",
+      "A link that isn't on the charity's own website",
+    ],
+    advice:
+      "Don't give through a link in a message. Look the charity up on the ACNC Charity Register at acnc.gov.au, then type its website in yourself and donate there.",
+    detection:
+      "An appeal for people in need is flagged when its link isn't one we know belongs to a charity, and scores higher when it names Red Cross, Vinnies, St Vincent de Paul or the Salvation Army. A small charity's real appeal can be flagged too, and a fake page on a fundraising site isn't.",
+    roadmap: "2026-12-27",
+  },
   {
     id: "cloned-retail-storefronts",
     title: "AI-built fake online stores",
@@ -191,7 +219,10 @@ const AU_THREATS: ThreatEntry[] = [
     // ghost-store half. Probed 2026-12-22: "jbhifi-clearance.shop" likely scam
     // 75, "harveynorman-deals.com" safe 0, a ghost-store text with its link
     // unknown 15.
-    status: "active",
+    //
+    // Watchlist since the 2026-12-27 promotion: neither of the last two sweeps
+    // recorded a new sighting.
+    status: "watchlist",
     coverage: "partial",
     firstSeen: "2026-11-15",
     lastSeen: "2026-12-13",
