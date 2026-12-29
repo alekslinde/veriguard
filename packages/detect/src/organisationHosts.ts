@@ -6,7 +6,7 @@
 
 import { publicSuffix, registrableDomain, registrableLabel } from "./publicSuffix";
 import type { RegionPack } from "./regions";
-import { BRAND_OWN_SITES, SQUAT_SPELLINGS } from "./regions/brandOwnSites";
+import { BRAND_OWN_SITES, SITE_NAMES, SQUAT_SPELLINGS } from "./regions/brandOwnSites";
 
 /** On one of the region's official domains, or a suffix whose registry vets who may register. */
 export function isOfficialHost(
@@ -26,7 +26,7 @@ export function isOfficialHost(
 
 /**
  * Whether a host belongs to an organisation this region lists: an agency, a
- * brand on its own name (natwest.com), or one of BRAND_OWN_SITES.
+ * brand on its own name (natwest.com), or one of BRAND_OWN_SITES or SITE_NAMES.
  *
  * A brand must own the registrable label on a suffix the region's brands use. An
  * agency's name does not count that way: irs.com is a private site.
@@ -34,7 +34,8 @@ export function isOfficialHost(
 export function isOrganisationHost(hostname: string, pack: RegionPack): boolean {
   if (isOfficialHost(hostname, pack)) return true;
   const host = hostname.toLowerCase();
-  if (BRAND_OWN_SITES.has(registrableDomain(host))) return true;
+  const domain = registrableDomain(host);
+  if (BRAND_OWN_SITES.has(domain) || SITE_NAMES.has(domain)) return true;
   const label = registrableLabel(host);
   const asLabel = (name: string) => name.toLowerCase().replace(/\s+/g, "");
   const { typosquatBrands, brandMentions, officialSenderNames, authorityMentions, brandSuffixes } = pack;

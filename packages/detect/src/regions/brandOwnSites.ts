@@ -49,6 +49,19 @@ export const BRAND_OWN_SITES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Organisations' own sites that don't carry their listed name. The key is a registrable
+ * domain, and the names are pack entries with the spaces removed.
+ *
+ * Without this a message naming the charity and linking to its real site reads
+ * as naming one organisation and leading to another. Checked 2026-12-29.
+ */
+export const SITE_NAMES: ReadonlyMap<string, readonly string[]> = new Map([
+  ["vinnies.org.au", ["stvincentdepaul"]],
+  // The blood service. redcross.org.au links to it.
+  ["lifeblood.com.au", ["redcross"]],
+]);
+
+/**
  * Brand-list entries that are a squat's spelling, not a company's name.
  *
  * The packs list them to catch "irs-gov-refund.com". But a brand's exact name is

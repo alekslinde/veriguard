@@ -202,6 +202,7 @@ import { PHONE_SIGNALS } from "./signals/phone";
 import { SETTLEMENT_REDIRECT_SIGNALS } from "./signals/settlementRedirect";
 import { WALLET_UPDATE_SIGNALS } from "./signals/walletUpdate";
 import { COERCION_SCRIPT_SIGNALS } from "./signals/coercionScripts";
+import { DONATION_APPEAL_SIGNALS } from "./signals/donationAppeal";
 import { ENDORSEMENT_SIGNALS } from "./signals/endorsement";
 import { FALSE_ALERT_SIGNALS } from "./signals/falseAlert";
 import { LINK_ADDRESS_SIGNALS } from "./signals/linkAddress";
@@ -754,6 +755,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ...COERCION_SCRIPT_SIGNALS,
   ...INVESTMENT_TIP_SIGNALS,
   ...UPFRONT_FEE_SIGNALS,
+  ...DONATION_APPEAL_SIGNALS,
   ...PRESSURE_SCRIPT_SIGNALS,
   ...URGENCY_SIGNALS,
   ...SECRECY_SIGNALS,
