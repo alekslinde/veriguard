@@ -13,7 +13,8 @@ import type { SignalDef } from "../signalRegistry";
 import { hasAttachedSvg, linksToInlineSvg } from "../svgFiles";
 import { row } from "./shared";
 
-const OPEN_IT = /open.{0,20}(attachment|file|document|invoice)/i;
+// Within one sentence: "The office opens at 9. File your form at the desk." scored 25.
+const OPEN_IT = /open(?:[^.!?\n]|[.!?](?=\S)){0,20}(attachment|file|document|invoice)/i;
 
 /**
  * "Please open the attached invoice.svg" is one file, and `attachment.open` counts it

@@ -9,6 +9,7 @@
 
 import { readBrandAddress, withoutLookalikeWords } from "../brandAddress";
 import { findKeyboardTypo } from "../keyboardAdjacency";
+import { isOrganisationHost } from "../organisationHosts";
 import type { Context, SignalDef } from "../signalRegistry";
 import { row } from "./shared";
 
@@ -56,7 +57,35 @@ function misspeltBrand(ctx: Context): string | undefined {
   return counted ? undefined : brand;
 }
 
-/** Amazon's cloud service. The domain is Amazon's own; what is on it is whoever rents the space. */
+/** What a fake sign-in or refund page calls itself, and the words that go with it. */
+const SIGN_IN_WORDS = new Set(["login", "signin", "verify", "verification", "unlock", "refund"]);
+const FILLER_WORDS = new Set([
+  "account", "alert", "billing", "customer", "id", "online", "secure", "security", "service", "support", "update",
+]);
+
+/**
+ * A name too ordinary for the lists above, in an address made only of it and words for
+ * signing in: apple-login.com, irs-refund-verify.com. Each scored 10.
+ *
+ * Every word has to fit, so apple-pie-recipes.com and target-security.com don't. Only
+ * names the region lists, and "apple", which no list can hold: it is a fruit.
+ */
+function nameWithSignIn(ctx: Context): string | undefined {
+  const address = addressOf(ctx);
+  const host = ctx.hostname ?? "";
+  if (!address || address.labelWords.length < 2 || isOrganisationHost(host, ctx.pack)) return undefined;
+  const { authorityMentions, brandMentions, caseSensitiveAuthorities, typosquatBrands } = ctx.pack;
+  const scored = [...typosquatBrands.substring, ...typosquatBrands.word];
+  const words = address.labelWords.map((word) => word.toLowerCase());
+  const rest = words.filter((word) => !SIGN_IN_WORDS.has(word) && !FILLER_WORDS.has(word));
+  const [name] = rest;
+  if (rest.length !== 1 || !words.some((word) => SIGN_IN_WORDS.has(word))) return undefined;
+  if (scored.some((brand) => host.includes(brand)) || caseSensitiveAuthorities.includes(name)) return undefined;
+  const listed = name === "apple" || authorityMentions.includes(name) || brandMentions.word.includes(name);
+  return listed && !ctx.address?.own.includes(name) ? name : undefined;
+}
+
+/** Amazon's cloud service.The domain is Amazon's own; what is on it is whoever rents the space. */
 const AMAZON_CLOUD = /(?:^|\.)amazonaws\.com(?:\.cn)?$/;
 
 /** Whether the only "amazon" in the address is the cloud service's own name. */
@@ -79,6 +108,22 @@ export const LINK_BRAND_SIGNALS: readonly SignalDef[] = [
           : `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`,
         source: "link",
       })),
+  },
+  {
+    // With `url.words`, which sees the same "login", a likely scam.
+    id: "url.nameAndSignIn",
+    reads: ["hostname", "address"],
+    channels: ["url"],
+    weight: 35,
+    kind: "epistemic",
+    evaluate: (ctx) => {
+      const name = nameWithSignIn(ctx);
+      return row(
+        name !== undefined,
+        `Puts "${name}" beside words like login or refund in a web address — the real one signs you in on its own website, not on an address like this`,
+        "link",
+      );
+    },
   },
   {
     // The exact name of a brand, on the ending of a country no pack lists it in:

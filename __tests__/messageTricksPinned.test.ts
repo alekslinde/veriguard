@@ -192,7 +192,7 @@ const cases: Array<{
   // ── Scan a QR code ──
   {
     label: "scan the QR code",
-    text: "Scan the QR code at the door.",
+    text: "Scan the QR code on the notice.",
     sms: { score: 20, rows: [[QR, 20]] },
     email: { score: 14, rows: [[QR, 14]] },
     custom: { score: 10, rows: [] },

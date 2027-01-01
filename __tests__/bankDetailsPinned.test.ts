@@ -139,14 +139,14 @@ const cases: Array<{
   },
   {
     label: "paying a fee",
-    text: "Please pay the $3 booking fee online.",
+    text: "Please pay the $3 account fee online.",
     sms: { score: 20, rows: [[FEE, 20]] },
     email: { score: 14, rows: [[FEE, 14]] },
     custom: { score: 10, rows: [] },
   },
   {
     label: "a fee you can pay",
-    text: "The booking fee ($3) is easy to pay online.",
+    text: "The account fee ($3) is easy to pay online.",
     sms: { score: 20, rows: [[FEE, 20]] },
     email: { score: 14, rows: [[FEE, 14]] },
     custom: { score: 10, rows: [] },

@@ -484,13 +484,13 @@ const cases: Array<{ label: string; text: string; region?: string; score: number
   },
   {
     label: "A sign-in code for a device: activate your new device",
-    text: "From: Sam <sam@example.org>\nSubject: hi\n\nActivate your new device.",
+    text: "From: Sam <sam@example.org>\nSubject: hi\n\nActivate your new device with this code.",
     score: 30,
     rows: [[DEVICE, 30, "sender"]],
   },
   {
     label: "A sign-in code for a device: verify new device",
-    text: "From: Sam <sam@example.org>\nSubject: hi\n\nVerify new device.",
+    text: "From: Sam <sam@example.org>\nSubject: hi\n\nVerify new device with this code.",
     score: 30,
     rows: [[DEVICE, 30, "sender"]],
   },
@@ -706,7 +706,7 @@ const cases: Array<{ label: string; text: string; region?: string; score: number
   },
   {
     label: "Together, for the order of the rows: with a linked picture",
-    text: "From: Medicare <a@example.tk>\nSubject: hi\n\nDear Customer, open the file. <a href=\"data:image/svg+xml;base64,PHN2Zz4=\">See it</a> Verify new device.",
+    text: "From: Medicare <a@example.tk>\nSubject: hi\n\nDear Customer, open the file. <a href=\"data:image/svg+xml;base64,PHN2Zz4=\">See it</a> Verify new device with this code.",
     score: 100,
     rows: [[AGENCY, 25, "message"], [ENDING, 30, "sender"], [PRETENDS, 40, "sender"], [MASKED, 40, "sender"], [NO_NAME, 15, "sender"], [OPEN, 25, "sender"], [SVG_LINK, 20, "link"], [DEVICE, 30, "sender"]],
   },

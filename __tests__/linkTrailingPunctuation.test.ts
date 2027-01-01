@@ -208,15 +208,15 @@ describe("checkSms still scores a lookalike with punctuation after it", () => {
   });
 
   it("gives an agency lookalike no exemption", () => {
-    // main: 55/likely_scam each, unchanged.
-    for (const text of [
-      "ATO: your refund is ready (https://ato-refund.top)",
-      "ATO: your refund is ready at https://ato-refund.top, thanks",
-      "ATO: your refund is ready (https://my.gov.au.evil.tk)",
-    ]) {
+    // ato-refund.top is suspicious by itself since url.nameAndSignIn, which adds 20.
+    for (const [text, score] of [
+      ["ATO: your refund is ready (https://ato-refund.top)", 75],
+      ["ATO: your refund is ready at https://ato-refund.top, thanks", 75],
+      ["ATO: your refund is ready (https://my.gov.au.evil.tk)", 55],
+    ] as const) {
       const r = checkSms(text, undefined, "AU");
       expect(r.verdict, text).toBe("likely_scam");
-      expect(r.score, text).toBe(55);
+      expect(r.score, text).toBe(score);
       expect(hasRow(r, "Says it's from a government agency — check with the agency yourself, through its official website or app"), text).toBe(true);
     }
   });

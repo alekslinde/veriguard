@@ -30,7 +30,9 @@ const MOST = 20;
 // Deliberately does NOT require a currency symbol to be adjacent ("a fee of
 // 2.15" and "$2.15 customs fee" are the same lure), but it does require a
 // decimal or a symbol somewhere, since a bare "2" in prose is usually a count.
-const AMOUNT = String.raw`(?:[$£€]\s?\d{1,2}(?:\.\d{2})?|\b\d{1,2}\.\d{2})(?![.,]?\d)`;
+//
+// Much of Europe writes "€2,99" or "2,99 €". A comma counts only beside a symbol.
+const AMOUNT = String.raw`(?:[$£€]\s?\d{1,2}(?:[.,]\d{2})?|\b\d{1,2},\d{2}(?=\s?€)|\b\d{1,2}\.\d{2})(?![.,]?\d)`;
 const FIRST_AMOUNT = new RegExp(`(${AMOUNT})(,?)`);
 /** An amount that is the fee itself: "$2.15 customs fee", "a fee of $2.15". */
 const FEE_AMOUNT = new RegExp(
@@ -39,7 +41,7 @@ const FEE_AMOUNT = new RegExp(
 );
 
 const isSmall = (amount: string): boolean => {
-  const value = parseFloat(amount.replace(/[^\d.]/g, ""));
+  const value = parseFloat(amount.replace(",", ".").replace(/[^\d.]/g, ""));
   return value > 0 && value <= MOST;
 };
 
@@ -87,12 +89,20 @@ const EVERY_BILLING_FEE = new RegExp(BILLING_FEE.source, "gi");
  * "pay the $5.50 parking fee in the app". Those two count only when something
  * waits.
  */
-function demandsSmallAmount(text: string): boolean {
+function demandsSmallAmount(message: string): boolean {
+  const text = message.replace(NO_FEE, " ");
   const [, amount, comma] = FIRST_AMOUNT.exec(text) ?? [];
   if (amount === undefined || !isSmall(amount)) return false;
-  if (!comma && demandsFee(text)) return true;
+  if (!comma && demandsFee(text.replace(EVERYDAY_FEE, " "))) return true;
   return (demandsFee(text) || PAY_CENTS_FEE.test(text)) && somethingWaits(text);
 }
+
+/** "No fee is due", "no booking fee". Not "no delivery until the fee is paid". */
+const NO_FEE = /\bno\s+(?:(?!until|unless|before|if|when|without)[a-z]+\s+)?fees?\b/gi;
+
+/** Fees people pay every day, and a surcharge for how they pay. These count only when something waits. */
+const EVERYDAY_FEE =
+  /\b(?:booking|parking|entry|court|hire|card)\s+fees?\b(?:[^.!?\n]{0,20}\bif\s+you\s+pay\b)?/gi;
 
 /** Fees that only a held parcel has, so no shop puts them on a receipt. */
 const HELD_PARCEL_FEE = /\b(?:customs|clearance|release|re-?delivery)\s+fees?\b/i;

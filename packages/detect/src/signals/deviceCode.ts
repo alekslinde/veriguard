@@ -14,9 +14,17 @@ const DEVICE_CODE = [
   /your\s+device\s+code\s+is/i,
   /microsoft\.com\/devicelogin/i,
   /device\s+auth(orization)?\s+code/i,
-  /activate\s+(your\s+)?new\s+device/i,
-  /verify\s+(your\s+)?new\s+device/i,
 ];
+
+/**
+ * Said by every company that notices a new phone, so a code to type or a link has to
+ * be there too. "To verify your new device, open the app." scored 30.
+ */
+const NEW_DEVICE = /(?:activate|verify)\s+(?:your\s+)?new\s+device/i;
+const CODE_OR_LINK = /\bcode\b|https?:|\bwww\.|[a-z0-9]\.[a-z]{2,12}\//i;
+
+const asksForDeviceCode = (message: string): boolean =>
+  DEVICE_CODE.some((p) => p.test(message)) || (NEW_DEVICE.test(message) && CODE_OR_LINK.test(message));
 
 export const DEVICE_CODE_SIGNALS: readonly SignalDef[] = [
   {
@@ -27,7 +35,7 @@ export const DEVICE_CODE_SIGNALS: readonly SignalDef[] = [
     kind: "structural",
     evaluate: (ctx) =>
       row(
-        DEVICE_CODE.some((p) => p.test(ctx.original)),
+        asksForDeviceCode(ctx.original),
         "Asks you to enter a sign-in code on Microsoft's website — this can give a scammer your account, with no fake page at all. Never enter a code at microsoft.com/devicelogin unless you started the sign-in yourself.",
         "sender",
       ),
