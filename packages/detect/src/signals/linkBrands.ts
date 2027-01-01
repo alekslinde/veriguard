@@ -56,6 +56,13 @@ function misspeltBrand(ctx: Context): string | undefined {
   return counted ? undefined : brand;
 }
 
+/** Amazon's cloud service. The domain is Amazon's own; what is on it is whoever rents the space. */
+const AMAZON_CLOUD = /(?:^|\.)amazonaws\.com(?:\.cn)?$/;
+
+/** Whether the only "amazon" in the address is the cloud service's own name. */
+const isAmazonCloud = (brand: string, host: string): boolean =>
+  brand === "amazon" && AMAZON_CLOUD.test(host) && !host.replace(AMAZON_CLOUD, "").includes(brand);
+
 export const LINK_BRAND_SIGNALS: readonly SignalDef[] = [
   {
     // "isn't theirs" rather than "looks like it's impersonating": the reader is
@@ -67,7 +74,9 @@ export const LINK_BRAND_SIGNALS: readonly SignalDef[] = [
     kind: "epistemic",
     evaluate: (ctx) =>
       borrowedNames(ctx).map((brand) => ({
-        text: `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`,
+        text: isAmazonCloud(brand, ctx.hostname ?? "")
+          ? "On Amazon's cloud service, where anyone can put a page or file — it isn't Amazon's own website"
+          : `Uses the name "${brand}" in a web address that isn't theirs — a classic trick for a fake website`,
         source: "link",
       })),
   },

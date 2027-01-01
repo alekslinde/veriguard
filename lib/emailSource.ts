@@ -16,7 +16,7 @@ import { parseEmailHeaders, analyseEmailIdentities, EmailHeaders } from "@verigu
 import type { AnalyzedIdentifier } from "@veriguard/detect/scamDetector";
 import { analyseEmailTracking, EmailTrackingReport } from "@/lib/emailTracking";
 import { unwrapForwarded, shownAs, ForwardSource, UnwrapOptions } from "@/lib/forwardedEmail";
-import { decodeWords, headerValue, htmlToText, splitHeadersBody, startsWithHeader, textParts } from "@/lib/mime";
+import { decodeInPlace, decodeWords,headerValue, htmlToText, splitHeadersBody, startsWithHeader, textParts } from "@/lib/mime";
 
 export interface EmailSourceAnalysis {
   // How the original was located inside the (possibly forwarded) input.
@@ -61,7 +61,7 @@ export function analyseEmailSource(raw: string, opts: UnwrapOptions = {}): Email
 
 /**
  * The texts a mail program may show for the original, each below its headers:
- * the original as it came, its text part decoded, and its HTML part as text.
+ * the whole original, its text part decoded, and its HTML part as text.
  * The two parts are meant to say the same, but nothing makes them, and a reader
  * sees only one. So each has to be scored. Texts that differ only in their
  * spacing are listed once.
@@ -70,7 +70,7 @@ export function readingsOf({ original, markup }: EmailSourceAnalysis): string[] 
   const hasHeaders = startsWithHeader(original);
   const headers = hasHeaders ? splitHeadersBody(original).headerBlock : "";
   const parts = [hasHeaders ? textParts(original).plain : "", markup && htmlToText(markup, "keep")];
-  const readings = [original, ...parts.filter((part) => part.trim()).map((part) => `${headers}\n\n${part}`.trim())];
+  const readings = [decodeInPlace(original), ...parts.filter((part) => part.trim()).map((part) => `${headers}\n\n${part}`.trim())];
   return distinct(readings);
 }
 

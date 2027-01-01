@@ -57,8 +57,13 @@ export function defangFlag(flag: string): string {
   // three shapes, so it needs both.
   return defangText(flag)
     .replace(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, (a) => defangEmail(a))
-    .replace(/\b[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)+\b/g, (d) => d.replace(/\./g, "[.]"));
+    .replace(/\b[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)+\b/g, (d) => (isAddress(d) ? d.replace(/\./g, "[.]") : d));
 }
+
+// Whether words joined by dots could be opened: a name whose ending has two
+// characters or more, or an IP address. "e.g" and "1.50" are neither.
+const isAddress = (dotted: string) =>
+  /\.[a-z][a-z0-9-]+$/i.test(dotted) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(dotted);
 
 export interface OverallVerdict {
   verdict: Verdict;

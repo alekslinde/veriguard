@@ -41,6 +41,20 @@ describe("companies' own sites", () => {
     for (const site of [...hosting, "amazonaws.com"]) expect(BRAND_OWN_SITES.has(site), site).toBe(false);
   });
 
+  it("doesn't say that Amazon's cloud service isn't Amazon's", () => {
+    const rowsOf = (host: string) => checkUrl(`https://${host}/a.html`, undefined, "AU");
+    for (const host of ["files.s3.amazonaws.com", "files.s3.ap-southeast-2.amazonaws.com", "files.s3.cn-north-1.amazonaws.com.cn"]) {
+      const r = rowsOf(host);
+      expect(accused(r), host).toBe(false);
+      // The wording alone differs: the points are the brand rule's.
+      const rows = (r.signals ?? []).filter((s) => s.text.startsWith("On Amazon's cloud service"));
+      expect(rows.map((s) => s.points), host).toEqual([45]);
+    }
+    for (const host of ["amazon-login.s3.amazonaws.com", "amazonaws.com.evil.example", "myamazonaws.com"]) {
+      expect(accused(rowsOf(host)), host).toBe(true);
+    }
+  });
+
   it.each([
     ["GB", "lloydsbank.com.secure-login.top"],
     ["GB", "lloydsbank-secure.com"],
