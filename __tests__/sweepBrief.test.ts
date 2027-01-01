@@ -31,6 +31,11 @@ describe("parseFeed", () => {
   it("returns nothing for a non-feed body", () => {
     expect(parseFeed("<html><body>Forbidden</body></html>")).toEqual([]);
   });
+
+  it("reads a day with the time after a bar, as the FTC writes it", () => {
+    const item = "<item><title>A</title><link>https://example.org/a</link><pubDate>December 21, 2026 | 8:12AM</pubDate></item>";
+    expect(parseFeed(item)[0]?.date).toBe("2026-12-21");
+  });
 });
 
 describe("cleanTitle (third-party text placed where a model reads it)", () => {

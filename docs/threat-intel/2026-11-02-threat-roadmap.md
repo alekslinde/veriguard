@@ -1,5 +1,19 @@
 # Threat-intelligence roadmap — 2026-11-02
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| AU-D1 — Yepbit platform | #509 | #513 | 2026-11-06 | ✅ Shipped |
+| AU-D2 — "bonus payment" clickbait | #510 | #513 | 2026-11-06 | ✅ Shipped |
+| IE-D1 — Garda messaging-app flag | #511 | #513 | 2026-11-06 | ✅ Shipped |
+| NZ-D1 — FSCL impersonation | #602 | #604 | 2026-12-22 | ✅ Shipped (different — see note) |
+| — Kenyan fraud platform names | — | — | — | ⬜ Not shipped |
+
+NZ-D1 did not add FSCL to `AUTHORITY_MENTIONS`; a rule on fees demanded to release held funds shipped instead.
+
 *Sweep period: since the 2026-10-25 roadmap. Issues opened: #509, #510, #511
 — see §Issues opened.*
 

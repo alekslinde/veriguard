@@ -4,12 +4,12 @@
 
 | Proposal | Issue | Shipped in | Status |
 |---|---|---|---|
-| D1 — Job-interview phishing domain pattern (`.info`/`.works` TLDs) | [#475](https://github.com/alekslinde/veriguard/issues/475) | — | ⬜ Outstanding |
-| D2 — MX dead `caseSensitiveAuthorities` entries (carried from 2026-10-16 D4) | — | — | ⬜ Outstanding |
-| D3 — US midterm voter-registration / campaign-pool lures (carried from 2026-10-16 D3) | — | — | ⬜ Outstanding (time-sensitive, human triage) |
+| D1 — Job-interview phishing domain pattern (`.info`/`.works` TLDs) | [#475](https://github.com/alekslinde/veriguard/issues/475) | #479 | ✅ Shipped (updated 2027-01-02) |
+| D2 — MX dead `caseSensitiveAuthorities` entries (carried from 2026-10-16 D4) | #496 | #500 | ✅ Shipped (updated 2027-01-02) |
+| D3 — US midterm voter-registration / campaign-pool lures (carried from 2026-10-16 D3) | #494 | #499 | ✅ Shipped (updated 2027-01-02) |
 
-Nothing from this roadmap has shipped yet, so there is no promotion to
-`lib/threatRadar.ts` or `lib/scamCalendar.ts` to record.
+Nothing had shipped when this roadmap was written, so it records no promotion to
+`lib/threatRadar.ts` or `lib/scamCalendar.ts`.
 
 *Sweep period: 2026-10-16 – 2026-10-18 (2 days since the last sweep — the
 previous cycle had a 5-day window; this one is short because the 2026-10-16

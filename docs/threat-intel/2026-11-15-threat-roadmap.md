@@ -1,5 +1,18 @@
 # Threat-intelligence roadmap — 2026-11-15
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| BASE-D1 — gold "safekeeping" courier scam | #552 | #556 | 2026-12-02 | ✅ Shipped |
+| IE-D1 — Garda no-link sender | #553 | #556 | 2026-12-02 | ✅ Shipped |
+| AU-D1 — fake-news endorsements | #547 | #580 | 2026-12-13 | ✅ Shipped (different — see note) |
+| FR-D1 — ANTAI agency | — | #617 | 2026-12-23 | ✅ Shipped |
+
+AU-D1's outlet-specific phrases were not added; a general endorsement composite covers "as seen on" instead.
+
 *Sweep period: since the 2026-11-08 roadmap.*
 
 ## Note on items shipped since 2026-11-08

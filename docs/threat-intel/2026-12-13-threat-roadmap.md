@@ -1,5 +1,19 @@
 # 2026-12-13 Threat Intelligence Roadmap
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| AU-1 — Lorna Jane, NET-A-PORTER storefronts | #586 | #600 | 2026-12-22 | ✅ Shipped |
+| AU-2 — Harvey Norman storefront | — | — | — | ⬜ Not shipped (AU pack) |
+| US-1 — CISA impersonation | #587 | #600 | 2026-12-22 | ✅ Shipped |
+| BASE-1 — safe-link wrapper redirects | — | #620 | 2026-12-23 | ✅ Shipped (different — see note) |
+| BASE-2 — seasonal job-offer opener | — | #620 | 2026-12-23 | ✅ Shipped |
+
+BASE-1 did not score the wrapper as a redirector; it is removed and the address inside is scored.
+
 Every live-engine score below is reproducible against `packages/detect/src/`
 as it stands at commit `b24f6e5` (2026-12-13) — the detection engine has had
 no further commits since, only dependency bumps and a CI workflow fix

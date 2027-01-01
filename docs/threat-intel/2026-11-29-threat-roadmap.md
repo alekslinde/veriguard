@@ -1,5 +1,36 @@
 # Weekly threat-intel roadmap — 2026-11-29
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| AU-1 — deepfake investment endorsements | #547 | #580 | 2026-12-13 | ✅ Shipped |
+| AU-2 — EasyPark smishing | #548 | #556 | 2026-12-02 | ✅ Shipped |
+| AU-3 — AI-cloned retailer storefronts | — | #577 | 2026-12-13 | ✅ Shipped |
+| AU-4 — E-ZPass equivalent (no change proposed) | — | — | — | — n/a |
+| GB-1 — Martin Lewis endorsements | — | — | — | ⬜ Not shipped |
+| US-1 — E-ZPass "overdue balance" | — | — | — | ⬜ Not shipped |
+| ENGINE-D1 — help-desk vishing SSO domains | — | #620 | 2026-12-23 | ✅ Shipped (narrower) |
+| BASE-1 — workplace-BEC secrecy phrases | #549 | #556 | 2026-12-02 | ✅ Shipped |
+| BASE-2 — `share.google` redirect | — | #617 | 2026-12-23 | ✅ Shipped |
+| BASE-3 — `.qpon` / `.help` TLDs | #550 | #555 | 2026-12-01 | ✅ Shipped |
+| DE-1 — bank/fintech brands | — | — | — | ⬜ Not shipped |
+| DE-2 — ELSTER tax notice | — | — | — | Partly: `elster` only |
+| FR-1 — carrier brands | — | — | — | Partly: `la poste` only |
+| FR-2 — DGFiP quishing | — | — | — | Partly: `dgfip` only |
+| ES-1 — DGT fake fine | — | — | — | Partly: `dgt` present; fine phrase not verified |
+| IT-1 — SEND/PagoPA fine | — | — | — | ⬜ Not shipped |
+| NL-1 — fake-invoice brands | — | — | — | ⬜ Not shipped |
+| SE-1 — Trafikpolisen fine | — | #617 | 2026-12-23 | ✅ Shipped |
+| PL-1 — PKO BP phishing | — | — | — | ⬜ Not shipped |
+| VN-1 — VNeID site | — | — | — | ✅ Shipped |
+| SG-1 — Simba telco | — | — | — | ⬜ Not shipped |
+| NG-1 — NCC registration portal | — | — | — | ⬜ Not shipped |
+
+ENGINE-D1 covers setup-word sign-in domains, not the `<org>sso.com` or `<org>internal.com` shapes.
+
 Research-only cycle. Nothing in this file has been implemented — every proposal
 below is a recommendation for a human to pick up (or for the issues filed from
 it, see *Issues opened*).

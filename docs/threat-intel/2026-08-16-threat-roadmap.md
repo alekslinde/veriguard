@@ -1,5 +1,18 @@
 # Threat-Intel Roadmap — 2026-08-16
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| D1 — ClickFix Windows Terminal variant | #164 | #171 | 2026-08-19 | ✅ Shipped |
+| D2 — ReportCyber reference + cold storage | #165 | #171 | 2026-08-19 | ✅ Shipped |
+| D3 — pump-and-dump group invite | #166 | #171 | 2026-08-19 | ✅ Shipped |
+| D4 — smart meter fee / energy rebate | #167 | #171 | 2026-08-19 | ✅ Shipped |
+| D5 — courier cash/card collection | #168 | #171 | 2026-08-19 | ✅ Shipped |
+| D6 — NZ deepfake media brand lures | #169 | #171 | 2026-08-19 | ✅ Shipped |
+
 **Cycle:** 2026-08-09 → 2026-08-16  
 **Analyst:** Automated weekly threat-intel agent  
 **Sources:** Scamwatch, ACSC, AFP, ATO, ACMA, Action Fraud, NCSC, HMRC, DVLA, DWP,

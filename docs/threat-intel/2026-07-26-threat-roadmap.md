@@ -20,7 +20,7 @@ fact.
 | D4 — Named deepfake investment platforms | #104 | #109 | ✅ Shipped |
 | D5 — Rental / property bond fraud | #105 | #111 | ✅ Shipped |
 | D6 — myID re-registration phishing | #106 | #109 | ✅ Shipped |
-| D7 — PDF + QR hybrid body signal | #113 | — | ⬜ Outstanding |
+| D7 — PDF + QR hybrid body signal | #113 | #129 | ✅ Shipped (updated 2027-01-02) |
 
 **Two implementations deviated from the proposal as written.** Both are
 documented in #111; noted here so this file isn't read as a description of the
