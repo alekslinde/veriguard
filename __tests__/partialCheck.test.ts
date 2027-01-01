@@ -205,7 +205,7 @@ describe("formatVerdictEmail with a partial check", () => {
       expect(body).not.toContain("https://secure-login");
       expect(body).not.toContain("secure-login.example.com");
       expect(body).not.toContain("1800 123 456");
-      expect(body).toContain("hxxps://secure-login[.]example[.]com/verify.pdf (cut off)");
+      expect(body).toContain("secure-login (dot) example (dot) com.pdf (cut off)");
       expect(body).toMatch(/to cancel\.pdf \(we don(?:'|&#39;)t open attachments\)/);
     }
   });
@@ -254,7 +254,7 @@ describe("POST /api/inbound with a truncated forward", () => {
     expect(data.reply.text).toContain("Partial check: this email was 7.4 MB");
     expect(data.reply.text).toContain("invoice.pdf (cut off)");
     // The scam in the part that arrived is still judged.
-    expect(data.reply.text).toContain("auspost-redelivery[.]top");
+    expect(data.reply.text).toContain("auspost-redelivery (dot) top");
     expect(data.reply.text).not.toMatch(/victim@gmail/);
   });
 

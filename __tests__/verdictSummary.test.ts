@@ -153,7 +153,7 @@ describe("formatVerdictEmail", () => {
     });
     expect(email.subject).toMatch(/scam/i);
     expect(email.text).toContain("🚨");
-    expect(email.text).toContain("scammer[@]evil[.]tk");
+    expect(email.text).toContain("scammer (at) evil (dot) tk");
     expect(email.text).not.toMatch(/scammer@evil\.tk/);
     // Footer must state we didn't keep a copy (the discard promise).
     expect(email.text).toMatch(/did not keep a copy/i);
@@ -181,7 +181,7 @@ describe("formatVerdictEmail", () => {
       return [text, html.replace(/&#39;/g, "'")];
     };
     for (const part of reply(["desk@evil.example", "Kim <b>Other</b>"])) {
-      expect(part).toContain(`${enMessages["email.analysis.forwardedBy"]} desk[@]evil[.]example, Kim `);
+      expect(part).toContain(`${enMessages["email.analysis.forwardedBy"]} desk (at) evil (dot) example, Kim `);
       expect(part).toContain(enMessages["email.analysis.forwardedNote"]);
       expect(part).not.toContain("desk@evil");
     }
@@ -332,9 +332,9 @@ describe("formatVerdictEmail — plain language & branding", () => {
 
   it("labels each part of the email in everyday words", () => {
     const email = scam();
-    // "Dangerous", not "likely scam"; the section reads "What we found".
+    // "Dangerous", not "likely scam".
     expect(email.html).toContain("Dangerous");
-    expect(email.text).toContain("What we found".toUpperCase());
+    expect(email.text).toContain("Why we think so".toUpperCase());
   });
 
   it("softens the advice for a clean result instead of shouting", () => {
@@ -412,7 +412,7 @@ describe("formatVerdictEmail — explaining why", () => {
       pixelReport: null,
     });
 
-    expect(email.text).toContain("commbank[.]com[.]au");
+    expect(email.text).toContain("commbank (dot) com (dot) au");
     expect(email.text).not.toMatch(/commbank\.com\.au/);
   });
 
@@ -650,7 +650,7 @@ describe("verdict email parity with the results sheet", () => {
 
   it("states the risk score and what that band means", () => {
     const { text, html } = sample();
-    expect(text).toMatch(/RISK SCORE: \d+\/100/);
+    expect(text).toMatch(/Risk score: \d+ out of 100/);
     expect(text).toMatch(/Past where honest messages land/);
     expect(html).toContain("Risk score");
   });
@@ -664,13 +664,18 @@ describe("verdict email parity with the results sheet", () => {
     expect(html).toContain("Tactics used");
   });
 
-  it("leads with the score and evidence, then advice", () => {
-    // The sheet's order. Advice used to come first; the redesign puts the
-    // reasoning above it so the verdict is read as a conclusion rather than an
-    // instruction.
-    const { text } = sample();
-    expect(text.indexOf("RISK SCORE")).toBeLessThan(text.indexOf("WHAT WE FOUND"));
-    expect(text.indexOf("WHAT WE FOUND")).toBeLessThan(text.indexOf("WHAT YOU SHOULD DO"));
+  it("says what to do, then why, and leaves the technical details for last", () => {
+    // Not the sheet's order. The reply is read by somebody worried, often on a
+    // phone, who may not scroll.
+    const { text, html } = sample();
+    const order = (part: string, headings: string[]) => headings.map((h) => part.indexOf(h));
+    for (const at of [
+      order(text, ["WHAT YOU SHOULD DO", "WHY WE THINK SO", "TACTICS USED", "TECHNICAL DETAILS", "Risk score", "+30"]),
+      order(html, [">What you should do", ">Why we think so", ">Tactics used", ">Technical details", ">Risk score", ">+30"]),
+    ]) {
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    }
   });
 
   it("still renders when an identifier carries no weighted signals", () => {
@@ -692,14 +697,14 @@ describe("verdict email parity with the results sheet", () => {
       emailFlags: ["Sender name claims to be \"myGov\" but the real address is elsewhere"],
       pixelReport: null,
     });
-    expect(text).toContain("RISK SCORE: 40/100");
+    expect(text).toContain("Risk score: 40 out of 100");
   });
 
   it("omits the score when there is genuinely nothing to report", () => {
     // Nothing scored and nothing flagged: "Risk score: 0/100" would present a
     // number we never worked out as though it were a finding.
     const { text } = formatVerdictEmail({ results: [], emailFlags: [], pixelReport: null });
-    expect(text).not.toContain("RISK SCORE");
+    expect(text).not.toMatch(/Risk score|TECHNICAL DETAILS/);
   });
 
   it("defangs signal text, so no evidence row carries a live link", () => {
@@ -755,7 +760,7 @@ describe("verdict email with several identifiers", () => {
     // The reader is explicitly invited to check our arithmetic, so it has to
     // survive being checked.
     const { text } = twoIdentifiers();
-    const score = Number(text.match(/RISK SCORE: (\d+)\/100/)?.[1]);
+    const score = Number(text.match(/Risk score: (\d+) out of 100/)?.[1]);
     const rows = [...text.matchAll(/^\s+([+-]\d+)\s{2}/gm)].map((m) => Number(m[1]));
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.reduce((a, b) => a + b, 0)).toBe(score);
@@ -773,7 +778,9 @@ describe("verdict email with several identifiers", () => {
       emailFlags: [],
       pixelReport: null,
     });
-    expect(text.match(/Uses words that push you to act/g)?.length).toBe(1);
+    expect(text.match(/\+20 {2}Uses words that push you to act/g)?.length).toBe(1);
+    // And the sentence saying why names it once.
+    expect(text.match(/• Uses words that push you to act/g)?.length).toBe(1);
   });
 
   it("keeps the expanded destination of a shortened link", () => {
@@ -810,7 +817,8 @@ describe("verdict email with several identifiers", () => {
     });
     for (const out of [text, html]) {
       expect(out).not.toContain("refunds@evil-bank.test");
-      expect(out).not.toMatch(/(?<!\[\.\])evil-bank\.test/);
+      expect(out).not.toContain("evil-bank.test");
+      expect(out).toContain("refunds (at) evil-bank (dot) test");
     }
   });
 

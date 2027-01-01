@@ -79,7 +79,7 @@ describe("POST /api/inbound — analysis", () => {
     expect(data.source).toBe("inline");
     expect(data.reply.subject).toBeTruthy();
     // The reply must reference the scammer, defanged — never the victim, never live.
-    expect(data.reply.text).toContain("payme[.]cc");
+    expect(data.reply.text).toContain("payme (dot) cc");
     expect(data.reply.text).not.toMatch(/victim@gmail\.com/);
     expect(data.reply.text).not.toMatch(/http:\/\/ato-refund\.xyz/);
   });
@@ -91,8 +91,8 @@ describe("POST /api/inbound — analysis", () => {
     );
     const reply = async (raw: string) => (await (await POST(inbound({ raw, from: "twice@gmail.com" }))).json()).reply.text;
     const text = await reply(twice);
-    expect(text).toContain("Forwarded by: pat[@]friend[.]example.");
-    expect(text).toContain("refunds[@]ato-refund[.]xyz");
+    expect(text).toContain("Forwarded by: pat (at) friend (dot) example.");
+    expect(text).toContain("refunds (at) ato-refund (dot) xyz");
     expect(text).not.toContain("victim");
     expect(await reply(SCAM_FORWARD)).not.toMatch(/Forwarded by|victim/);
   });
@@ -136,7 +136,7 @@ describe("POST /api/inbound — analysis", () => {
     ].join("\r\n");
     const data = await (await POST(inbound({ raw, from: "b64-forwarder@x.com" }))).json();
     expect(data.source).toBe("inline");
-    expect(data.reply.text).toContain("payme[.]cc");
+    expect(data.reply.text).toContain("payme (dot) cc");
     expect(data.reply.text).not.toMatch(/victim/i);
   });
 
@@ -162,7 +162,7 @@ describe("POST /api/inbound — analysis", () => {
     const data = await (await POST(inbound({ raw, from: "attached-forwarder@x.com" }))).json();
     expect(data.source).toBe("attachment");
     expect(data.reply.subject).toMatch(/Scam alert/);
-    expect(data.reply.text).toContain("mygov-refund[.]tk");
+    expect(data.reply.text).toContain("mygov-refund (dot) tk");
     // How it presses the reader, and whom it is aimed at, come from the same text.
     expect(data.reply.text).toContain("HOW THIS MESSAGE PRESSURES YOU");
     expect((recordTargetRegion.mock.calls[0] as unknown as string[])[1]).toBe("AU");
@@ -177,7 +177,7 @@ describe("POST /api/inbound — analysis", () => {
     ].join("\n");
     const data = await (await POST(inbound({ raw, from: "markerless-forwarder@x.com" }))).json();
     expect(data.source).toBe("body");
-    expect(data.reply.text).toContain("ato-refund[.]xyz");
+    expect(data.reply.text).toContain("ato-refund (dot) xyz");
     expect(data.reply.text).not.toMatch(/victim/i);
   });
 
