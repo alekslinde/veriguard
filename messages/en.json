@@ -181,6 +181,8 @@
   "report.placeholder.phone": "Enter the phone number, e.g. +61 412 345 678",
   "report.placeholder.qr": "Paste the URL the QR code resolves to…",
   "report.placeholder.custom": "Describe or paste whatever you received…",
+  "report.prefilled.note": "We've filled this in from the email you forwarded. Check it, remove anything personal, then submit. Nothing has been sent yet.",
+  "report.prefilled.noReplyTo": "The email gave no other address for replies, so you can leave this empty.",
   "report.extracted.heading": "Extracted from your email",
   "report.extracted.from": "From:",
   "report.extracted.replyTo": "Reply-To:",

@@ -201,23 +201,22 @@ describe("formatVerdictEmail", () => {
       emailFlags: [],
       pixelReport: null,
       siteUrl: "https://veriguard.app",
-      senderAddress: "scammer@evil.tk",
-      replyToAddress: "reply@other.tk",
+      report: { type: "email", scamUrl: "https://evil.tk/login", scamEmail: "scammer@evil.tk", scamReplyTo: "reply@other.tk", source: "email" },
     });
-    const match = email.text.match(/https:\/\/veriguard\.app\/report\?\S+/);
+    const match = email.text.match(/https:\/\/veriguard\.app\/report#\S+/);
     expect(match).not.toBeNull();
-    const params = new URL(match![0]).searchParams;
+    const params = new URLSearchParams(new URL(match![0]).hash.slice(1));
     expect(params.get("type")).toBe("email");
     expect(params.get("scamEmail")).toBe("scammer@evil.tk");
     expect(params.get("scamReplyTo")).toBe("reply@other.tk");
     expect(params.get("scamUrl")).toBe("https://evil.tk/login");
     // And the HTML gets a real button pointing at the same place.
-    expect(email.html).toContain("/report?");
+    expect(email.html).toContain("/report#");
     expect(email.html).toMatch(/Report this scam/);
   });
 
-  it("never puts the forwarded email content in the CTA link", () => {
-    // The reply promises we kept no copy; the CTA must not smuggle one out.
+  it("puts no message text in the CTA link unless it is given the email", () => {
+    // What the button carries when it is: reportDraft.test.ts.
     const secret = "PleaseSendYourPasswordToUs";
     const email = formatVerdictEmail({
       results: [ident("message", "likely_scam", secret, 90, ["Urgency pressure"])],

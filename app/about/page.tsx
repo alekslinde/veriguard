@@ -214,6 +214,13 @@ export default function AboutPage() {
             anything. The reply comes back to you and that&apos;s the end of it.
           </p>
           <p className={P}>
+            If we found something, the reply has a &ldquo;Report this scam&rdquo; button. Because we
+            keep no copy, the button itself carries the report: the scam&apos;s text, with email
+            addresses, phone numbers and the like taken out. It stays in your inbox, and{" "}
+            <strong className={STRONG}>nothing in it reaches us unless you open it and press
+            submit</strong>.
+          </p>
+          <p className={P}>
             The difference is everything around it. Email has to be delivered before we can read
             it, and ours is delivered by Cloudflare Email Routing — which, like every mail
             service, keeps a record of each message it handles for about a month:{" "}
