@@ -59,6 +59,7 @@ export const SITE_NAMES: ReadonlyMap<string, readonly string[]> = new Map([
   ["vinnies.org.au", ["stvincentdepaul"]],
   // The blood service. redcross.org.au links to it.
   ["lifeblood.com.au", ["redcross"]],
+  ["poste.it", ["posteitaliane", "bancoposta"]],
 ]);
 
 /**
