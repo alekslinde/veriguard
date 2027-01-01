@@ -119,7 +119,8 @@ function decodeText(bytes: Uint8Array, charset: string): string {
 function decodeQuotedPrintable(input: string, charset: string): string {
   // Soft line breaks: an "=" immediately before CRLF/LF is a wrap, not content.
   // The rest is ASCII, unless someone pasted the text they see below the headers.
-  const encoded = new TextEncoder().encode(input.replace(/=\r?\n/g, ""));
+  // A text cut off at the size limit can end in one, with no line after it.
+  const encoded = new TextEncoder().encode(input.replace(/=(?:\r?\n|$)/g, ""));
   const bytes: number[] = [];
   for (let i = 0; i < encoded.length; i++) {
     const hex = encoded[i] === 0x3d ? String.fromCharCode(encoded[i + 1], encoded[i + 2]) : "";
@@ -153,6 +154,42 @@ export function decodeBody(body: string, encoding: string, charset = ""): string
     return body;
   }
   return body; // 7bit / 8bit / binary / absent — already text
+}
+
+const QUOTED_PRINTABLE = /^content-transfer-encoding\s*:\s*quoted-printable/i;
+
+/**
+ * The same source with its quoted-printable parts decoded where they stand.
+ *
+ * That encoding wraps a line anywhere, with "=" at the end, and a link is cut in
+ * two there: "https://www.=" was scored and shown as a link of its own. Headers
+ * and the other parts are left as they came, and so is a source without any.
+ */
+export function decodeInPlace(source: string): string {
+  const lines = source.split("\n");
+  if (!lines.some((line) => QUOTED_PRINTABLE.test(line))) return source;
+  const boundaries = new Set([...source.matchAll(/\bboundary\s*=\s*(?:"([^"\r\n]+)"|([^\s;"]+))/gi)].map((m) => `--${m[1] ?? m[2]}`));
+  const isBoundary = (line: string) => {
+    const end = line.trimEnd();
+    return boundaries.has(end) || (end.endsWith("--") && boundaries.has(end.slice(0, -2)));
+  };
+
+  const out: string[] = [];
+  for (let i = 0, isEncoded = false; i < lines.length; i++) {
+    out.push(lines[i]);
+    if (isBoundary(lines[i])) isEncoded = false;
+    else if (QUOTED_PRINTABLE.test(lines[i])) isEncoded = true;
+    else if (isEncoded && !lines[i].trim()) {
+      let end = i + 1;
+      while (end < lines.length && !isBoundary(lines[end])) end++;
+      // The charset is not looked up: this is UTF-8 in nearly all mail, and
+      // `textParts` reads the rest.
+      if (end > i + 1) out.push(decodeQuotedPrintable(lines.slice(i + 1, end).join("\n"), ""));
+      isEncoded = false;
+      i = end - 1;
+    }
+  }
+  return out.join("\n");
 }
 
 // Every helper from here to htmlToText scans with indexOf and gives up at the

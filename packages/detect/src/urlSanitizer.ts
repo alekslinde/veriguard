@@ -428,8 +428,13 @@ export function safeDisplayUrl(raw: string): string {
 
 // ── Defang URLs embedded in free text ────────────────────────────────────────
 // Finds all http/https URLs in a block of text and applies safeDisplayUrl to each.
+// What follows a link is not part of it: the "…" that marks a shortened one came
+// out as "%E2%80%A6".
 export function defangText(text: string): string {
-  return text.replace(/https?:\/\/[^\s"'>]+/gi, (u) => safeDisplayUrl(u));
+  return text.replace(/https?:\/\/[^\s"'>]+/gi, (match) => {
+    const link = stripTrailingPunctuation(match);
+    return safeDisplayUrl(link) + match.slice(link.length);
+  });
 }
 
 // ── Defang email addresses ────────────────────────────────────────────────────

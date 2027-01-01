@@ -6,7 +6,7 @@ import { analyzeContent, type AnalyzedIdentifier } from "@veriguard/detect/scamD
 import { evidenceFor, worstBy } from "@veriguard/detect/verdictRank";
 import { checkContent, checkTexts } from "@/lib/checkContent";
 import { analyseEmailSource, listedResults, readingsOf } from "@/lib/emailSource";
-import { isEncodedText } from "@/lib/mime";
+import { decodeInPlace, isEncodedText } from "@/lib/mime";
 
 const b64 = (text: string) => (Buffer.from(text).toString("base64").match(/.{1,76}/g) ?? []).join("\n");
 const text = (body: string) => `Content-Type: text/plain; charset=utf-8\n\n${body}`;
@@ -128,6 +128,41 @@ describe("checkContent — nothing else changes", () => {
     expect(scoreOf(await page(weaker))).toBeLessThan(scoreOf(await page(SCAM)));
     expect(await picked(weaker, SCAM)).toBe(SCAM);
     expect(await picked(SCAM, weaker)).toBe(SCAM);
+  });
+});
+
+describe("quoted-printable — a link wrapped over two lines is one link", () => {
+  const qp = (type: string, body: string) => `Content-Type: text/${type}; charset=utf-8\nContent-Transfer-Encoding: quoted-printable\n\n${body}`;
+  const WRAPPED = '<p>Dear Customer,</p><p>Your PayPal account is limited.</p><a href=3D"https://paypal-verify.tk/lo=\ngin?id=3D1">Log in</a> <a href=3D"https://www.=\nhelp.example/">Help</a>';
+  const urls = (results: AnalyzedIdentifier[]) => results.filter((r) => r.kind === "url").map((r) => r.value).sort();
+  const WHOLE = ["https://paypal-verify.tk/login?id=1", "https://www.help.example/"];
+
+  it.each([
+    ["on its own", email(qp("html", WRAPPED))],
+    ["with CRLF line ends", email(qp("html", WRAPPED)).replace(/\n/g, "\r\n")],
+    ["beside a text part", email(parts("alternative", text(HARMLESS), qp("html", WRAPPED)))],
+    ["attached to a forward", forwarded(parts("mixed", text("see attached"), `Content-Type: message/rfc822\n\n${email(qp("html", WRAPPED))}`))],
+  ])("%s", async (_, raw) => {
+    expect(urls(await page(raw))).toEqual(WHOLE);
+    expect(urls(await inbox(raw))).toEqual(WHOLE);
+  });
+
+  it("decodes only the parts that say so", () => {
+    const plain = text("1=3D1 stays\nso does this=\n");
+    const raw = email(parts("mixed", plain, qp("plain", "a=3Db and a wr=\nap"), plain));
+    const decoded = decodeInPlace(raw);
+    expect(decoded).toContain("a=b and a wrap");
+    expect(decoded.split("1=3D1 stays\nso does this=\n")).toHaveLength(3);
+    expect(decoded.match(/^--mixed/gm)).toHaveLength(4);
+  });
+
+  it("leaves a source without any as it is", () => {
+    const raw = email(parts("mixed", text("a=\nb"), encoded(text(SCAM))));
+    expect(decodeInPlace(raw)).toBe(raw);
+  });
+
+  it("drops the wrap a cut-off text ends in", () => {
+    expect(decodeInPlace(email(qp("plain", "see https://evil.tk/a="))).endsWith("https://evil.tk/a")).toBe(true);
   });
 });
 

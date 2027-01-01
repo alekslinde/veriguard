@@ -125,6 +125,16 @@ describe("defangFlag", () => {
       "publishes no enforcement (dmarc=none)",
     );
   });
+  it("leaves dots that are in no address", () => {
+    const prose = "Doesn't use your name (e.g. 'Dear Customer'), asks for $1.50";
+    expect(defangFlag(prose)).toBe(prose);
+  });
+  it("still neutralises addresses of every shape", () => {
+    expect(defangFlag("on evil.co, 192.0.2.7 and evil.xn--p1ai")).toBe("on evil[.]co, 192[.]0[.]2[.]7 and evil[.]xn--p1ai");
+  });
+  it("keeps the mark of a shortened link readable", () => {
+    expect(defangFlag("Contains link: https://evil.tk/a/long/pa…")).toBe("Contains link: hxxps://evil[.]tk/a/long/pa…");
+  });
 });
 
 describe("defangValue", () => {

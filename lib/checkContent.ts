@@ -15,7 +15,7 @@
 import { analyzeContent, type AnalyzedIdentifier, type AnalyzeOptions } from "@veriguard/detect/scamDetector";
 import { evidenceFor, isWorse, worstBy, type Verdict } from "@veriguard/detect/verdictRank";
 import { analyseEmailSource, distinct, readingsOf } from "@/lib/emailSource";
-import { isEncodedText } from "@/lib/mime";
+import { decodeInPlace, isEncodedText } from "@/lib/mime";
 
 type Blocklist = Parameters<typeof analyzeContent>[1];
 type Region = Parameters<typeof analyzeContent>[2];
@@ -53,5 +53,5 @@ export async function checkTexts(texts: string[], blocklist?: Blocklist, region?
 /** Scores a paste: as it is, and as the email in it, if there is one. */
 export function checkContent(content: string, blocklist?: Blocklist, region?: Region, options?: AnalyzeOptions): Promise<CheckedText> {
   const email = analyseEmailSource(content);
-  return checkTexts(email.isEmail ? distinct([content, ...readingsOf(email)]) : [content], blocklist, region, options);
+  return checkTexts(email.isEmail ? distinct([decodeInPlace(content), ...readingsOf(email)]) : [content], blocklist, region, options);
 }
