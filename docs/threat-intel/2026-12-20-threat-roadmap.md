@@ -1,5 +1,16 @@
 # Threat-intelligence roadmap — 2026-12-20
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| AU-1 — ASIC eToro-impersonation AI-trading ring | #591 | #601 | 2026-12-22 | ✅ Shipped |
+| DBS/Shopee impersonation (SG) | — | — | — | ⬜ Not shipped |
+| French parcel-redelivery opener | — | — | — | ⬜ Not shipped |
+| German parcel-redelivery opener | — | — | — | ⬜ Not shipped |
+
 **Correction (2026-12-22):** one of this cycle's original findings (a
 bank-detail-redirection proposal for AU/BASE) was withdrawn after review —
 it had already shipped before this sweep ran. See the Correction under

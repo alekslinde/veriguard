@@ -11,9 +11,9 @@
 | D1 — Scambling (fake gambling platforms) | #225 | #231 | ✅ Shipped |
 | D2 — Task / e-commerce-rating job scam | #226 | #237 | ✅ Shipped (rescoped) |
 | D3 — Signal / WhatsApp account hijacking | #227 | #237 | ✅ Shipped (rescoped) |
-| D4 — Energy support allowance phrases | — | — | ⬜ Not filed |
-| D5 — Money mule recruitment | — | — | ⬜ Not filed |
-| D6 — Veterans benefits scam | — | — | ⬜ Not filed |
+| D4 — Energy support allowance phrases | #270 | #277 | ✅ Shipped (rescoped) (updated 2027-01-02) |
+| D5 — Money mule recruitment | #273 | #277 | ✅ Shipped (updated 2027-01-02) |
+| D6 — Veterans benefits scam | #274 | #277 | ✅ Shipped (gated) (updated 2027-01-02) |
 
 ### Deviations
 

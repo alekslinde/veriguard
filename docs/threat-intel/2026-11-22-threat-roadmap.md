@@ -1,5 +1,24 @@
 # Threat-intelligence roadmap — 2026-11-22
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| AU-D1 — QUFC Exchange | #539 | #555 | 2026-12-01 | ✅ Shipped |
+| AU-D2 — Loxaris | #540 | #555 | 2026-12-01 | ✅ Shipped |
+| IE-D1 — Fixed Charge Notice smishing | #542 | #556 | 2026-12-02 | ✅ Shipped |
+| US-D1 — traffic citation/hearing smishing | #541 | #556 | 2026-12-02 | ✅ Shipped |
+| GB-D1 — new device / new payee alerts | — | #620 | 2026-12-23 | ✅ Shipped (different — see note) |
+| GB-D2 — parking fine texts | — | #620 | 2026-12-23 | ✅ Shipped (different — see note) |
+| FR-D1 — ANTAI agency | — | #617 | 2026-12-23 | ✅ Shipped |
+| BASE-D1 — wallet "mandatory update" | #543 | #580 | 2026-12-13 | ✅ Shipped |
+| BASE-D2 — `.garden` TLD | #544 | #555 | 2026-12-01 | ✅ Shipped |
+| BASE-D3 — QuickBooks/Intuit callback | — | #617 | 2026-12-23 | ✅ Shipped (narrower — see note) |
+
+GB-D1 and GB-D2 score only alongside a stranger's link, not as flat phrases. BASE-D3 covers QuickBooks only; "intuit" was left out.
+
 *Sweep period: since the 2026-11-08 roadmap.*
 
 ## Step 1 — live orientation (verify-before-propose)

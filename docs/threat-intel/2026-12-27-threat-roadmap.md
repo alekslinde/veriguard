@@ -1,5 +1,22 @@
 # Threat-intelligence roadmap — 2026-12-27
 
+## Status — as at 2027-01-02
+
+"Shipped" means the rule is in the tree and its lure below was scored again.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| BASE-1 — job-offer fee | #652 | #667 | 2026-12-28 | ✅ Shipped |
+| BASE-2 — fake charity appeal | #653 | #668 | 2026-12-29 | ✅ Shipped |
+| AU-1 — charity names | #654 | #668 | 2026-12-29 | ✅ Shipped |
+| US-1 — agencies moving to WhatsApp | #655 | #668 | 2026-12-29 | ✅ Shipped |
+| IT-1 — BancoPosta | — | #673 | 2027-01 | ✅ Shipped, with poste.it read as its own site |
+| KE-1 — Safaricom, M-Pesa, Fuliza | — | — | — | ⬜ Not shipped: `minimal` packs hold no brands |
+
+KE-1 should leave M-Pesa out if it ships. Shops and schools ask to be paid by
+it: with the name listed, "Pay by M-Pesa" beside an invoice link went from 15
+to 35.
+
 ## Methodology note for this cycle
 
 Every before/after score below was measured directly against the live

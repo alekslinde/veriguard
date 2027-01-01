@@ -1,5 +1,24 @@
 # Threat Intelligence Roadmap — 2026-08-02
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| D1 — ngrok tunnel hosting | #119 | #126 | 2026-08-03 | ✅ Shipped |
+| D2 — GitHub Pages / Netlify hosting | #120 | #126 | 2026-08-03 | ✅ Shipped |
+| D3 — energy utility impersonation (URL) | #121 | #127 | 2026-08-03 | ✅ Shipped |
+| D4 — energy utility impersonation (SMS/email) | #121 | #127 | 2026-08-03 | ✅ Shipped |
+| D5 — fake voicemail lure | #122 | #128 | 2026-08-03 | ✅ Shipped |
+| D6 — AU crypto exchange impersonation | #123 | #127 | 2026-08-03 | ✅ Shipped |
+| D7 — ATO tax debt threat language | #124 | #127 | 2026-08-03 | ✅ Shipped (see note) |
+| D8 — parcel customs / import duty fee | #142 | #146 | 2026-08-10 | ✅ Shipped |
+| D9 — private health insurer impersonation | — | #147 | 2026-08-10 | ✅ Shipped |
+| D10 — state government impersonation | #141 | #146 | 2026-08-10 | ✅ Shipped |
+
+D7 is present as shorter stems (`tax debt`, `audit notice`); not every proposed phrase is listed.
+
 > **Weekly brief for Just Checking, Mate**
 > Detection code lives in `lib/`. This file is research-and-proposals only — no `lib/` files are modified here.
 > Previous roadmap: `docs/threat-intel/2026-07-01-threat-roadmap.md`

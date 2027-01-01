@@ -6,8 +6,8 @@
 |---|---|---|---|
 | D1 — "Unrecognised transaction, call this number" SMS composite | #463 | #468 | ✅ Shipped |
 | D2 — AU `netbank` typosquat | #464 | #466 | ✅ Shipped |
-| D3 — US midterm voter-registration lures | — | — | ⬜ Outstanding (time-sensitive, human triage) |
-| D4 — MX dead `caseSensitiveAuthorities` entries | — | — | ⬜ Outstanding |
+| D3 — US midterm voter-registration lures | #494 | #499 | ✅ Shipped (updated 2027-01-02) |
+| D4 — MX dead `caseSensitiveAuthorities` entries | #496 | #500 | ✅ Shipped (updated 2027-01-02) |
 
 Promoted to `lib/threatRadar.ts`: D1 folded into the existing `toad-callback`
 entry (its 2026-09-27 coverage claim was wrong — see Corrections below — and

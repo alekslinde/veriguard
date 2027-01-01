@@ -593,7 +593,7 @@ dates rather than being bumped forward — a visibly stale date is the honest
 signal when the review did not happen.
 
 **Registered is not the same as read.** Every supported region now has a tier-1
-source, but the registry is mostly a citation list rather than a feed: 11 of 71
+source, but the registry is mostly a citation list rather than a feed: 13 of 73
 tier-1 sources (retired ones aside) publish one the brief can poll, and the rest are checked by hand
 with reachability the only thing automated. A region showing tier-1 coverage
 here has an authority worth citing — unless that authority carries a `feed:`,

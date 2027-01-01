@@ -1,5 +1,13 @@
 # Threat-intelligence roadmap — 2026-10-11
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| D1 — AE: agency moves contact to WhatsApp/Telegram | #445 | #448 | 2026-10-12 | ✅ Shipped |
+
 *Sweep period: 2026-10-06 – 2026-10-11 (5 days since the last sweep, which ran
 by hand on 2026-10-06 after the scheduled 2026-10-04 run was rate-limited).
 Next sweep due on or around 2026-10-18.*

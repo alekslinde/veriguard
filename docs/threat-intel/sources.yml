@@ -84,7 +84,7 @@
 # 09-09 header.
 
 version: 1
-updated: 2026-12-11
+updated: 2027-01-01
 
 tiers:
   1:
@@ -232,6 +232,14 @@ tiers:
         announcements, the consumer-facing warnings this project cites) is
         registered over CSA (industry advisories, mostly CVE and ransomware).
         Both verified 2026-10-18 — parse, dated items, links on this host.
+    - domain: consumer.ftc.gov
+      name: FTC — Consumer Alerts
+      url: https://consumer.ftc.gov/consumer-alerts
+      feed: https://consumer.ftc.gov/blog/gd-rss.xml
+      region: US
+      note: >-
+        The US consumer regulator's own alerts, named scams in plain words. Feed
+        polled 2027-01-02: 10 dated items. Its dates carry a time after a "|".
 
     # ── GB ──────────────────────────────────────────────────────────────────
     - domain: actionfraud.police.uk
@@ -551,6 +559,15 @@ tiers:
         Tax authority's own list of confirmed phishing campaigns impersonating
         it. URL updated 2026-09-29 — the old path 404s; this is the current
         phishing-alerts page.
+    - domain: cert-agid.gov.it
+      name: CERT-AgID
+      url: https://cert-agid.gov.it/
+      feed: https://cert-agid.gov.it/feed/
+      region: IT
+      note: >-
+        Government CERT; weekly summary of phishing and smishing campaigns in
+        Italy by brand. Behind the 2026-12-27 roadmap's IT-1. Feed polled
+        2027-01-02: 10 dated items.
 
     # ── MX ─────────────────────────────────────────────────────────────────
     - domain: gob.mx
@@ -865,7 +882,7 @@ tiers:
       name: FraudSMART (Banking & Payments Federation Ireland)
       url: https://www.fraudsmart.ie/alerts/
       region: IE
-      check: manual
+      feed: https://www.fraudsmart.ie/feed/
       note: >-
         The most operationally specific Irish source for live smishing and
         vishing campaigns — it names current lures while the regulators describe
@@ -961,7 +978,7 @@ tiers:
     - domain: cofense.com
       name: Cofense
       url: https://cofense.com/blog/
-      check: manual
+      feed: https://cofense.com/feed/
       note: Phishing-email specific; useful for emailDistiller work.
     - domain: ironscales.com
       name: IRONSCALES
@@ -997,7 +1014,7 @@ tiers:
     - domain: pushsecurity.com
       name: Push Security
       url: https://pushsecurity.com/blog/
-      check: manual
+      feed: https://pushsecurity.com/rss.xml
     - domain: levelblue.com
       name: LevelBlue (ex-AT&T Cybersecurity)
       url: https://levelblue.com/blogs

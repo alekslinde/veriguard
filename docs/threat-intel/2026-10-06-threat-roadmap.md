@@ -1,5 +1,21 @@
 # Threat-intelligence roadmap — 2026-10-06
 
+## Status — as at 2027-01-02
+
+"Shipped" means the named brand, field or file is present in the tree; scoring was not re-run.
+
+| Proposal | Issue | Shipped in | Merged | Status |
+|---|---|---|---|---|
+| D1 — AUSTRAC impersonation | #425 | #433 | 2026-10-06 | ✅ Shipped |
+| D2 — agency moves contact to WhatsApp/Telegram | #426 | #433 | 2026-10-06 | ✅ Shipped |
+| D3 — `netbank` lookalike domains | #464 | #466 | 2026-10-16 | ✅ Shipped |
+| D4 — hide it from the bank | #423 | #434 | 2026-10-06 | ✅ Shipped |
+| D5 — recovered funds held for a release fee | #424 | #435 | 2026-10-06 | ✅ Shipped |
+| D6 — US law-enforcement case wording | #427 | #434 | 2026-10-06 | ✅ Shipped |
+| D7 — NZ NCSC impersonation | #428 | #436 | 2026-10-06 | ✅ Shipped |
+| D8 — Garda Fixed Charge Notice texts | #542 | #556 | 2026-12-02 | ✅ Shipped |
+| D9 — stale NZ reporting body | #428 | #440 | 2026-10-10 | ✅ Shipped |
+
 *Sweep period: 2026-09-28 – 2026-10-06 (since the last merged sweep,
 2026-09-27). Next sweep due on or around 2026-10-13.*
 
