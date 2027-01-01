@@ -1200,7 +1200,13 @@ function allLinksOnLegitDomains(
       const estate = suffix.toLowerCase().replace(/^\./, "");
       return host === estate || host.endsWith("." + estate);
     });
-    if (!onAllowlist && !inGovEstate) return false;
+    // A site known to belong to every agency named, whose address doesn't say so:
+    // Poste Italiane's poste.it.
+    const known = SITE_NAMES.get(registrableDomain(host));
+    const isTheirSite =
+      namedAuthorities.length > 0
+      && namedAuthorities.every((a) => known?.includes(a.toLowerCase().replace(/[^a-z0-9]/g, "")) === true);
+    if (!onAllowlist && !inGovEstate && !isTheirSite) return false;
 
     // An allowlisted or government host that forwards to a stranger's is an
     // open redirect: the real destination is the parameter, not the host.
@@ -1246,7 +1252,7 @@ function allLinksOnLegitDomains(
     // isOwnDomainSender trusts a sender on any vetted suffix, `.ac.za`
     // included. That asks who may register there. This asks whether a link
     // is an agency's official channel, and a university page is not.
-    if (inGovEstate) return true;
+    if (inGovEstate || isTheirSite) return true;
 
     const haystack = `${host}.${registrableLabel(host)}`.replace(/[^a-z0-9]/g, "");
     return namedAuthorities.every((a) => authorityMatchesHost(a, haystack));

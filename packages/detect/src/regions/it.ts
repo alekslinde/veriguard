@@ -23,6 +23,9 @@ const AUTHORITY_MENTIONS = [
   "istituto nazionale della previdenza sociale",
   "inail",
   "poste italiane",
+  // Poste Italiane's bank account, named in the fake texts CERT-AgID reported on
+  // 10 December 2026.
+  "bancoposta",
   "polizia postale",
   "polizia di stato",
   "carabinieri",

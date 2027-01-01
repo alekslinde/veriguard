@@ -124,6 +124,34 @@ describe("#655 US agencies that move you to a messaging app", () => {
   });
 });
 
+describe("BancoPosta (IT)", () => {
+  it("flags a fake BancoPosta text", () => {
+    // Before: suspicious 35.
+    const text = "BancoPosta: il tuo conto e stato sospeso. Verifica qui: https://bancoposta-login-sicuro-verifica.tk";
+    for (const r of both(text, "IT")) expect(r.verdict).toBe("likely_scam");
+  });
+
+  it.each([
+    "BancoPosta: il tuo estratto conto e disponibile su https://bancoposta.poste.it/login",
+    "Ti ho mandato i soldi sul conto BancoPosta. Ciao!",
+    // Scored 40 before, because poste.it doesn't spell out its owner's name.
+    "Poste Italiane: il tuo pacco e in arrivo. Segui su https://www.poste.it/cerca",
+  ])("leaves alone: %s", (text) => {
+    // Texts only: an email also has a sender to check, and this one is a stranger.
+    expect(checkSms(text, undefined, "IT").score).toBeLessThan(20);
+  });
+
+  it.each([
+    "INPS: accedi su https://www.poste.it/x",
+    "Poste Italiane e INPS: accedi su https://www.poste.it/x",
+    "Poste Italiane: https://www.poste.it/x oppure https://poste.it.example.com/x",
+    "Poste Italiane: accedi su https://www.poste.it/r?url=https://evil.example.com",
+    "Poste Italiane: accedi su https://www.vinnies.org.au/x",
+  ])("does not excuse: %s", (text) => {
+    expect(checkSms(text, undefined, "IT").score).toBeGreaterThanOrEqual(40);
+  });
+});
+
 describe("an agency saying it never uses messaging apps", () => {
   // The ATO's scored likely scam 55 before.
   it.each<[RegionCode, string]>([
