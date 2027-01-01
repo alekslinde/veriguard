@@ -349,7 +349,8 @@ describe("extractIdentifiers", () => {
         "Final notice\n\nAs we wrote:\nsend your details to help@refund.example", "Final notice\nWrite to help@refund.example:\nyour full name",
         "Final notice\nWe wrote to you from help@refund.example today",
       ])
-        expect(scamEmail(text), text).toBe("help@refund.example");
+        // With another address first, which is the answer when nobody is said to have written.
+        expect(scamEmail(`Pay to first@refund.example\n\n${text}`), text).toBe("first@refund.example");
     });
   });
 
