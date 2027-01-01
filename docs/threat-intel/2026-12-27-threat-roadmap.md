@@ -10,7 +10,7 @@
 | BASE-2 — fake charity appeal | #653 | #668 | 2026-12-29 | ✅ Shipped |
 | AU-1 — charity names | #654 | #668 | 2026-12-29 | ✅ Shipped |
 | US-1 — agencies moving to WhatsApp | #655 | #668 | 2026-12-29 | ✅ Shipped |
-| IT-1 — BancoPosta | — | — | 2027-01 | ✅ Shipped, with poste.it read as its own site |
+| IT-1 — BancoPosta | — | #673 | 2027-01 | ✅ Shipped, with poste.it read as its own site |
 | KE-1 — Safaricom, M-Pesa, Fuliza | — | — | — | ⬜ Not shipped: `minimal` packs hold no brands |
 
 KE-1 should leave M-Pesa out if it ships. Shops and schools ask to be paid by

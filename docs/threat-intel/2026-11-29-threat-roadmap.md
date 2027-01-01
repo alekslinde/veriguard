@@ -25,7 +25,7 @@
 | NL-1 — fake-invoice brands | — | — | — | ⬜ Not shipped |
 | SE-1 — Trafikpolisen fine | — | #617 | 2026-12-23 | ✅ Shipped |
 | PL-1 — PKO BP phishing | — | — | — | ⬜ Not shipped |
-| VN-1 — VNeID site | — | — | — | ✅ Shipped |
+| VN-1 — VNeID site | — | — | — | — Already in the tree before this sweep |
 | SG-1 — Simba telco | — | — | — | ⬜ Not shipped |
 | NG-1 — NCC registration portal | — | — | — | ⬜ Not shipped |
 

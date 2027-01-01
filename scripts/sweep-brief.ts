@@ -107,7 +107,7 @@ function isoDate(raw: string | null): string | null {
   if (!raw) return null;
   // The FTC writes "December 21, 2026 | 8:12AM". The day is enough, and it is read as
   // UTC, or the answer would depend on where this runs.
-  const ms = Date.parse(decode(raw).replace(/\|[\s\S]*/, "UTC").trim());
+  const ms = Date.parse(decode(raw).replace(/(\d{4})\s*\|[\s\S]*/, "$1 UTC").trim());
   return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
 }
 
