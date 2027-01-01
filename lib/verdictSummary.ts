@@ -19,6 +19,7 @@ import type { Signal } from "@veriguard/detect/engineTypes";
 import { TrackingPixelReport } from "@/lib/trackingPixel";
 import { TrackingFinding } from "@/lib/emailTracking";
 import { defang, defangEmail, defangPhone, defangText } from "@veriguard/detect/urlSanitizer";
+import { isAddress, readableEmail, readableSite, readableText } from "@/lib/readableAddress";
 import { buildReportQuery, ReportPrefill } from "@/lib/reportPrefill";
 import { matchedTactics, TACTIC_IDS, TACTIC_TITLES } from "@/lib/signalTactics";
 import type { PressureReport } from "@/lib/pressureTactics";
@@ -59,11 +60,6 @@ export function defangFlag(flag: string): string {
     .replace(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, (a) => defangEmail(a))
     .replace(/\b[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)+\b/g, (d) => (isAddress(d) ? d.replace(/\./g, "[.]") : d));
 }
-
-// Whether words joined by dots could be opened: a name whose ending has two
-// characters or more, or an IP address. "e.g" and "1.50" are neither.
-const isAddress = (dotted: string) =>
-  /\.[a-z][a-z0-9-]+$/i.test(dotted) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(dotted);
 
 export interface OverallVerdict {
   verdict: Verdict;
@@ -152,8 +148,8 @@ export function overallCoverage(results: AnalyzedIdentifier[]): RegionCoverage {
 // ── Email reply formatting ─────────────────────────────────────────────────────
 // Plain-English verdict for the forward-to-us reply. Runs server-side with no
 // React/i18n context, so the copy is fixed English here (the email channel is
-// English-only for v1). Every identifier and flag is defanged before it reaches
-// the body — the reply must never contain a live link back to the scam.
+// English-only for v1). Every address in it goes through readableAddress.ts
+// first — the reply must never contain a live link back to the scam.
 
 // One plain-English verdict per outcome, written for someone with no technical
 // background who just wants to know "is this a scam, and what do I do?".
@@ -290,11 +286,27 @@ const MAX_REASONS_PER_ITEM = 4;
 
 interface BreakdownItem {
   heading: string;
+  /** Who or what this part is about: "Goes to: evil (dot) tk". "" for the message. */
+  address: string;
   reasons: string[];
   /** Weighted evidence for this identifier — the same rows the sheet shows. */
   signals: Signal[];
   /** Where a shortened link actually goes. Not a scored signal; shown first. */
   expanded: string;
+}
+
+/** How many reasons the reply gives before its technical details, which list them all. */
+const MAX_MAIN_REASONS = 3;
+
+/** Rows that say a link is there and nothing a reader can use: the link has its own part. */
+const ABOUT_A_LINK = /^(?:Contains link|\.\.\.and that link)/;
+
+/** An identifier as the reply names it. */
+function addressLine(kind: AnalyzedIdentifier["kind"], value: string): string {
+  if (!value || kind === "message") return "";
+  if (kind === "url") return `Goes to: ${readableSite(value) || "an address we couldn't read"}`;
+  if (kind === "phone") return `Number: ${defangPhone(value)}`;
+  return `${value.includes("@") ? "Real address" : "Name"}: ${readableEmail(value)}`;
 }
 
 /**
@@ -373,26 +385,27 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // as the sheet excludes them.
   const pooled = (composed?.signals ?? []).filter((x) => x.source !== "score");
 
-  // Breakdown — each identifier, its status, and WHY. The reasons are the point:
-  // "Link evil[.]tk: likely scam" with nothing under it tells someone to be
-  // afraid without teaching them what to look for next time. The detector
-  // already writes lay-readable flags ("The web address ends in .tk — scammers
-  // often use this ending"); this surfaces them instead of discarding them.
-  // Rows already printed under an earlier identifier. The breakdown groups
-  // evidence by identifier, which the sheet's flat list does not, so pooling
-  // has to happen across the groups: the same observation reached from two
-  // identifiers is one finding, and printing it twice both double-counts
-  // against the score above and inflates the "how many rules did this trip"
-  // wording. Ordered by identifier, so a duplicate stays under the first
-  // identifier that produced it.
+  // The technical details — each identifier, its status, and every row behind it.
+  //
+  // Rows already printed under an earlier identifier are left out of the later
+  // ones. The details group evidence by identifier, which the sheet's flat list
+  // does not, so pooling has to happen across the groups: the same observation
+  // reached from two identifiers is one finding, and printing it twice both
+  // double-counts against the score above and inflates the "how many rules did
+  // this trip" wording.
   const alreadyShown = new Set<string>();
 
-  const breakdown: BreakdownItem[] = results.map((r) => {
-    const label = KIND_LABEL[r.kind];
-    const value = r.kind !== "message" && r.value ? ` ${defangValue(r.kind, r.value)}` : "";
-    // The weighted rows behind this verdict, deduped across identifiers — see
-    // alreadyShown. Runs before the flag fallback below, which reads the same
-    // set.
+  // A link with nothing to say about it is counted, not listed. What is no link
+  // at all, as in half of one, is not even that.
+  const isQuiet = ({ kind, result }: AnalyzedIdentifier) =>
+    kind === "url" && result.verdict === "safe" && !result.expandedUrl &&
+    result.flags.length === 0 && !result.signals?.length;
+  const quietLinks = results.filter((r) => isQuiet(r) && readableSite(r.value)).length;
+
+  const breakdown: BreakdownItem[] = results.filter((r) => !isQuiet(r)).map((r) => {
+    // The weighted rows behind this verdict. Context rows (source "score") are
+    // the clamp's own arithmetic, not an observation about the message. Runs
+    // before the flag fallback below, which reads the same set.
     const signals = (r.result.signals ?? []).filter((x) => {
       if (x.source === "score") return false;
       if (alreadyShown.has(x.text)) return false;
@@ -405,38 +418,59 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
     // this an identifier whose rows all deduped away falls back to the flag
     // list and reprints them unweighted.
     const freshFlags = r.result.flags.filter((f) => !alreadyShown.has(f));
-    const reasons = freshFlags.slice(0, MAX_REASONS_PER_ITEM).map((f) => defangFlag(f));
+    const reasons = freshFlags.slice(0, MAX_REASONS_PER_ITEM).map(readableText);
     const hidden = Math.max(0, freshFlags.length - MAX_REASONS_PER_ITEM);
     if (hidden > 0) reasons.push(`…and ${hidden} more signal${hidden === 1 ? "" : "s"}`);
 
     // The resolved destination of a shortened link is the single most useful
-    // fact we can give someone, so it leads rather than sitting among the
-    // flags. Held separately rather than pushed into `reasons`, because the
-    // weighted path does not render `reasons` at all and would otherwise drop
-    // it — it is an observation we made, not a signal that scored.
-    const expanded = r.result.expandedUrl
-      ? `Real destination: ${defangFlag(r.result.expandedUrl)}`
-      : "";
-
-    // The weighted rows behind that verdict. Context rows (source "score") are
-    // the clamp's own arithmetic, not an observation about the message, so they
-    // are excluded here exactly as the sheet excludes them.
+    // fact we can give someone. Held separately rather than pushed into
+    // `reasons`, because the weighted path does not render `reasons` at all and
+    // would otherwise drop it — it is an observation we made, not a signal that
+    // scored.
+    const destination = r.result.expandedUrl ? readableSite(r.result.expandedUrl) : "";
 
     return {
-      heading: `${label}${value} — ${VERDICT_STATUS[r.result.verdict]}`,
+      heading: `${KIND_LABEL[r.kind]} — ${VERDICT_STATUS[r.result.verdict]}`,
+      address: addressLine(r.kind, r.value),
       reasons,
       signals,
-      expanded,
+      expanded: destination ? `Real destination: ${destination}` : "",
     };
   });
-  const flagLines = emailFlags.map((f) => defangFlag(f));
-  // Tracking: prefer the broader findings when present; otherwise fall back to
-  // the single pixel summary so older callers still surface pixels.
-  if (trackingFindings.length > 0) {
-    for (const f of trackingFindings) flagLines.push(`${f.label}: ${f.detail}`);
-  } else if (pixelReport?.summary) {
-    flagLines.push(`Tracking pixel: ${pixelReport.summary}`);
+  const quietNote = quietLinks
+    ? `We ${breakdown.length ? "also " : ""}checked ${quietLinks}${breakdown.some((b) => b.address.startsWith("Goes to")) ? " other" : ""} link${quietLinks === 1 ? "" : "s"} and found nothing wrong.`
+    : "";
+
+  // Scored rows that belong to no identifier, such as the tracking pixel, and
+  // the row that says where the score stops. With them the points add up.
+  const otherRows = (composed?.signals ?? []).filter((x) => !alreadyShown.has(x.text));
+  const otherHeading = otherRows.every((x) => x.source === "score") ? "Total" : "Also counted";
+
+  // What was found out about the sender's details and the tracking, unless a
+  // scored row has said it.
+  const senderLines = emailFlags.filter((f) => !alreadyShown.has(f)).map(readableText);
+  const trackingLines = trackingFindings.map((f) => readableText(`${f.label}: ${f.detail}`));
+  // Older callers pass the pixel summary alone.
+  if (trackingFindings.length === 0 && pixelReport?.summary) {
+    trackingLines.push(readableText(`Tracking pixel: ${pixelReport.summary}`));
   }
+
+  // Why, in a few sentences. Where a short link goes comes first, then the rows
+  // that counted most: the sender, the link, and then the message. A result
+  // without weighted rows has its flags.
+  const destinations = breakdown.map((b) => b.expanded).filter(Boolean);
+  const turn = ({ source }: Signal) => (source === "sender" ? 0 : source === "link" ? 1 : 2);
+  const strongest = pooled
+    .filter((x) => x.points > 0 && !ABOUT_A_LINK.test(x.text))
+    .sort((a, b) => b.points - a.points)
+    .slice(0, MAX_MAIN_REASONS)
+    .sort((a, b) => turn(a) - turn(b))
+    // A row about a link is written to stand below it, and doesn't name it.
+    .map((x) => (x.source === "link" ? "About the link: " : "") + readableText(x.text));
+  const unweighted = breakdown.filter((b) => !b.signals.length).flatMap((b) => b.reasons);
+  const mainReasons = [...new Set([...destinations, ...strongest, ...unweighted, ...senderLines, ...trackingLines])]
+    .slice(0, MAX_MAIN_REASONS);
+  const reasonsHeading = verdict === "likely_scam" || verdict === "suspicious" ? "Why we think so" : "What we noticed";
 
   // Coverage caveat — stated before the advice so a reader can't take a quiet
   // result as a clean bill of health for a region we don't fully cover.
@@ -459,8 +493,8 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
       : "";
 
   // The same words as on the page. The names are the senders' own text, so
-  // they are cut short and defanged like the rest of it.
-  const forwarders = forwardedBy.slice(0, 5).map((who) => defangFlag(who.slice(0, 80))).join(", ");
+  // they are cut short, and no address in them is live.
+  const forwarders = forwardedBy.slice(0, 5).map((who) => readableText(who.slice(0, 80))).join(", ");
   const forwardedNote = forwarders
     ? `${enMessages["email.analysis.forwardedBy"]} ${forwarders}. ${enMessages["email.analysis.forwardedNote"]}`
     : "";
@@ -469,19 +503,19 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // What a cut-off forward covered. Stated right under the verdict, because it
   // qualifies everything after it.
   //
-  // Attachment filenames are the sender's own text, so they are defanged like
+  // Attachment filenames are the sender's own text, so they are neutralised like
   // every other value from the scam: a file named after a URL or a phone number
   // must not arrive as a live link in our reply. The extension is kept apart so
   // "invoice.pdf" still reads as a file.
-  const defangName = (name: string) => {
+  const readableName = (name: string) => {
     const ext = name.match(/\.[a-z0-9]{1,5}$/i)?.[0] ?? "";
-    return defangPhone(defangFlag(name.slice(0, name.length - ext.length))) + ext;
+    return defangPhone(readableText(name.slice(0, name.length - ext.length))) + ext;
   };
   const partialNotChecked = partial
     ? [
         ...(partial.textCut ? ["the rest of the message text"] : []),
         ...partial.attachments.map(
-          (a) => `${defangName(a.name)} (${a.complete ? "we don't open attachments" : "cut off"})`,
+          (a) => `${readableName(a.name)} (${a.complete ? "we don't open attachments" : "cut off"})`,
         ),
         `everything after the first ${formatBytes(partial.receivedBytes)}`,
       ]
@@ -493,7 +527,7 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // one can still list some (partial region coverage downgrades to it), and a
   // line that says there were none would contradict them.
   const foundNothing =
-    breakdown.every((b) => b.reasons.length === 0 && b.signals.length === 0) && flagLines.length === 0;
+    breakdown.every((b) => b.reasons.length === 0 && b.signals.length === 0) && senderLines.length === 0 && trackingLines.length === 0;
   const partialCaveat =
     partial && foundNothing && (verdict === "unknown" || verdict === "safe")
       ? "We found no scam signs in the part we checked. Treat that as 'not fully checked', not 'safe'."
@@ -527,7 +561,7 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // Not on a partial check: its own caveat says the same about the part we
   // received, and this line would read as covering the whole email.
   const nothingFound =
-    !partial && breakdown.length > 0 && foundNothing
+    !partial && results.length > 0 && foundNothing
       ? "We checked the sender's details, the links, and the wording against our scam patterns, " +
         "and nothing matched."
       : "";
@@ -584,7 +618,17 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   const showScore = pooled.length > 0 || score > 0 || results.length > 0;
   const bandLine = showScore ? scoreBand(score, pooled) : "";
 
+  // The technical details, last in the reply: for whoever wants to check us.
+  const hasDetails =
+    showScore || breakdown.length > 0 || Boolean(quietNote) || senderLines.length > 0 || trackingLines.length > 0;
+  const dotNote = [...breakdown.map((b) => b.address + b.expanded), ...senderLines, ...trackingLines, ...mainReasons]
+    .some((line) => line.includes("(dot)"))
+    ? 'We write "(dot)" so you can\'t open a dangerous link by accident.'
+    : "";
+
   // ── Plain text ──
+  const textRows = (signals: Signal[]) =>
+    signals.map((x) => `      ${formatPoints(x.points).padStart(4)}  ${readableText(x.text)}`);
   const textParts = [
     "VERIGUARD — Scam check result",
     "",
@@ -600,27 +644,10 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
           "",
         ]
       : []),
-    ...(showScore ? [`RISK SCORE: ${score}/100`, `  ${bandLine}`, ""] : []),
-    ...(breakdown.length
-      ? [
-          "WHAT WE FOUND",
-          ...breakdown.flatMap((b) => [
-            `  • ${b.heading}`,
-            // The weighted rows when we have them, the plain reasons otherwise.
-            // A row's contribution is the thing being published; dropping it
-            // leaves a list of assertions and a number that cannot be checked
-            // against them.
-            // The expanded destination of a shortened link leads whatever
-            // follows: it is the single most useful fact we can give someone,
-            // and it is not a scored signal, so the weighted rows would drop it.
-            ...(b.expanded ? [`      ${b.expanded}`] : []),
-            ...(b.signals.length
-              ? b.signals.map((x) => `      ${formatPoints(x.points).padStart(4)}  ${defangFlag(x.text)}`)
-              : b.reasons.map((r) => `      - ${r}`)),
-          ]),
-          "",
-        ]
-      : []),
+    "WHAT YOU SHOULD DO",
+    `  ${advice}`,
+    "",
+    ...(mainReasons.length ? [reasonsHeading.toUpperCase(), ...mainReasons.map((r) => `  • ${r}`), ""] : []),
     ...(tacticNames.length
       ? [
           "TACTICS USED",
@@ -638,13 +665,30 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
           "",
         ]
       : []),
-    "WHAT YOU SHOULD DO",
-    `  ${advice}`,
-    "",
     ...(nothingFound ? [nothingFound, ""] : []),
-    ...(flagLines.length ? ["WHO SENT IT", ...flagLines.map((f) => `  • ${f}`), ""] : []),
     ...caveats.flatMap((note) => [note, ""]),
     ...(reportUrl ? [ctaLine, reportUrl, ""] : []),
+    ...(hasDetails
+      ? [
+          "TECHNICAL DETAILS",
+          ...(showScore ? [`  Risk score: ${score} out of 100`, `  ${bandLine}`, ""] : []),
+          ...breakdown.flatMap((b) => [
+            `  ${b.heading}`,
+            ...[b.address, b.expanded].filter(Boolean).map((line) => `      ${line}`),
+            // The weighted rows when we have them, the plain reasons otherwise.
+            // A row's contribution is the thing being published; dropping it
+            // leaves a list of assertions and a number that cannot be checked
+            // against them.
+            ...(b.signals.length ? textRows(b.signals) : b.reasons.map((r) => `      - ${r}`)),
+            "",
+          ]),
+          ...(otherRows.length ? [`  ${otherHeading}`, ...textRows(otherRows), ""] : []),
+          ...(senderLines.length ? ["  Sender checks", ...senderLines.map((f) => `      - ${f}`), ""] : []),
+          ...(trackingLines.length ? ["  Tracking", ...trackingLines.map((f) => `      - ${f}`), ""] : []),
+          ...(quietNote ? [`  ${quietNote}`, ""] : []),
+          ...(dotNote ? [`  ${dotNote}`, ""] : []),
+        ]
+      : []),
     helpLine,
     privacyLine,
     trustLine,
@@ -667,16 +711,18 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // scannable, and table layout is the one thing every mail client agrees on.
   // Colour follows the sheet — amber for a contribution, green for a credit,
   // grey for a context row worth no points.
+  const headCell = "padding:2px 0;color:#5a6472;font-size:12px;font-weight:normal;border-bottom:1px solid #dfe3e8";
   const weightedRows = (signals: Signal[]) =>
     `<table role="presentation" cellpadding="0" cellspacing="0" ` +
     `style="width:100%;margin:6px 0 0;border-collapse:collapse">` +
+    `<tr><th style="${headCell};text-align:left">What we noticed</th><th style="${headCell};text-align:right">Points</th></tr>` +
     signals
       .map((x) => {
         const colour = x.points > 0 ? "#9a6b12" : x.points < 0 ? "#1c7a55" : "#7c879a";
         return (
           `<tr>` +
           `<td style="padding:4px 10px 4px 0;color:#444;font-size:14px;line-height:1.5;` +
-          `vertical-align:top">${escapeHtml(defangFlag(x.text))}</td>` +
+          `vertical-align:top">${escapeHtml(readableText(x.text))}</td>` +
           `<td style="padding:4px 0;color:${colour};font-size:13px;font-weight:bold;` +
           `white-space:nowrap;text-align:right;vertical-align:top">` +
           `${escapeHtml(formatPoints(x.points))}</td>` +
@@ -686,23 +732,15 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
       .join("") +
     `</table>`;
 
-  const breakdownHtml = breakdown
-    .map((b) => {
-      // The expanded destination leads, whichever path renders below it.
-      const expandedHtml = b.expanded
-        ? `<div style="margin:4px 0 0;color:#444;font-size:14px">${escapeHtml(b.expanded)}</div>`
-        : "";
-      const detail = b.signals.length
-        ? weightedRows(b.signals)
-        : b.reasons.length
-          ? `<ul style="margin:4px 0 0;padding-left:20px;color:#444;font-size:14px">${li(b.reasons)}</ul>`
-          : "";
-      return (
-        `<li style="margin-bottom:10px"><strong>${escapeHtml(b.heading)}</strong>` +
-        `${expandedHtml}${detail}</li>`
-      );
-    })
-    .join("");
+  // One part of the technical details: a heading, a line or two, and its rows.
+  const detailsPart = (heading: string, lines: string[], rows: string) =>
+    `<div style="margin:0 0 16px"><div style="font-size:14px;font-weight:bold;color:#2b3648">${escapeHtml(heading)}</div>` +
+    lines
+      .map((line) => `<div style="margin:2px 0 0;color:#444;font-size:13px;line-height:1.5">${escapeHtml(line)}</div>`)
+      .join("") +
+    `${rows}</div>`;
+  const list = (items: string[]) =>
+    `<ul style="margin:4px 0 0;padding-left:20px;color:#444;font-size:13px;line-height:1.5">${li(items)}</ul>`;
 
   // The brand shell. Everything is inline-styled (clients strip <style>) and,
   // critically, references NO external resource — no <img>, no web font, no
@@ -756,12 +794,10 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // a bar that renders full-width in one client and empty in another is worse
   // than no bar. The filled cell is the score, the rest is the track.
   const scoreBox = showScore
-    ? `<div style="border:1px solid #dfe3e8;background:#ffffff;border-radius:10px;` +
-      `padding:14px 16px;margin:0 0 18px">` +
-      `<div style="font-size:13px;font-weight:bold;text-transform:uppercase;` +
-      `letter-spacing:0.04em;color:#3a4658;margin-bottom:8px">Risk score</div>` +
+    ? `<div style="margin:0 0 16px">` +
+      `<div style="font-size:14px;font-weight:bold;color:#2b3648;margin-bottom:4px">Risk score</div>` +
       `<div style="font-size:26px;font-weight:bold;color:${head.accent};line-height:1.1">` +
-      `${score}<span style="font-size:15px;color:#7c879a;font-weight:normal">/100</span></div>` +
+      `${score}<span style="font-size:15px;color:#5a6472;font-weight:normal"> out of 100</span></div>` +
       `<table role="presentation" cellpadding="0" cellspacing="0" ` +
       `style="width:100%;margin:10px 0 0;border-collapse:collapse;height:6px">` +
       `<tr>` +
@@ -846,22 +882,43 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
       `</div>`
     : "";
 
+  const detailsBox = hasDetails
+    ? `<div style="border-top:1px solid #dfe3e8;margin:22px 0 0;padding:18px 0 0">` +
+      sectionHeading("Technical details") +
+      `<div style="height:6px;font-size:0;line-height:0">&nbsp;</div>` +
+      scoreBox +
+      breakdown
+        .map((b) =>
+          detailsPart(
+            b.heading,
+            [b.address, b.expanded].filter(Boolean),
+            b.signals.length ? weightedRows(b.signals) : b.reasons.length ? list(b.reasons) : "",
+          ),
+        )
+        .join("") +
+      (otherRows.length ? detailsPart(otherHeading, [], weightedRows(otherRows)) : "") +
+      (senderLines.length ? detailsPart("Sender checks", [], list(senderLines)) : "") +
+      (trackingLines.length ? detailsPart("Tracking", [], list(trackingLines)) : "") +
+      [quietNote, dotNote]
+        .filter(Boolean)
+        .map((note) => `<p style="margin:0 0 8px;color:#5a6472;font-size:13px;line-height:1.5">${escapeHtml(note)}</p>`)
+        .join("") +
+      `</div>`
+    : "";
+
   const body = [
     banner,
     partialBox,
-    scoreBox,
-    breakdown.length
-      ? sectionHeading("What we found") +
-        `<ul style="margin:0 0 18px;padding-left:20px">${breakdownHtml}</ul>`
+    actionBox,
+    mainReasons.length
+      ? sectionHeading(reasonsHeading) +
+        `<ul style="margin:0 0 18px;padding-left:20px;color:#2b3648;font-size:14px;line-height:1.55">` +
+        mainReasons.map((r) => `<li style="margin-bottom:6px">${escapeHtml(r)}</li>`).join("") +
+        `</ul>`
       : "",
     tacticsBox,
     pressureBox,
-    actionBox,
     nothingFound ? `<p style="margin:0 0 18px;color:#444">${escapeHtml(nothingFound)}</p>` : "",
-    flagLines.length
-      ? sectionHeading("Who sent it") +
-        `<ul style="margin:0 0 18px;padding-left:20px;color:#444;font-size:14px">${li(flagLines)}</ul>`
-      : "",
     ...caveats.map(
       (note) =>
         `<p style="margin:0 0 18px;padding:10px 12px;background:#fdf6e3;border-radius:6px;` +
@@ -878,6 +935,7 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
         `padding:11px 18px;background:#00A676;color:#ffffff;text-decoration:none;` +
         `border-radius:8px;font-weight:bold;font-size:14px">Report this scam</a></div>`
       : "",
+    detailsBox,
   ].filter(Boolean).join("\n");
 
   // Footer band — help, the discard promise, and the anti-impersonation line.
