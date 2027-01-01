@@ -31,7 +31,7 @@ export const BRAND_OWN_SITES: ReadonlySet<string> = new Set([
 
   // United States
   "jpmorganchase.com", "chasecdn.com", "citibankonline.com",
-  "wellsfargoadvisors.com", "wellsfargojobs.com",
+  "wellsfargoadvisors.com", "wellsfargojobs.com", "wellsfargosecurities.com",
   "capitalonetravel.com", "capitaloneshopping.com", "capitalonecareers.com",
   "aboutschwab.com", "schwabjobs.com", "fidelitycharitable.org", "zellepay.com",
   "verizonwireless.com", "spectrumlocalnews.com",
@@ -45,7 +45,7 @@ export const BRAND_OWN_SITES: ReadonlySet<string> = new Set([
   "westpacgroup.com.au", "auspostenterprise.com.au", "telstrahealth.com",
 
   // Global brands
-  "aboutamazon.com", "aboutamazon.co.uk", "paypalobjects.com", "netflixhouse.com",
+  "aboutamazon.com", "aboutamazon.co.uk", "amazonpayments.com", "paypalobjects.com", "netflixhouse.com",
 ]);
 
 /**
@@ -59,7 +59,9 @@ export const SITE_NAMES: ReadonlyMap<string, readonly string[]> = new Map([
   ["vinnies.org.au", ["stvincentdepaul"]],
   // The blood service. redcross.org.au links to it.
   ["lifeblood.com.au", ["redcross"]],
-  ["poste.it", ["posteitaliane", "bancoposta"]],
+  // Redirects to commbank.com.au.
+  ["cba.com.au", ["commbank", "commonwealthbank"]],
+  ["poste.it",["posteitaliane", "bancoposta"]],
 ]);
 
 /**

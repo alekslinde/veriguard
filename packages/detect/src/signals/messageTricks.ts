@@ -12,7 +12,7 @@ import { keywordWeight, type KeywordSignalDef } from "./keywordWeight";
 import { row } from "./shared";
 
 /** Whether the message, as written, matches any of these. */
-const says = (ctx: Context, patterns: readonly RegExp[]): boolean => patterns.some((p) => p.test(ctx.original));
+const says = (ctx: Pick<Context, "original">, patterns: readonly RegExp[]): boolean => patterns.some((p) => p.test(ctx.original));
 
 /**
  * "Reply Y to activate" (D3 / #54). Replying makes the sender a known contact, so
@@ -63,6 +63,27 @@ const NEW_VOICEMAIL = [
   /missed\s+call\s+(?:notification|alert)[\s\S]{0,30}(?:click|tap|visit|listen)/i,
 ];
 
+const LINK = /https?:|\bwww\.|[a-z0-9]\.[a-z]{2,12}\//i;
+
+/** A code on the spot, which the reader sees in place: "Scan the QR code at the door." */
+const CODE_ON_THE_SPOT =
+  /scan\s+(?:the\s+|this\s+|your\s+)?(?:qr\s*code|code)\s+(?:at|by|on)\s+(?:the|our|your)\s+(?:(?:front|main)\s+)?(?:door|gate|entrance|entry|reception|counter|table)\b/gi;
+
+/** "Proceed" with something the reader arranged: "Reply YES to proceed with your booking." */
+const OWN_BOOKING = /\bproceed\s+with\s+(?:your|the)\s+(?:booking|appointment|reservation)\b/gi;
+
+/** A phone company's own mailbox, on a number only its customers can dial: "Dial 101 to listen." */
+const OWN_MAILBOX = /\b(?:dial|call|ring)\s+\*?\d{3,4}\b(?![\s-]?\d)/i;
+
+/**
+ * Three genuine messages that these rules took for lures. Each needs somewhere to send
+ * the reader, so a link puts the wording back.
+ */
+function withoutEverydayAsks({ original }: Context): Pick<Context, "original"> {
+  if (LINK.test(original)) return { original };
+  return { original: original.replace(CODE_ON_THE_SPOT, " ").replace(OWN_BOOKING, " ") };
+}
+
 export const CLICK_LURE_SIGNALS: readonly KeywordSignalDef[] = [
   {
     id: "lure.reply",
@@ -72,7 +93,7 @@ export const CLICK_LURE_SIGNALS: readonly KeywordSignalDef[] = [
     kind: "structural",
     evaluate: (ctx) =>
       row(
-        says(ctx, REPLY_FIRST),
+        says(withoutEverydayAsks(ctx), REPLY_FIRST),
         "Asks you to reply 'Y' first — your reply makes the links work and gets past your phone's spam filter",
       ),
   },
@@ -86,7 +107,7 @@ export const CLICK_LURE_SIGNALS: readonly KeywordSignalDef[] = [
     kind: "structural",
     evaluate: (ctx) =>
       row(
-        says(ctx, SCAN_A_CODE),
+        says(withoutEverydayAsks(ctx), SCAN_A_CODE),
         "Asks you to scan a QR code — a harmful link can hide inside the picture, where link checkers can't see it",
       ),
   },
@@ -98,7 +119,7 @@ export const CLICK_LURE_SIGNALS: readonly KeywordSignalDef[] = [
     kind: "structural",
     evaluate: (ctx) =>
       row(
-        says(ctx, NEW_VOICEMAIL),
+        says(ctx, NEW_VOICEMAIL) && !(OWN_MAILBOX.test(ctx.original) && !LINK.test(ctx.original)),
         "Says you have a new voicemail — scammers send this to get you to tap a harmful link. Real voicemail services never send the recording as a link in a separate text.",
       ),
   },

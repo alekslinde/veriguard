@@ -270,7 +270,7 @@ describe("a link with another address inside it", () => {
     ["Qantas ", "https://www.qantas.com/offers", "to", "https://secure.qantasloyalty.com/"],
     ["Telstra ", "https://www.telstra.com.au/x", "to", "https://telstra-careers.zendesk.com/"],
     ["NAB ", "https://www.nab.com.au/x", "to", "https://www.nabsecurities.com/"],
-    ["Amazon", "https://www.amazon.com.au/x", "to", "https://www.amazonpayments.com/"],
+    ["Amazon", "https://www.amazon.com.au/x", "to", "https://www.amazonlogistics.com/"],
     ["Telstra", "https://www.telstra.com.au/login", "redirect_uri", "https://telstra.okta.com/oauth2/callback"],
     ["Medibank", "https://www.medibank.com.au/feedback", "link", "https://medibank.qualtrics.com/jfe/form/SV_1"],
     ["NAB", "https://www.nab.com.au/x", "to", "https://nab-events.com/"],

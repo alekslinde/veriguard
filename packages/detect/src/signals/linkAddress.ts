@@ -9,7 +9,7 @@
 // site the region lists as genuine, whether an address inside the link is worse,
 // and the ceiling.
 
-import { registrableDomain, registrableLabel } from "../publicSuffix";
+import { publicSuffix, registrableDomain, registrableLabel } from "../publicSuffix";
 import type { Context, SignalDef } from "../signalRegistry";
 import { displayedHyphenCount, hasMixedScriptHost } from "../urlSanitizer";
 import { ENROLMENT_HOST_SIGNALS } from "./enrolmentHost";
@@ -208,7 +208,38 @@ const KNOWN_OAUTH_HOSTS = new Set([
   "auth0.com", "okta.com", "login.okta.com",
 ]);
 
+/**
+ * The website name written before an "@", where it is only a user name:
+ * https://my.gov.au@evil-new.com opens evil-new.com.
+ */
+function siteBeforeAt(ctx: Context): string | undefined {
+  const before = ctx.address?.url.username.toLowerCase() ?? "";
+  // A real user name can have a dot in it too: "sam.smith". So the ending has to be one
+  // that brands or governments here use.
+  const { brandSuffixes, trustedHostSuffixes } = ctx.pack;
+  const ending = publicSuffix(before);
+  const isSite =
+    /^(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}$/.test(before)
+    && (brandSuffixes.includes(ending) || trustedHostSuffixes.some((suffix) => before.endsWith(suffix)));
+  return isSite && registrableDomain(before) !== registrableDomain(ctx.hostname ?? "") ? before : undefined;
+}
+
 const HOW_IT_IS_WRITTEN: readonly SignalDef[] = [
+  {
+    id: "url.siteBeforeAt",
+    reads: ["hostname", "address"],
+    channels: ["url"],
+    weight: 45,
+    kind: "structural",
+    evaluate: (ctx) => {
+      const shown = siteBeforeAt(ctx);
+      return row(
+        shown !== undefined,
+        `Starts with ${shown} but opens ${ctx.hostname} — everything before the @ is ignored, which is a trick to make a fake address look real`,
+        "link",
+      );
+    },
+  },
   {
     // Counted as the reader sees them. Skipping encoded hosts outright would drop
     // the real hyphens in "münchen-bank-secure-login.de".
