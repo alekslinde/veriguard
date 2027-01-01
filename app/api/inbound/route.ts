@@ -7,6 +7,7 @@ import { getUrlhausBlocklist } from "@/lib/urlhausBlocklist";
 import { checkTexts } from "@/lib/checkContent";
 import { analyseEmailSource, readingsOf } from "@/lib/emailSource";
 import { analysePressureTactics } from "@/lib/pressureTactics";
+import { draftReport } from "@/lib/reportContent";
 import { formatVerdictEmail } from "@/lib/verdictSummary";
 import { checkAndRecordRateLimit, incrementCheckCount, recordCheckEvent, recordTargetRegion } from "@/lib/reportStore";
 import { inferTargetRegion } from "@/lib/targetRegion";
@@ -180,12 +181,11 @@ export async function POST(req: NextRequest) {
       // for the same reason the analysis is: a forwarding wrapper is not copy
       // anyone wrote to persuade the reader.
       pressure: analysePressureTactics(text),
-      // Lets the reply end with a one-tap link to a prefilled report form. Only
-      // the extracted identifiers travel in that link — the raw email is still
-      // discarded with this request. See lib/reportPrefill.ts.
+      // Lets the reply end with a one-tap link to a report that is filled in.
+      // The report is in the link itself, with personal details removed — the
+      // raw email is still discarded with this request. See lib/reportDraft.ts.
       siteUrl: SITE_URL,
-      senderAddress: headers.fromAddress,
-      replyToAddress: headers.replyTo,
+      report: draftReport(email, results),
       forwardedBy,
       partial,
       blocklistChecked: blocklist.size > 0,

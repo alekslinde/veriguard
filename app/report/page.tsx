@@ -14,9 +14,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-// Prefill arrives in the query string, so this reads searchParams and is
-// therefore dynamic. See lib/reportPrefill.ts for what the params may carry and
-// why the email body itself is never among them.
+// Prefill arrives in the query string (lib/reportPrefill.ts) or after the "#"
+// (lib/reportDraft.ts), which alone may carry the text of an email: a browser
+// doesn't send it. Both are read in the browser.
 export default function ReportPage() {
   return (
     <main className="max-w-[1180px] mx-auto px-5 sm:px-8 py-8 sm:py-10">

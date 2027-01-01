@@ -142,7 +142,7 @@ function AuthChip({ label, verdict }: { label: string; verdict: string }) {
   );
 }
 
-export default function ReportForm({ initialType, initialContent, initialScamUrl, initialScamPhone, initialScamEmail, initialScamReplyTo, initialAuth, region, source }: { initialType?: ScamType; initialContent?: string; initialScamUrl?: string; initialScamPhone?: string; initialScamEmail?: string; initialScamReplyTo?: string; initialAuth?: EmailAuth; /** Explicit check region (or null for auto). Decides the reporting advice; absent keeps the historical AU behaviour. */ region?: string | null; /** Which surface sent the reporter here, from the prefill link. Posted as-is and never rendered: unlike every other field on this form it is not the reporter's to edit, because it describes how they arrived rather than what they are reporting. Absent for someone who came to the form directly. */ source?: ReportSource } = {}) {
+export default function ReportForm({ initialType, initialContent, initialScamUrl, initialScamPhone, initialScamEmail, initialScamReplyTo, initialAuth, prefilled = false, region, source }: { initialType?: ScamType; initialContent?: string; initialScamUrl?: string; initialScamPhone?: string; initialScamEmail?: string; initialScamReplyTo?: string; initialAuth?: EmailAuth; /** Whether the content was filled in from an email the reporter forwarded, and not by them. */ prefilled?: boolean; /** Explicit check region (or null for auto). Decides the reporting advice; absent keeps the historical AU behaviour. */ region?: string | null; /** Which surface sent the reporter here, from the prefill link. Posted as-is and never rendered: unlike every other field on this form it is not the reporter's to edit, because it describes how they arrived rather than what they are reporting. Absent for someone who came to the form directly. */ source?: ReportSource } = {}) {
   const { t } = useLang();
   const { reportFailure } = useBugReport();
   // Reporting advice follows the check region: a UK reporter told to contact
@@ -422,6 +422,12 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
         {t("report.urgent", { body: reporting.body })}
       </p>
 
+      {prefilled && (
+        <p className="rounded-lg border-l-2 border-l-[var(--clear)] bg-[var(--clear)]/[0.07] px-4 py-3 text-[13.5px] leading-relaxed text-[var(--text-dim)]">
+          {t("report.prefilled.note")}
+        </p>
+      )}
+
       {/* Required field note */}
       <p className="text-[13px] text-[var(--faint)]">
         {t("report.required.pre")} <span aria-hidden="true" className="text-[var(--caution)]">*</span>
@@ -490,7 +496,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
               <span className="text-[var(--faint)]">{t("report.extracted.tracking")} </span>{trackingReport.summary}
             </p>
           )}
-          <p className="text-[var(--faint)]">{t("report.extracted.review")}</p>
+          {!prefilled && <p className="text-[var(--faint)]">{t("report.extracted.review")}</p>}
         </div>
       )}
 
@@ -508,7 +514,7 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder={t(PLACEHOLDER_KEYS[type])}
-          rows={type === "url" || type === "phone" ? 2 : 4}
+          rows={prefilled ? 10 : type === "url" || type === "phone" ? 2 : 4}
           maxLength={2000}
           className={`${INPUT_MONO} resize-y`}
         />
@@ -615,6 +621,9 @@ export default function ReportForm({ initialType, initialContent, initialScamUrl
                 maxLength={200}
                 className={INPUT_MONO}
               />
+              {prefilled && !scamReplyTo && (
+                <p className="mt-1 text-xs text-[var(--faint)]">{t("report.prefilled.noReplyTo")}</p>
+              )}
               {scamEmail && scamReplyTo &&
                 scamEmail.split("@")[1]?.toLowerCase() !== scamReplyTo.split("@")[1]?.toLowerCase() && (
                 <p className="mt-1 text-xs text-amber-400">

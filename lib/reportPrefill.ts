@@ -3,21 +3,18 @@
 
 // Report-form prefill, carried entirely in the URL.
 //
-// The forward-to-us reply email ends with a CTA inviting the forwarder to lodge
-// the scam in the public database. That link has to arrive at a report form that
-// already knows what the scam was — otherwise the CTA asks someone to retype
-// details we just analysed for them.
+// A link that invites somebody to lodge a scam in the public database has to
+// arrive at a report form that already knows what the scam was — otherwise it
+// asks them to retype details we just analysed for them.
 //
 // PRIVACY: the params carry only the extracted IDENTIFIERS (the scammer's
 // sender address, reply-to, the scam link, a phone number) plus the report type.
-// The forwarded email itself is never stored server-side and never travels in
-// the link — that would contradict the "we don't keep a copy" promise the same
-// reply makes. The message body stays empty for the reporter to describe in
-// their own words, which is also the field most likely to contain their own
-// personal details.
+// A query string reaches the server when the page is opened, so the message text
+// must never be in one. The reply to a forwarded email does fill that in, after
+// a "#": see lib/reportDraft.ts.
 //
-// Pure module: no React, no I/O. Shared by lib/verdictSummary.ts (builds the
-// link) and app/report/page.tsx (reads it).
+// Pure module: no React, no I/O. Shared by the extension and lib/reportDraft.ts
+// (which build links) and components/ReportPrefillForm.tsx (which reads them).
 
 import type { ScamType } from "@veriguard/detect/scamDetector";
 

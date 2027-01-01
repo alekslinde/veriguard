@@ -20,7 +20,7 @@ import { TrackingPixelReport } from "@/lib/trackingPixel";
 import { TrackingFinding } from "@/lib/emailTracking";
 import { defang, defangEmail, defangPhone, defangText } from "@veriguard/detect/urlSanitizer";
 import { isAddress, readableEmail, readableSite, readableText } from "@/lib/readableAddress";
-import { buildReportQuery, ReportPrefill } from "@/lib/reportPrefill";
+import { buildReportHash, type ReportDraft } from "@/lib/reportDraft";
 import { matchedTactics, TACTIC_IDS, TACTIC_TITLES } from "@/lib/signalTactics";
 import type { PressureReport } from "@/lib/pressureTactics";
 import { formatBytes, type PartialCheck } from "@/lib/partialCheck";
@@ -231,14 +231,15 @@ export interface VerdictEmailInput {
   // it supersedes the single pixel line in the "Why" section.
   trackingFindings?: TrackingFinding[];
   // Canonical site origin. When given, the reply ends with a call to action
-  // linking to a prefilled report form so the forwarder can lodge the scam in
-  // the public database in one tap. Omitted → no CTA (the reply is still
-  // complete without it), which keeps existing callers and tests working.
+  // linking to the report form so the forwarder can lodge the scam in the
+  // public database. Omitted → no CTA (the reply is still complete without it).
   siteUrl?: string;
-  // The original scammer's From / Reply-To, already unwrapped from the forward.
-  // Used only to prefill the report link — never to address anything.
-  senderAddress?: string;
-  replyToAddress?: string;
+  /**
+   * The report that link opens, filled in by lib/reportContent.ts. It is made
+   * there and not here because the Check page loads this file, and the scrubber
+   * has patterns that some browsers can't read.
+   */
+  report?: ReportDraft;
   /**
    * Who had passed the email on before it reached the person asking us. Any of
    * them could have typed the sender's name above, so the reply says who they are.
@@ -353,7 +354,7 @@ function escapeHtml(s: string): string {
 // Build the verdict reply. When there are no scored identifiers but sender flags
 // exist (header-only forward), the headline is driven by the flags' presence.
 export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
-  const { results, emailFlags, pixelReport, trackingFindings = [], siteUrl, senderAddress, replyToAddress, forwardedBy = [], pressure, partial, blocklistChecked } = input;
+  const { results, emailFlags, pixelReport, trackingFindings = [], siteUrl, report, forwardedBy = [], pressure, partial, blocklistChecked } = input;
 
   // One shared severity decision — same rule the Check UI uses — so a header-
   // only forward still gets a meaningful headline and the two never disagree.
@@ -571,37 +572,30 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
   // to lodge a report for an email we just called clean would pollute the
   // database and waste their time.
   //
-  // The link carries only the extracted identifiers (see lib/reportPrefill.ts).
-  // The forwarded email is never stored and never travels in the URL — the same
-  // reply promises we didn't keep a copy, and that has to stay true.
-  const reportUrl = (() => {
-    // The underlying result, not the displayed one: a clean partial check is
-    // shown as "not sure", but it found nothing to report.
-    if (!siteUrl || composedVerdict === "safe") return "";
-    const first = (kind: AnalyzedIdentifier["kind"]) =>
-      results.find((r) => r.kind === kind)?.value;
-    const scamEmail = senderAddress || first("email");
-    const prefill: ReportPrefill = {
-      // A sender address means we're looking at email source; otherwise fall
-      // back to whatever identifier the detector actually scored.
-      type: scamEmail ? "email" : first("url") ? "url" : first("phone") ? "phone" : "custom",
-      ...(first("url") ? { scamUrl: first("url") } : {}),
-      ...(scamEmail ? { scamEmail } : {}),
-      ...(replyToAddress ? { scamReplyTo: replyToAddress } : {}),
-      ...(first("phone") ? { scamPhone: first("phone") } : {}),
-      // The forward-to-us path, labelled. It was unattributed for the same
-      // reason the extension was: a prefilled report arriving from an emailed
-      // CTA is indistinguishable from someone who typed the URL.
-      source: "email",
-    };
-    const query = buildReportQuery(prefill);
-    return `${siteUrl.replace(/\/$/, "")}/report${query ? `?${query}` : ""}`;
-  })();
+  // The forwarded email is never stored: the same reply promises we didn't keep
+  // a copy. So the link itself carries the report, after a "#", which a browser
+  // does not send (see lib/reportDraft.ts). The button's has the text of the
+  // email, cleaned. The plain-text reply prints its link in full, so that one has
+  // the addresses alone.
+  //
+  // By the underlying result, not the displayed one: a clean partial check is
+  // shown as "not sure", but it found nothing to report.
+  const reportPage = siteUrl && composedVerdict !== "safe" ? `${siteUrl.replace(/\/$/, "")}/report` : "";
+  const reportLink = (draft: ReportDraft = {}) => {
+    const hash = buildReportHash(draft);
+    return reportPage && hash ? `${reportPage}#${hash}` : reportPage;
+  };
+  const reportUrl = reportLink({ ...report, content: undefined, checks: undefined });
+  const filledReportUrl = reportLink(report);
 
-  const ctaLine =
-    "Help someone else dodge this: lodge it in our public scam database. " +
-    "We've already filled in what we found — you just add anything you want to " +
-    "say and hit submit.";
+  const ctaIntro = "Help someone else dodge this: lodge it in our public scam database. ";
+  const nothingSent = "Nothing is sent to us until you press submit.";
+  const ctaText = report
+    ? `${ctaIntro}We've filled in the addresses — paste in the message and press submit. ${nothingSent}`
+    : ctaIntro + nothingSent;
+  const ctaHtml = report?.content
+    ? `${ctaIntro}We've filled in the report for you, so you only need to check it. ${nothingSent}`
+    : ctaText;
 
   // The pooled rows drive both the band wording and the tactics, so the two
   // sections cannot disagree about what the evidence was.
@@ -667,7 +661,7 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
       : []),
     ...(nothingFound ? [nothingFound, ""] : []),
     ...caveats.flatMap((note) => [note, ""]),
-    ...(reportUrl ? [ctaLine, reportUrl, ""] : []),
+    ...(reportUrl ? [ctaText, reportUrl, ""] : []),
     ...(hasDetails
       ? [
           "TECHNICAL DETAILS",
@@ -930,8 +924,8 @@ export function formatVerdictEmail(input: VerdictEmailInput): VerdictEmail {
     // quoted scam becomes clickable.
     reportUrl
       ? `<div style="background:#f0f9f4;border-radius:8px;padding:14px 16px;margin:0 0 4px">` +
-        `<div style="color:#245c3d;font-size:14px;line-height:1.5">${escapeHtml(ctaLine)}</div>` +
-        `<a href="${escapeHtml(reportUrl)}" style="display:inline-block;margin-top:12px;` +
+        `<div style="color:#245c3d;font-size:14px;line-height:1.5">${escapeHtml(ctaHtml)}</div>` +
+        `<a href="${escapeHtml(filledReportUrl)}" style="display:inline-block;margin-top:12px;` +
         `padding:11px 18px;background:#00A676;color:#ffffff;text-decoration:none;` +
         `border-radius:8px;font-weight:bold;font-size:14px">Report this scam</a></div>`
       : "",
