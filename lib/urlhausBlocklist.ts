@@ -4,7 +4,9 @@
 // URLhaus (abuse.ch) live malware/phishing domain blocklist.
 //
 // Fetches the CSV export of recently-added malicious URLs, extracts hostnames
-// from online entries only, and returns them as a Set for O(1) lookup.
+// from online entries only, and returns them as a Set for O(1) lookup. When too
+// little of the export arrives, the feed's much smaller list of recent
+// additions (at most 1,000, from the past 3 days) stands in for it.
 //
 // The fetch goes to a fixed, trusted endpoint (abuse.ch) — not to any
 // user-submitted URL — so it does not violate the "no outbound fetch to
@@ -25,6 +27,8 @@ import { after } from "next/server";
 import { isSharedHost } from "./sharedHosts";
 
 const URLHAUS_EXPORTS = "https://urlhaus-api.abuse.ch/v2/files/exports";
+const URLHAUS_RECENT = "https://urlhaus-api.abuse.ch/v1/urls/recent/";
+const USER_AGENT = "veriguard/1.0 (abuse-reporting tool)";
 /**
  * How long a fetched copy of the feed is reused, in seconds.
  *
@@ -45,10 +49,12 @@ const MAX_ENTRIES = 5000;         // cap to bound memory and parse time
 const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
 
 /**
- * How long the download may take. It runs on after the response, so the routes
- * that call this set `maxDuration = 60` to leave room for it.
+ * How long the export, and then the recent additions, may take. Both run on
+ * after the response, so the routes that call this set `maxDuration = 60` to
+ * leave room for the two together.
  */
-const DOWNLOAD_TIMEOUT_MS = 50_000;
+const EXPORT_TIMEOUT_MS = 35_000;
+const RECENT_TIMEOUT_MS = 15_000;
 
 /**
  * The fewest hosts worth keeping from a download that stopped early. Below this
@@ -62,6 +68,17 @@ const CALLER_WAIT_MS = 2_000;
 
 const cells = (line: string): string[] =>
   line.split(",").map((cell) => cell.replace(/["#]/g, "").trim());
+
+/** Adds the host of a listed URL, if it is online and not a shared host. */
+function addHost(hostnames: Set<string>, rawUrl: string, urlStatus: string): void {
+  if (urlStatus !== "online") return; // skip already-taken-down entries
+  try {
+    const { hostname } = new URL(rawUrl);
+    if (hostname && !isSharedHost(hostname)) hostnames.add(hostname.toLowerCase());
+  } catch {
+    // malformed URL in feed — skip
+  }
+}
 
 /** Exported for tests, which parse fixture CSV without touching the network. */
 export function parseHostnames(csv: string): Set<string> {
@@ -85,19 +102,8 @@ export function parseHostnames(csv: string): Set<string> {
     const cols = line.split('","');
     if (cols.length <= Math.max(urlColumn, statusColumn)) continue;
 
-    const urlStatus = cols[statusColumn].replace(/"/g, "").trim();
-    if (urlStatus !== "online") continue;  // skip already-taken-down entries
-
-    const rawUrl = cols[urlColumn].replace(/"/g, "").trim();
-    if (!rawUrl) continue;
-
-    try {
-      const { hostname } = new URL(rawUrl);
-      if (hostname && !isSharedHost(hostname)) hostnames.add(hostname.toLowerCase());
-    } catch {
-      // malformed URL in feed — skip
-    }
-
+    const unquoted = (i: number) => cols[i].replace(/"/g, "").trim();
+    addHost(hostnames, unquoted(urlColumn), unquoted(statusColumn));
     if (hostnames.size >= MAX_ENTRIES) break;
   }
   return hostnames;
@@ -129,13 +135,14 @@ async function readRows(res: Response): Promise<{ csv: string; stopped?: string 
   }
 }
 
-async function download(): Promise<string[]> {
-  const authKey = process.env.URLHAUS_AUTH_KEY?.trim();
-  if (!authKey) throw new BlocklistError("URLHAUS_AUTH_KEY is not set");
+/** What went wrong, without quoting an error that might hold the key. */
+const reasonFor = (err: unknown): string =>
+  err instanceof BlocklistError ? err.message : `the request failed (${(err as Error)?.name})`;
 
+async function fetchExport(authKey: string): Promise<Set<string>> {
   const res = await fetch(`${URLHAUS_EXPORTS}/${encodeURIComponent(authKey)}/recent.csv`, {
-    headers: { "User-Agent": "veriguard/1.0 (abuse-reporting tool)" },
-    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+    headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(EXPORT_TIMEOUT_MS),
     // Only the parsed result is cached, below. Next must not also store the
     // response, which it would do under this URL.
     cache: "no-store",
@@ -151,10 +158,50 @@ async function download(): Promise<string[]> {
     }
     console.warn(`URLhaus blocklist: using the part that arrived (${got})`);
   }
-  // The feed is never empty, so this is an error page or a changed format.
-  // Caching it would switch the list off for six hours and look like success.
+  return usable(hostnames);
+}
+
+async function fetchRecent(authKey: string): Promise<Set<string>> {
+  const res = await fetch(URLHAUS_RECENT, {
+    headers: { "User-Agent": USER_AGENT, "Auth-Key": authKey },
+    signal: AbortSignal.timeout(RECENT_TIMEOUT_MS),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new BlocklistError(`the feed answered ${res.status}`);
+
+  const body = (await res.json()) as { urls?: unknown } | null;
+  const hostnames = new Set<string>();
+  for (const entry of Array.isArray(body?.urls) ? body.urls : []) {
+    addHost(hostnames, String(entry?.url), String(entry?.url_status));
+  }
+  return usable(hostnames);
+}
+
+/**
+ * The feed is never empty, so no hosts means an error page or a changed format.
+ * Caching that would switch the list off for six hours and look like success.
+ */
+function usable(hostnames: Set<string>): Set<string> {
   if (hostnames.size === 0) throw new BlocklistError("the feed had no usable entries");
-  return Array.from(hostnames);
+  return hostnames;
+}
+
+async function download(): Promise<string[]> {
+  const authKey = process.env.URLHAUS_AUTH_KEY?.trim();
+  if (!authKey) throw new BlocklistError("URLHAUS_AUTH_KEY is not set");
+
+  try {
+    return [...(await fetchExport(authKey))];
+  } catch (exportErr) {
+    const why = reasonFor(exportErr);
+    try {
+      const recent = await fetchRecent(authKey);
+      console.warn(`URLhaus blocklist: using recent additions, ${recent.size} hosts (${why})`);
+      return [...recent];
+    } catch (recentErr) {
+      throw new BlocklistError(`${why}; recent additions: ${reasonFor(recentErr)}`);
+    }
+  }
 }
 
 let retryAt = 0;
@@ -168,8 +215,7 @@ function refresh(): Promise<string[]> {
   inFlight = download()
     .catch((err: unknown) => {
       retryAt = Date.now() + RETRY_AFTER_FAILURE_MS;
-      const reason =
-        err instanceof BlocklistError ? err.message : `the request failed (${(err as Error)?.name})`;
+      const reason = reasonFor(err);
       console.error(`URLhaus blocklist unavailable: ${reason}`);
       throw new BlocklistError(reason);
     })
