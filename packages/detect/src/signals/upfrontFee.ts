@@ -26,6 +26,7 @@
 
 import { asksFeeForJob } from "../jobFee";
 import type { SignalDef } from "../signalRegistry";
+import { asksReaderToPay } from "./moneyAsk";
 import { row, said, sentences, WARNS_OF_SCAM } from "./shared";
 import { withoutWarnings } from "./warnings";
 
@@ -35,7 +36,7 @@ export const JOB_FEE_FLAG = "Offers you a job, but you have to pay to get it";
 export const REMOVAL_FEE_FLAG = "Threatens to remove you from the country unless you pay";
 
 const COST =
-  "(?:fees?|charges?|costs?|postage|shipping|delivery|handling|tax(?:es)?|duty|insurance|deposit|premium|payment|instal?lment)";
+  "(?:fees?|charges?|costs?|postage|shipping|delivery|handling|processing|customs|admin(?:istration)?|tax(?:es)?|duty|insurance|deposit|premium|payment|instal?lment)";
 const AMOUNT = "[$£€]\\s?\\d|\\b\\d[\\d,.]{0,9} ?(?:dollars|pounds|euros?)\\b";
 
 /** The reader is told to pay a cost: "send the first insurance payment", "we just need $9.95 for postage". */
@@ -50,7 +51,7 @@ const NOT_A_DEMAND =
   /\b(?:free|no|without|includ(?:es|ed|ing)|zero) (?:\w+ )?(?:fees?|charges?|costs?|postage|shipping|delivery|payment)\b|\b(?:postage|shipping|delivery|fees?) (?:is|was|are|were) (?:free|included|on us|covered|refunded)\b|\bnothing to pay\b|\b(?:never|not|don['’]?t|won['’]?t|doesn['’]?t|didn['’]?t) (?:\w+ ){0,3}(?:pay|send|charge|ask|need|require)\b|\bwe(?:['’]ll| will)? (?:pay|cover)\b/i;
 
 const WON =
-  /\b(?:you(?:['’]ve| have)?|your (?:number|name|entry|ticket|email)) (?:has |have |was |were |is )?(?:been )?(?:won|win|the winner|a winner|drawn|selected|chosen|picked)\b|\byou (?:came|placed|finished) (?:first|second|third|1st|2nd|3rd)\b|\byour (?:prize|winnings)\b/i;
+  /\b(?:you(?:['’]ve| have)?|your (?:(?:mobile|phone|cell|lucky|ticket) )?(?:number|name|entry|ticket|email)(?: address)?) (?:has |have |was |were |is )?(?:been )?(?:won|win|the winner|a winner|drawn|selected|chosen|picked)\b|\byou (?:came|placed|finished) (?:first|second|third|1st|2nd|3rd)\b|\byour (?:prize|winnings)\b|\byou(?:['’]re| are) (?:one of |among )?(?:\w+ ){0,4}winners?\b/i;
 const PRIZE = /\b(?:prizes?|draw|raffle|lottery|sweepstakes?|competition|giveaway|contest|winnings|winners?)\b/i;
 
 const CREDIT = "(?:loan|grant|credit line|line of credit|mortgage|funding)";
@@ -66,15 +67,26 @@ const PAY_FIRST =
   /\bto (?:receive|release|get|unlock|activate|access|claim) (?:it|them|the|your)\b|\bbefore (?:we|the|your|it)\b[^.!?\n]{0,30}\b(?:releas\w{0,3}|send|sent|transfer\w{0,3}|paid out|deposit(?:ed)?)\b|\b(?:upfront|up[ -]front|in advance)\b/i;
 
 const REMOVAL =
-  /\b(?:be|being|face|facing|avoid) (?:deport(?:ed|ation)|removed from the (?:country|uk|us|usa)|removal from the (?:country|uk|us|usa))\b|\b(?:visa|residence permit|immigration status|green card) (?:will be|is being|is about to be) (?:cancel+ed|revoked|terminated)\b/i;
+  /\b(?:be|being|face|facing|avoid) (?:deport(?:ed|ation)|removed from the (?:country|uk|us|usa)|removal from the (?:country|uk|us|usa))\b|\b(?:visa|(?:residence|work) permit|immigration status|green card|right to (?:stay|remain)) (?:will be|is being|is about to be|has been|is due to be) (?:\w+ )?(?:cancel+ed|revoked|terminated|withdrawn)\b/i;
+/** Being taken away counts where the message is about being allowed to stay. */
+const TAKEN_AWAY = /\b(?:detain(?:ed)?|arrest(?:ed)?|take you into custody|taken into custody|sent (?:back )?home)\b/i;
+const RIGHT_TO_STAY =
+  /\b(?:visa|immigration|residen(?:ce|cy) (?:permit|status|card)|green card|work permit|right to (?:stay|remain)|border (?:force|agency|protection))\b/i;
+/** "Your study permit will be revoked", "removal proceedings start tonight". */
+const STATUS_LOST =
+  /\b(?:visa|(?:study|work|student|residence) permit|residen(?:ce|cy)|immigration|i-94|right to (?:stay|remain)|green card)\b[^!?\n]{0,70}\b(?:cancel+(?:ed|ation)|revoked|terminated|invalid|withdrawn|removed|removal|deport\w*)\b|\bdeportation (?:order|notice|proceedings)\b|\bremoval (?:order|proceedings|from the (?:state|country))\b/i;
+const threatensRemoval = (text: string): boolean =>
+  REMOVAL.test(text) || STATUS_LOST.test(text) || (TAKEN_AWAY.test(text) && RIGHT_TO_STAY.test(text));
+const RIGHT_NOW = /\b(?:now|immediately|today|tonight|within \d+ (?:hours?|minutes?|days?)|before \d{1,2}(?: ?[ap]m)?)\b/i;
 const UNLESS_PAID = new RegExp(
-  `\\b(?:unless|until|or|avoid|to stop|prevent)\\b[^!?\\n]{0,80}\\b(?:${COST}|fine|penalty|pay|paid|settle|settled)\\b|\\b(?:pay|settle)\\b[^!?\\n]{0,60}\\b(?:to avoid|to stop|to prevent|or)\\b`,
+  `\\b(?:unless|until|or|avoid|to stop|prevent)\\b[^!?\\n]{0,80}\\b(?:${COST}|fine|penalty|pay|paid|settle|settled)\\b|\\b(?:pay|settle)\\b[^!?\\n]{0,60}\\b(?:to (?:avoid|stop|prevent|keep|remain|stay|lift|clear|resolve|cancel|halt)|or)\\b|\\bif (?:you (?:do not|don['’]?t|fail to|refuse to)|(?:it|this|the \\w+) (?:is not|isn['’]?t)) (?:pay|paid|settle|settled)\\b`,
   "i",
 );
 
+const WHOLE_COST = new RegExp(`\\b${COST}\\b`, "i");
 /** Sentence by sentence, so "free postage" excuses only the sentence it is in. */
 const demandsPayment = (text: string): boolean =>
-  sentences(text).some((s) => !NOT_A_DEMAND.test(s) && DEMANDS.some((demand) => demand.test(s)));
+  asksReaderToPay(text, WHOLE_COST) || sentences(text).some((s) => !NOT_A_DEMAND.test(s) && DEMANDS.some((demand) => demand.test(s)));
 
 export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
   {
@@ -127,7 +139,8 @@ export const UPFRONT_FEE_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        REMOVAL.test(text) && UNLESS_PAID.test(text),
+        threatensRemoval(text) &&
+          (UNLESS_PAID.test(text) || (RIGHT_NOW.test(text) && asksReaderToPay(text))),
         `${REMOVAL_FEE_FLAG} — immigration offices don't cancel a visa or remove people over an unpaid charge in a message. Fear is the point, so you pay before checking. Log in to your official immigration account, or ask a registered adviser.`,
       );
     },

@@ -50,7 +50,7 @@ describe("#549 base — fake-CEO transfer secrecy", () => {
       "GB",
     );
     expect(secrecyFlag(r.flags)).toBeTruthy();
-    expect(r.verdict).toBe("suspicious");
+    expect(r.verdict).toBe("likely_scam");
   });
 
   it("covers the confidential and between-us forms, and curly apostrophes", () => {

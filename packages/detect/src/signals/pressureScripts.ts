@@ -22,6 +22,7 @@
 // All are bare numbers, so the email discount never applies.
 
 import type { SignalDef } from "../signalRegistry";
+import { asksReaderToPay, saidPlainly } from "./moneyAsk";
 import { row, said, sentences, WARNS_OF_SCAM } from "./shared";
 import { withoutWarnings } from "./warnings";
 
@@ -35,8 +36,6 @@ const NEGATED = /\b(?:never|not|no need|won['’]?t|don['’]?t|wouldn['’]?t|c
 /** Some sentence says it, and is not saying the opposite. */
 const states = (text: string, pattern: RegExp): boolean =>
   sentences(text).some((s) => pattern.test(s) && !NEGATED.test(s));
-
-const AMOUNT = "(?:[$£€]\\s?\\d|\\b\\d[\\d,.]{0,9} ?(?:dollars|pounds|euros?)\\b)";
 
 // ── Remote access ──────────────────────────────────────────────────────────
 
@@ -52,30 +51,50 @@ const INFECTED =
 // ── Fake boss ──────────────────────────────────────────────────────────────
 
 const PAY_SOMEONE =
-  /\b(?:pay|wire|transfer|settle|process|send)\b[^.!?\n]{0,40}\b(?:supplier|vendor|contractor|consultant|law firm|lawyers?|invoice|acquisition|payment)\b/i;
+  /\b(?:pay|wire|transfer|settle|process|send|make|arrange)\b[^.!?\n]{0,40}\b(?:supplier|vendor|contractor|consultant|law firm|lawyers?|invoice|acquisition|payment|(?:bank|wire|same[- ]day|urgent) transfer)\b|\b(?:invoice|payment|wire|transfer)\b[^.!?\n]{0,15}\b(?:paid|sent|settled|made|processed|done)\b/i;
 const KEEP_QUIET =
-  /\bbetween us\b|\bconfidential(?:ly)?\b|\bdiscreet(?:ly)?\b|\b(?:do not|don['’]?t) (?:tell|mention|discuss|inform|talk)\b|\b(?:until|before) (?:it|this|the deal|we) (?:is|has been|are|goes?) (?:announced|public|signed|closed)\b/i;
+  /\bbetween (?:us|you and me|ourselves)\b|\b(?:strictly|completely|fully) private\b|\b(?:do not|don['’]?t) (?:loop|bring|copy|cc) (?:in )?(?:anyone|anybody|others)\b|\bkeep (?:this|it) (?:\w+ )?(?:quiet|private|to yourself)\b|\bconfidential(?:ly)?\b|\bdiscreet(?:ly)?\b|\b(?:do not|don['’]?t) (?:tell|mention|discuss|inform|talk)\b|\b(?:until|before) (?:it|this|the deal|we) (?:is|has been|are|goes?) (?:announced|public|signed|closed)\b/i;
 const CANNOT_CALL =
-  /\b(?:in|going into) (?:a|back[- ]to[- ]back) (?:\w+ )?(?:meetings?|conference|call)\b|\b(?:can['’]?t|cannot|unable to) (?:talk|call|speak|take calls|answer)\b|\bonly (?:reply )?by (?:email|text)\b/i;
+  /\b(?:in|going into) (?:(?:a|back[- ]to[- ]back) )?(?:\w+ )?(?:meetings?|conference|call)\b|\b(?:can['’]?t|cannot|unable to) (?:talk|call|speak|take (?:any )?calls|answer|pick up|get to (?:a|the|my) phone|be reached)\b|\b(?:unavailable|not available|unreachable) (?:for|by|on) (?:calls?|phone|the phone)\b|\b(?:at|in) (?:a|the) conference\b|\b(?:after|during) my (?:flight|meeting)\b|\bonly (?:reply )?by (?:email|text)\b|\b(?:email|text|message)s? only\b|\bjust (?:reply|email|text|message)\b|\bboarding (?:a|my|the) (?:flight|plane)\b/i;
+const asksToPaySomeone = (text: string): boolean => asksReaderToPay(text) || saidPlainly(text, PAY_SOMEONE);
 const NICE_SECRET = /\b(?:surprise|birthday|party|leaving (?:do|gift)|farewell|baby shower|present)\b/i;
 
 // ── Absent landlord ────────────────────────────────────────────────────────
 
-const HOME = /\b(?:apartment|flat|house|room|studio|property|villa|condo|unit|place|keys?)\b/i;
+const HOME = /\b(?:apartment|flat|house|room|studio|property|villa|condo|unit|place|home|viewings?|cottage|townhouse|lease|tenancy|keys?)\b/i;
 const NO_VIEWING =
-  /\b(?:i['’]?m|i am|we['’]?re|we are|currently) (?:\w+ )?(?:abroad|overseas|out of (?:the country|town|state))\b|\b(?:can['’]?t|cannot|can not|unable to|not able to|no) (?:\w+ ){0,2}(?:show|view|viewings?|meet)\b/i;
-const HOLDING_MONEY =
-  /\b(?:send|transfer|pay|wire)\b[^.!?\n]{0,30}\b(?:deposit|bond|first month|holding fee|reservation fee)\b/i;
+  /\b(?:i['’]?m|i am|we['’]?re|we are|currently) (?:\w+ ){0,3}(?:abroad|overseas|out of (?:the country|town|state))\b|\b(?:can['’]?t|cannot|can not|unable to|not able to|no) (?:\w+ ){0,2}(?:show|view|viewings?|inspections?|tours?|meet|let you in)\b|\b(?:inspections?|viewings?|tours?|showings?) (?:are|is)(?:n['’]?t| not) (?:\w+ )?(?:possible|available|happening)\b|\b(?:nobody|no[ -]one) (?:\w+ ){0,3}to (?:let you in|show)\b|\b(?:work|working|based|living|stationed|posted) (?:abroad|overseas|offshore)\b|\b(?:do(?:es)? not|don['’]?t|doesn['’]?t) (?:do|offer|arrange|allow) (?:\w+ )?(?:viewings?|inspections?|tours?)\b|\b(?:viewings?|inspections?|tours?)\b[^.!?\n]{0,40}\b(?:after|once|only|who have)\b[^.!?\n]{0,30}\b(?:paid|payment|deposit)\b|\bwithout (?:a |an )?(?:viewing|inspection)\b/i;
+/**
+ * They have moved away, which is ordinary news, and the keys will come by post, which
+ * is not: whoever lets a home hands over the keys there.
+ */
+const MOVED_AWAY =
+  /\b(?:moved|relocated|transferred|posted) (?:\w+ ){0,2}(?:to|away|abroad|overseas|interstate)\b|\b(?:abroad|overseas|interstate|another (?:city|state|country))\b/i;
+const KEYS_BY_POST =
+  /\b(?:post|mail|courier|fedex|ups|dhl|ship|send)(?:ed|s)?\b[^.!?\n]{0,30}\bkeys?\b|\bkeys?\b[^.!?\n]{0,25}\b(?:by|via|in the) (?:post|mail|courier|fedex|ups|dhl)\b/i;
+const HOLDS_IT =
+  /\b(?:deposit|bond|(?:first|1) (?:month|week)|rent in advance|holding fee|reservation fee|(?:hold|secure|reserve|lock) (?:it|in|the|this|your|one))\b/i;
 /** Somebody does let you in to see it. */
 const VIEWING_OFFERED =
-  /\b(?:agent|sister|brother|neighbou?r|manager|friend|colleague|tenant) (?:will|can) (?:show|meet|let)\b|\b(?:viewing|inspection|open home) (?:is|on|at)\b|\bafter (?:you|the) (?:view|viewing|see|visit)/i;
+  /\b(?:agent|sister|brother|neighbou?r|manager|friend|colleague|tenant|mum|mom|dad|partner|wife|husband)\b[^.!?\n]{0,25}\b(?:will|can|is going to|is happy to) (?:show|meet|let|walk|take|do)\b|\bwhen you move in\b|\b(?:at|on) (?:signing|check-?in)\b|\b(?:real estate|letting|estate|managing) agents?\b|\b(?:come|pop) (?:round|around|by|over|and see)\b|\b(?:viewing|inspection|open home) (?:is|on|at)\b(?! (?:not|only|impossible))|\bafter (?:you|the) (?:view|viewing|see|visit)/i;
 
 // ── Account upgrade ────────────────────────────────────────────────────────
 
-const SAYS_PAID = /\b(?:i|we)(?:['’]ve| have)? (?:already |just )?(?:paid|sent|transferred)\b/i;
+const SAYS_PAID =
+  /\b(?:i|we)(?:['’]ve| have)? (?:already |just |now )?(?:paid|sent|transferred|made (?:the|a|your) payment|zelled|venmoed|e-?transferred|deposited)\b|\b(?:the |your |my )?(?:payment|money|funds) (?:(?:is|was|has been|have been|has|have) )?(?:already |now )?(?:left|made|sent|done|transferred|processed|pending|on hold|held)\b/i;
 const NEEDS_UPGRADE =
-  /\b(?:upgrad(?:e|ed|ing)|business account|merchant account|(?:account|payment|transfer) limit|(?:extend|expand|increase) (?:your|the) limit)\b/i;
-const SEND_THEM_MONEY = new RegExp(`\\b(?:send|transfer|pay)\\b[^.!?\\n]{0,20}${AMOUNT}`, "i");
+  /\b(?:upgrad(?:e|ed|ing)|business account|merchant account|(?:account|payment|transfer) limit|(?:extend|expand|increase|raise|lift) (?:your|the) (?:\w+ )?limit|(?:receiving|transfer|payment|account) limit|limit (?:expands?|increases?|must|needs to|has to|should) be (?:increased|raised|extended|lifted|expanded))\b/i;
+/** The same trick with a courier: the seller covers the insurance, and "gets it back". */
+const COURIER_COST =
+  /\b(?:courier|driver|shipper|shipping|delivery|movers?|pick[- ]?up)\b[^!?]{0,120}\b(?:insurance|fee|charge|deposit|cost)\b|\b(?:insurance|fee|charge|deposit|cost)\b[^!?]{0,120}\b(?:courier|driver|shipper|shipping|delivery|movers?|pick[- ]?up)\b/i;
+const COURIER = /\b(?:courier|driver|shipp(?:er|ing)|delivery|movers?|pick[- ]?up)\b/i;
+const YOU_GET_IT_BACK =
+  /\b(?:refund(?:ed)?|reimburse(?:d)?|(?:you|you['’]ll|will) get (?:it |that |this )?back|(?:comes?|added|returned|pay (?:it|you|that)) back|added to (?:the|your) (?:payment|total|sale))\b/i;
+/** The money is there, they say, and only the reader's payment frees it. */
+const HELD_UNTIL_YOU_PAY =
+  /\b(?:on hold|pending|held|won['’]?t (?:go|come|clear)|not (?:go|come|clear))\b[^!?\n]{0,60}\b(?:un)?til+\b|\bbefore the (?:money|funds|payment) (?:is|are|can be) released\b/i;
+/** Or they "sent extra", and the extra has to go to somebody else. */
+const SENT_EXTRA = /\b(?:extra|too much|on top)\b/i;
 
 // ── Prepaid card ───────────────────────────────────────────────────────────
 
@@ -109,7 +128,7 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        states(text, PAY_SOMEONE) && KEEP_QUIET.test(text) && CANNOT_CALL.test(text) &&
+        asksToPaySomeone(text) && KEEP_QUIET.test(text) && CANNOT_CALL.test(text) &&
           !NICE_SECRET.test(text),
         `${FAKE_BOSS_FLAG} — scammers pose as a manager who is too busy to talk, so you pay before checking. Ring them on the number you already have, even if they said not to. A real manager won't mind.`,
       );
@@ -124,8 +143,8 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        HOME.test(text) && NO_VIEWING.test(text) && states(text, HOLDING_MONEY) &&
-          !VIEWING_OFFERED.test(text),
+        HOME.test(text) && (NO_VIEWING.test(text) || (MOVED_AWAY.test(text) && KEYS_BY_POST.test(text))) &&
+          asksReaderToPay(text, HOLDS_IT) && !VIEWING_OFFERED.test(text),
         `${ABSENT_LANDLORD_FLAG} — the fake landlord is always away, and the home is often not theirs. Don't pay until you, or someone you trust, has been inside.`,
       );
     },
@@ -139,7 +158,10 @@ export const PRESSURE_SCRIPT_SIGNALS: readonly SignalDef[] = [
     evaluate: (ctx) => {
       const text = withoutWarnings(said(ctx), WARNS_OF_SCAM);
       return row(
-        SAYS_PAID.test(text) && NEEDS_UPGRADE.test(text) && states(text, SEND_THEM_MONEY),
+        SAYS_PAID.test(text) && asksReaderToPay(text) &&
+          (NEEDS_UPGRADE.test(text) || HELD_UNTIL_YOU_PAY.test(text) ||
+            (COURIER_COST.test(text) && YOU_GET_IT_BACK.test(text)) ||
+            (COURIER.test(text) && SENT_EXTRA.test(text))),
         `${ACCOUNT_UPGRADE_FLAG} — you never need to upgrade an account or send money to be paid. Check your own bank app: if the payment isn't there, it wasn't made.`,
       );
     },

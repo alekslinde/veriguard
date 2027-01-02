@@ -145,9 +145,9 @@ function isAddressedAsFamily(anchor: string): boolean {
 function hasMoneyAsk(text: string): boolean {
   return (
     /\b(?:send|transfer|pay|lend|e-?transfer|etransfer|deposit|spot)\b[^.!?]{0,40}?(?:\b(?:me|us|it)\b[^.!?]{0,20})?[$£€]?\s?\d{2,6}\b/i.test(text) ||
-    /[$£€]\s?\d{2,6}\b/.test(text) ||
+    /[$£€]\s?(?:\d{2,6}|\d{1,3}(?:,\d{3})+)\b/.test(text) ||
     /\b(?:send|transfer|lend|pay)\s+(?:me|us)\b[^.!?]{0,30}\b(?:money|cash|funds)\b/i.test(text) ||
-    /\b(?:can|could)\s+you\s+(?:please\s+)?(?:send|transfer|lend|pay)\b/i.test(text) ||
+    /\b(?:can|could)\s+you\s+(?:please\s+)?(?:send|transfer|lend|pay|cover)\b/i.test(text) ||
     /\bneed\s+(?:you\s+to\s+)?(?:send|transfer|pay|lend)\b/i.test(text)
   );
 }
