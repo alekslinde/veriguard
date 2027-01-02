@@ -117,12 +117,11 @@ const cases: Array<{
   { input: "+55 11 91234 5678", region: "BR", lineType: "mobile", risk: "low", score: 15, verdict: "unknown", points: [15] },
   { input: "+33 1 23 45 67 89", region: "FR", lineType: "fixed", risk: "low", score: 15, verdict: "unknown", points: [0, 15] },
 
-  // Unparseable or unauthored: the spoofing rung is the whole verdict. G2 lives
-  // here — `1-976-555-1212` is a US premium range no pack authors, so it
-  // reaches the `unknown` line type and scores on spoofing risk alone.
-  { input: "1-976-555-1212", region: "US", lineType: "unknown", risk: "high", score: 55, verdict: "likely_scam", points: [0, 55] },
+  // Unparseable or unauthored: the spoofing rung is the whole verdict. The first and
+  // third could exist, so they warn at the medium rung instead of the high one.
+  { input: "1-976-555-1212", region: "US", lineType: "unknown", risk: "medium", score: 30, verdict: "suspicious", points: [0, 30] },
   { input: "+44 7700 900123", region: "GB", lineType: "unknown", risk: "high", score: 55, verdict: "likely_scam", points: [0, 55] },
-  { input: "+64 9 123 4567", region: "NZ", lineType: "unknown", risk: "high", score: 55, verdict: "likely_scam", points: [0, 55] },
+  { input: "+64 9 123 4567", region: "NZ", lineType: "unknown", risk: "medium", score: 30, verdict: "suspicious", points: [0, 30] },
   { input: "+91 1930", region: "IN", lineType: "unknown", risk: "high", score: 55, verdict: "likely_scam", points: [0, 55] },
   { input: "+234 1 234 5678", region: "NG", lineType: "unknown", risk: "high", score: 55, verdict: "likely_scam", points: [0, 55] },
   { input: "not a number", region: "AU", lineType: "unknown", risk: "high", score: 55, verdict: "likely_scam", points: [0, 55] },

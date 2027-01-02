@@ -374,6 +374,27 @@ const EMERGENCY_NUMBERS = new Set([
 const SHORT_CODE = /^[1-9]\d{2,5}$/;
 
 /**
+ * Whether a number the metadata calls invalid could still exist: the right length,
+ * in a plan that places it in one country.
+ *
+ * The metadata lists ordinary subscriber ranges and leaves out some special ones, such
+ * as Spain's 905 televoting lines, and a digit lost in copying looks the same. So this
+ * is a reason to be careful, not proof that somebody made the number up. Nothing here
+ * can tell those apart, which is why it still warns.
+ *
+ * Where countries share a code (+1, +44), a number that fits none of their ranges has
+ * no country, so it stays "made up": an area code starting with 0, or the UK range kept
+ * for films. So does one from a prefix we already warn about, because an unlisted
+ * number there must not read as safer than a listed one.
+ */
+function isUnlisted(parsed: PhoneNumber | undefined, digits: string): boolean {
+  if (!parsed?.country || !parsed.isPossible()) return false;
+  const international = `${parsed.countryCallingCode}${parsed.nationalNumber}`;
+  return ![...WANGIRI_PREFIXES, ...Object.keys(HIGH_SCAM_COUNTRY_CODES)].some((p) => international.startsWith(p)) &&
+    !/^(\d)\1{5,}$/.test(digits);
+}
+
+/**
  * Territories that share a country's numbering plan closely enough that a
  * number resolving to one should still count as domestic for the other.
  *
@@ -689,8 +710,13 @@ export function analysePhone(raw: string, region?: RegionInput): PhoneIntel {
 
   // ── Unparseable ────────────────────────────────────────────────────────────
   if (!parsed || !parsed.isValid()) {
-    spoofingNotes.push("Doesn't look like a real phone number — it may be made up or disguised");
-    bump("high");
+    if (isUnlisted(parsed, cleaned)) {
+      spoofingNotes.push("We don't recognise this number — it may be mistyped, a special-rate line or made up. Check you copied it correctly, and look it up before you call or reply");
+      bump("medium");
+    } else {
+      spoofingNotes.push("Doesn't look like a real phone number — it may be made up or disguised");
+      bump("high");
+    }
     return {
       lineType: "unknown",
       country: parsed?.country ? countryName(parsed.country) : lookupCountry(cleaned.replace(/^0+/, "")),

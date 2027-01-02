@@ -396,7 +396,6 @@ describe("short codes are not evidence of fabrication", () => {
     ["01234", "GB"],      // trunk 0: a truncated full number
     ["+12345", "AU"],     // a country code with nothing behind it
     ["111111", "AU"],     // one digit repeated
-    ["5551234", "AU"],    // seven digits: longer than any short code
     ["", "AU"],
     ["abcd", "AU"],
   ])("%j (%s) still reads as likely_scam", (number, region) => {
@@ -413,6 +412,52 @@ describe("short codes are not evidence of fabrication", () => {
     const intel = analysePhone(number, region);
     expect(intel.lineType).toBe(lineType);
     expect(intel.shortCode).toBeUndefined();
+  });
+});
+
+// The metadata leaves out some special-rate ranges, and a digit lost in copying looks
+// the same to it. Both read "made up" at 55, likely_scam.
+describe("a number that could exist is not called made up", () => {
+  it.each([
+    ["905 123 456", "ES"],     // televoting
+    ["1-976-555-1212", "US"],
+    ["0412 345 67", "AU"],     // a mobile with a digit missing
+    ["0412 345 6789", "AU"],   // and with one too many
+    ["5551234", "AU"],         // a landline without its area code
+    ["+34 905 123 456", "AU"], // seen from abroad
+  ])("%s (%s) still warns, and says why", (number, region) => {
+    const result = checkPhone(number, region);
+    expect(result.score).toBe(30);
+    expect(result.verdict).toBe("suspicious");
+    expect(result.flags.join(" ")).toContain("We don't recognise this number");
+    expect(result.flags.join(" ")).not.toContain("Doesn't look like a real phone number");
+  });
+
+  it.each([
+    ["+1 012 345 6789", "US"],  // no area code starts with 0
+    ["+1 212 123 4567", "US"],  // and no exchange with 1
+    ["12345678901234", "US"],   // too long
+    ["+44 7700 900123", "GB"],  // the range kept for films
+    ["+999 1234 5678", "AU"],   // no such country
+  ])("%s (%s) can't exist, and still reads as likely_scam", (number, region) => {
+    const result = checkPhone(number, region);
+    expect(result.score).toBe(55);
+    expect(result.verdict).toBe("likely_scam");
+    expect(result.flags.join(" ")).toContain("Doesn't look like a real phone number");
+  });
+
+  it("does not call one digit repeated a typing mistake", () => {
+    const flags = checkPhone("1111111111", "AU").flags.join(" ");
+    expect(flags).toContain("almost certainly made up");
+    expect(flags).not.toContain("mistyped");
+  });
+
+  it("does not make an unlisted number safer than a listed one from the same place", () => {
+    // Nigeria, where a listed mobile scores 55, and two one-ring prefixes. All three
+    // are the right length and in no listed range.
+    for (const number of ["+234 999 999 9999", "+252 9 999 999", "+675 111 1111"]) {
+      expect(checkPhone(number, "AU").score, number).toBe(55);
+    }
   });
 });
 
