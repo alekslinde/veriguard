@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.1](https://github.com/alekslinde/veriguard/compare/app-v0.43.0...app-v0.43.1) (2027-01-02)
+
+
+### Fixes
+
+* **api:** don't hold a check up for the blocklist ([#684](https://github.com/alekslinde/veriguard/pull/684)) ([c9b233a](https://github.com/alekslinde/veriguard/commit/c9b233a5595ff67f8679c32c845d6e1912756c6b))
+
 ## [0.43.0](https://github.com/alekslinde/veriguard/compare/app-v0.42.0...app-v0.43.0) (2027-01-02)
 
 
