@@ -84,7 +84,7 @@
 # 09-09 header.
 
 version: 1
-updated: 2027-01-01
+updated: 2027-01-02
 
 tiers:
   1:
@@ -236,10 +236,14 @@ tiers:
       name: FTC — Consumer Alerts
       url: https://consumer.ftc.gov/consumer-alerts
       feed: https://consumer.ftc.gov/blog/gd-rss.xml
+      expect: blocked
       region: US
       note: >-
         The US consumer regulator's own alerts, named scams in plain words. Feed
         polled 2027-01-02: 10 dated items. Its dates carry a time after a "|".
+        The page refuses automated requests with 403 or 404, hence
+        `expect: blocked`. It is live: a search engine's copy read 2027-01-02
+        lists alerts up to 2026-12-28.
 
     # ── GB ──────────────────────────────────────────────────────────────────
     - domain: actionfraud.police.uk
