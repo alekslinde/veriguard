@@ -116,6 +116,18 @@ const adversarial: Array<{ label: string; build: (n: number) => string }> = [
         .repeat(Math.ceil(n / 95)),
   },
   {
+    // Each demand is checked against the words before it. Every one here is somebody
+    // else's to pay, so none ends the search.
+    label: "one long sentence of payments that are not asked for",
+    build: (n) => "I paid. My visa keys courier " + "we pay the fee ".repeat(Math.ceil(n / 15)),
+  },
+  {
+    label: "repeated openings of a courier cost, a held payment and a lost visa",
+    build: (n) =>
+      "I paid. " + "courier pending held visa code went insurance pay the need invoice members up 2 picks my video "
+        .repeat(Math.ceil(n / 96)),
+  },
+  {
     // Each address inside a link is read too, so the depth must be capped.
     label: "links nested inside links",
     build: (n) => "https://a.example/?u=".repeat(Math.ceil(n / 20)),

@@ -612,7 +612,7 @@ export const BASE_SIGNALS: BaseSignals = {
 
 /** Family relation terms used as the opening address. */
 export const FAMILY_RELATION_TERMS = [
-  "mum", "mom", "mama", "mother",
+  "mum", "mom", "mam", "mama", "mummy", "mother",
   "dad", "papa", "father",
   "son", "daughter",
 ];
@@ -630,4 +630,10 @@ export const NEW_NUMBER_PRETEXT_PHRASES = [
   "using my friend's phone", "on my friend's phone",
   "text me on this number", "save this number", "delete my old number",
   "this is my temporary number", "old phone is dead",
+  // A phone that isn't theirs, or a reason they can't pay it themselves.
+  "using a friend's phone", "on a friend's phone", "using a mate's phone", "using a mates phone",
+  "changed my number", "changed number", "my account is frozen", "my card isn't working yet", "borrowed a phone", "borrowed this phone",
+  "using someone else's phone", "phone is being repaired", "phone is in for repair",
+  "can't get into my bank", "can't access my bank", "can't log into my bank",
+  "locked out of my bank", "bank app isn't working", "banking app isn't working",
 ];

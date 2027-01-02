@@ -8,7 +8,8 @@
 // point aside, so none can search back and forth across a long message.
 
 import { keywordWeight, type KeywordSignalDef } from "./keywordWeight";
-import { row } from "./shared";
+import { AMOUNT, asksReaderToPay } from "./moneyAsk";
+import { row, sentences } from "./shared";
 import { withoutWarnings } from "./warnings";
 
 /**
@@ -42,16 +43,34 @@ const MONEY_FOUND = [
   // "We have located the money you lost", "your lost funds have been traced".
   /\b(?:located|traced|found|recovered|retrieved)\s+(?:all\s+)?(?:the|your)\s+(?:lost\s+|stolen\s+)?(?:money|funds|savings|investment|crypto)\b[^.!?]{0,20}\b(?:you\s+lost|lost|stolen|taken|scammed)\b/i,
   /\b(?:lost|stolen)\s+(?:money|funds|savings|investment|crypto)\s+(?:has|have)\s+been\s+(?:located|traced|found|retrieved)\b/i,
+  // "traced the crypto stolen from you", "the funds you lost are in our custody",
+  // "your $18,000 was recovered".
+  /\b(?:located|traced|found|recovered|retrieved|secured|seized|frozen)\b[^.!?]{0,25}\b(?:money|funds|savings|investment|crypto|bitcoin|coins)\b[^.!?]{0,15}\b(?:stolen|taken|lost)\b/i,
+  /\b(?:money|funds|savings|investment|crypto|bitcoin|coins)\b[^.!?]{0,15}\b(?:stolen|taken|lost)\b[^.!?]{0,50}\b(?:in\s+our\s+(?:custody|possession|account|system)|recovered|traced|located|retrieved|frozen|seized|ready\s+(?:to|for))\b/i,
+  /\byour\s+[$£€]\s?\d[\d,.]{0,12}\b[^.!?]{0,20}\b(?:recovered|traced|located|retrieved)\b/i,
 ];
 const FEE_FOR_IT = [
   /\b(?:release|processing|clearance|recovery|transfer|administration|admin)\s+(?:fees?|charges?|costs?)\b/i,
   /\bpay\b[^.!?]{0,40}\bto\s+release\b/i,
+  // A tax or a cost the reader is told to pay, with the amount in between.
+  /\b(?:pay|settle|cover|send|submit)\b(?:[^.!?]|\.(?=\d)){0,40}\b(?:fees?|charges?|costs?|tax(?:es)?|commission)\b/i,
+  /\b(?:fees?|charges?|costs?|tax(?:es)?|commission|deposit)\b(?:[^.!?]|\.(?=\d)){0,25}\b(?:must|needs?\s+to|has\s+to|is\s+to)\s+be\s+(?:paid|settled|covered|sent)\b/i,
   /\b(?:once|after|when|before|until)\b[^.!?]{0,20}\b(?:pay|cover|settle|send)\b[^.!?]{0,30}\b(?:fees?|charges?|costs?|tax(?:es)?)\b/i,
 ];
+/** The same in any order: found, lost, and a sum or a kind of money, in one sentence. */
+const FOUND = /\b(?:located|traced|found|recover(?:ed|y)|retrieved|secured|seized)\b/i;
+const LOST = /\b(?:lost|stolen|taken|fraud|scam(?:med)?|victims?|case)\b/i;
+const SOME_MONEY = new RegExp(`\\b(?:money|funds|savings|investment|crypto|bitcoin|coins)\\b|${AMOUNT}`, "i");
+const saysMoneyWasFound = (text: string): boolean =>
+  sentences(text).some((s) => FOUND.test(s) && LOST.test(s)) && SOME_MONEY.test(text);
 // Advice about this scam. Not a bare "scammers", which the lure says as well: "we
 // recovered your money from the scammers".
 const RECOVERY_ADVICE =
   /\b(?:scammers?|fraudsters?|criminals)\s+(?:may|might|can|will|often|also|say|claim|pretend|pose)\b|\bbeware\b|\bif\s+you(?:['’]re|\s+are)\s+asked\b/i;
+
+/** "There is no fee to pay", "you don't have to pay any costs". */
+const NOTHING_TO_PAY =
+  /\b(?:no|without|free of|waived?|never|not|don['’]?t|won['’]?t|doesn['’]?t)\b[^.!?]{0,20}\b(?:pay|fees?|charges?|costs?|tax(?:es)?)\b|\bnothing to pay\b/i;
 
 /** Up to `max` characters of the same sentence. */
 const gap = (max: number) => `(?:[^.!?]|\\.(?=\\d)){0,${max}}`;
@@ -135,7 +154,9 @@ export const HELD_MONEY_SIGNALS: readonly KeywordSignalDef[] = [
     evaluate: (ctx) => {
       const text = withoutWarnings(ctx.original, RECOVERY_ADVICE);
       return row(
-        MONEY_FOUND.some((p) => p.test(text)) && FEE_FOR_IT.some((p) => p.test(text)),
+        MONEY_FOUND.some((p) => p.test(text)) &&
+          sentences(text).some((s) => !NOTHING_TO_PAY.test(s) && FEE_FOR_IT.some((p) => p.test(s))) ||
+          (saysMoneyWasFound(text) && asksReaderToPay(text)),
         "Says your lost money was found, but you must pay a fee to get it — no police force, regulator or bank charges for that. It's the same scammer, or one who bought your details, coming back for more.",
       );
     },

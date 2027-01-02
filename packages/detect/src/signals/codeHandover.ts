@@ -40,10 +40,14 @@ const ABOUT_AN_ACCOUNT =
 // it say?" The ask names no code, so CODE_ASK misses it. Needs all three parts,
 // across sentences: the mistake, a code sent to you, and the ask.
 const STRAY_CODE =
-  /\b(?:(?:4|5|6|four|five|six)[\s-]?digit|verification|one[\s-]?time|login)\s(?:code|number|pin)\b[^.!?]{0,40}\b(?:to|on)\s+your\s+(?:phone|number|mobile)\b/i;
-const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|accidentally|mistakenly)\b/i;
+  /\bcode\b[^.!?]{0,15}\b(?:went|came|sent|gone|arrived)\b[^.!?]{0,15}\b(?:to|on)\s+(?:you\b|your\s+(?:phone|number|mobile))|\b(?:text|message|sms)\b[^.!?]{0,10}\bwith\s+(?:some|a few|a|the)\s+(?:numbers?|digits?|code)\b|\b(?:sent|send|went|gone|texted)\b[^.!?]{0,20}\bcode\b[^.!?]{0,20}\bto\s+(?:your\s+(?:phone|number|mobile)|you)\b|\b(?:text|message|sms|code|pin)\b[^.!?]{0,15}\b(?:with|of)\s+(?:a\s+)?(?:4|5|6|four|five|six)[\s-]?(?:digits?|numbers?)\b|\b(?:(?:4|5|6|four|five|six)[\s-]?digit|verification|one[\s-]?time|login)\s(?:code|number|pin)\b[^.!?]{0,40}\b(?:to|on)\s+your\s+(?:phone|number|mobile)\b/i;
+const BY_MISTAKE = /\b(?:by\s+(?:accident|mistake)|instead|accidentally|mistakenly|wrong\s+number|(?:old|mixed\s+up|typed|entered|put)\b[^.!?]{0,15}\byour\s+number)\b/i;
 const READ_IT_OUT =
-  /\b(?:tell|send|text|give|forward)\s+(?:me|it\s+to\s+me)\b|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
+  /\b(?:tell|send|text|give|read)\s+(?:me|it\s+(?:to|back\s+to)\s+me)\b|\b(?:forward|send|share|screenshot|pass)\s+(?:it|that|this|them)\b(?!\s+again)|\bwhat\s+(?:does\s+it\s+say|it\s+says|is\s+it)\b/i;
+
+/** Codes that open a gate or a parcel locker, which friends do send on. */
+const OPENS_A_DOOR =
+  /\b(?:delivery|gate|door|building|wi-?fi|pick-?up|collection|locker|parking|discount|promo|voucher|post|zip|area|lockbox)\s+code\b/i;
 
 /**
  * Somebody sending the code TO the reader, which every sign-in page says: "we will send
@@ -117,7 +121,7 @@ function asksForACode(text: string): boolean {
     (received !== text && CODE_ASK.test(text) && asks.some(handsItOver)) ||
     asks.some((clause) => CODE_ASK.test(clause) || CODE_RETURN.test(clause)) ||
     (ABOUT_AN_ACCOUNT.test(text) && asks.some((clause) => WEAK_CODE_ASK.test(clause))) ||
-    (STRAY_CODE.test(text) && BY_MISTAKE.test(text) && asks.some((clause) => READ_IT_OUT.test(clause)))
+    (STRAY_CODE.test(text) && !OPENS_A_DOOR.test(text) && BY_MISTAKE.test(text) && asks.some((clause) => READ_IT_OUT.test(clause)))
   );
 }
 
