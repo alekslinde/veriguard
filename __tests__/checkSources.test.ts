@@ -465,11 +465,15 @@ describe("lookalike discipline", () => {
     // so every rung of the fallback ladder is walled and no probe can reach the
     // path. Whole-origin bot protection, not rot.
     //
+    // Raised from 12 to 13 on 2027-01-02: the FTC's alerts page was reported DEAD
+    // because its edge protection answers a scripted browser with 404. A search
+    // engine's copy lists alerts up to five days old, and the feed answers.
+    //
     // The cap exists to stop the flag being reached for casually, so it
     // tracks the number actually justified rather than leaving headroom that
     // would let the next one in unexamined.
     const blocked = allSources.filter((s) => s.expect === "blocked");
-    expect(blocked.length).toBeLessThanOrEqual(12);
+    expect(blocked.length).toBeLessThanOrEqual(13);
   });
 
   it("keeps live-but-refusing sources in the checked set (rechecked 2026-10-06)", () => {
