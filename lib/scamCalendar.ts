@@ -210,7 +210,7 @@ const AU_SEASONS: ScamSeason[] = [
       "\"Update your payment details before EOFY\"",
       "Fake super contribution deadline notices",
     ],
-    advice: "Any bank-detail change on an invoice gets a phone call to a number you already had — not the number on the invoice. This is the single most expensive scam for Australian businesses.",
+    advice: "Any bank-detail change on an invoice gets a phone call to a number you already had — not the number on the invoice. This is one of the most expensive scams for Australian businesses.",
     sources: [AU.scamwatch, AU.accc],
     // Re-checked 2026-09-29: citations reachable. The 2026-09-27 sweep was a quiet
     // AU cycle and recorded no new text-side signal — the food-delivery and
@@ -418,7 +418,7 @@ const AU_SEASONS: ScamSeason[] = [
       "Fake myGov and Medicare login pages",
       "\"Confirm your details for your flu vaccine booking\"",
     ],
-    advice: "Medicare lives in the myGov app or Express Plus Medicare — it never suspends your card by SMS. Open the app yourself instead of tapping any link.",
+    advice: "Medicare lives in the myGov app — it never suspends your card by SMS. Open the app yourself instead of tapping any link.",
     sources: [AU.servicesaustralia, AU.scamwatch],
     // Re-checked 2026-09-29: citations reachable. The 2026-09-27 sweep was a
     // quiet AU cycle and recorded no new text-side signal.
@@ -427,7 +427,11 @@ const AU_SEASONS: ScamSeason[] = [
     // Re-checked against the 2026-10-25 sweep: the Medicare cost-of-living texts
     // it reconfirmed match this season's suspended-card/rebate lures, already
     // covered. Content unchanged.
-    reviewed: "2026-10-25",
+    //
+    // 2027-01-02: the Express Plus Medicare app was retired on 1 November 2025 and myGov
+    // took over, by Services Australia's own pages and its 2025–26 annual report. The
+    // advice no longer names it. Window and lures unchanged.
+    reviewed: "2027-01-02",
   },
   {
     id: "eofy-donations",
@@ -692,6 +696,10 @@ const US = {
   healthcare: { label: "HealthCare.gov", url: "https://www.healthcare.gov/quick-guide/dates-and-deadlines/" },
   azag: { label: "Arizona Attorney General", url: "https://www.azag.gov/valentines-day-romance-scams" },
   cisa: { label: "CISA", url: "https://www.cisa.gov/secure-our-world" },
+  ftcfema: { label: "FTC", url: "https://consumer.ftc.gov/consumer-alerts/2025/07/spot-avoid-fema-impersonators" },
+  fema: { label: "FEMA", url: "https://www.fema.gov/press-release/20260717/beware-disaster-fraud" },
+  ftcshopping: { label: "FTC", url: "https://consumer.ftc.gov/consumer-alerts/2025/11/how-avoid-online-shopping-scam-holiday-season" },
+  ftcschool: { label: "FTC", url: "https://consumer.ftc.gov/articles/paying-school-and-avoiding-scams" },
   studentaid: { label: "Federal Student Aid", url: "https://studentaid.gov/announcements-events/scams" },
 } satisfies Record<string, SeasonSource>;
 
@@ -733,10 +741,13 @@ const US_SEASONS: ScamSeason[] = [
       "Too-good-to-be-true prices on sold-out items",
     ],
     advice: "Type the retailer's address in yourself rather than tapping the ad or the text. Pay by credit card for the protection it gives.",
-    sources: [US.ftc, US.cisa],
+    sources: [US.ftcshopping, US.ftc],
     // Re-checked 2026-09-29: both citations reachable, no sweep since 2026-08-10
     // records a change to this season. Content unchanged.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: advice confirmed against the FTC's holiday shopping alert, which
+    // replaces a citation that doesn't cover shopping. Content unchanged.
+    reviewed: "2027-01-02",
   },
   {
     id: "holiday-parcels",
@@ -811,8 +822,8 @@ const US_SEASONS: ScamSeason[] = [
       "Fake charity appeals for a disaster that's in the news",
       "Upfront-payment offers for urgent clean-up or repairs",
     ],
-    advice: "FEMA never starts contact by text and never asks for bank details to release a payment. Apply or check a claim at DisasterAssistance.gov, typed in yourself, or call FEMA directly — and donate through a charity's own site rather than a link you were sent.",
-    sources: [US.ftc, US.cisa],
+    advice: "FEMA never asks for money, and its inspectors won't ask for your bank details. If you've applied, a real inspector may text or call to arrange a visit, so check by calling FEMA on 1-800-621-3362, not the number in the message. Apply or check a claim at DisasterAssistance.gov, typed in yourself — and donate through a charity's own site rather than a link you were sent.",
+    sources: [US.fema, US.ftcfema],
     // Added 2026-09-29 from the 2026-09-13 sweep, which shipped FEMA detection
     // (`fema` in AUTHORITY_MENTIONS and NO_LINK_SENDERS, the relief-payment
     // lures in URGENCY_TAX) but never reached the calendar. The engine's own
@@ -820,7 +831,12 @@ const US_SEASONS: ScamSeason[] = [
     // existing US season covered it. FEMA's own advisory page is the primary
     // evidence but its origin refuses automated requests, so the citations are
     // the two reachable authorities that carry the same warning.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: FEMA's July 2026 release says a housing inspector may text or call
+    // people who applied, so "never starts contact by text" was wrong and could make
+    // someone miss a visit. The number is on both pages. They replace two citations
+    // that don't mention FEMA.
+    reviewed: "2027-01-02",
   },
   {
     id: "back-to-school",
@@ -835,7 +851,7 @@ const US_SEASONS: ScamSeason[] = [
       "Fake student-discount and device offers",
     ],
     advice: "Federal loan help is always free through studentaid.gov — anyone charging a fee to apply is a scam. Never share your FSA ID.",
-    sources: [US.studentaid, US.ftc],
+    sources: [US.studentaid, US.ftcschool],
     // Re-checked 2026-09-29: both citations reachable, no sweep since 2026-08-10
     // records a change to this season. Content unchanged.
     //
@@ -845,7 +861,10 @@ const US_SEASONS: ScamSeason[] = [
     // are detected, and the radar is AU-only, so there is currently no US
     // surface for a year-round campaign — recorded here so the omission reads as
     // a decision rather than a gap.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: free help and never sharing the FSA ID confirmed against the FTC's
+    // page on paying for school, now cited. Content unchanged.
+    reviewed: "2027-01-02",
   },
 ];
 
@@ -981,8 +1000,9 @@ const CA_SEASONS: ScamSeason[] = [
 
 const IE = {
   fraudsmart: { label: "FraudSMART", url: "https://www.fraudsmart.ie" },
-  revenue: { label: "Revenue", url: "https://www.revenue.ie/en/online-services/support/security/index.aspx" },
+  revenue: { label: "Revenue", url: "https://www.revenue.ie/en/corporate/communications/fraudulent-emails/index.aspx" },
   ccpc: { label: "CCPC", url: "https://www.ccpc.ie/manage-your-money/scams-and-frauds" },
+  ccpcshopping: { label: "CCPC", url: "https://www.ccpc.ie/news-and-media/news/article/2026/11/10/top-ten-tips-for-navigating-black-friday-safely" },
   ccpcromance: { label: "CCPC", url: "https://www.ccpc.ie/manage-your-money/scams-and-frauds/common-scams/romance-scams" },
   energydept: { label: "Department of Energy", url: "https://www.gov.ie/en/department-of-climate-energy-and-the-environment/publications/alert-on-scam-phone-calls-text-messages-and-emails/" },
   garda: { label: "Garda", url: "https://www.garda.ie/en/crime/fraud/" },
@@ -992,7 +1012,7 @@ const IE_SEASONS: ScamSeason[] = [
   {
     id: "revenue-deadline",
     title: "Revenue pay & file deadline",
-    window: { startMonth: 10, startDay: 1, endMonth: 11, endDay: 15 },
+    window: { startMonth: 10, startDay: 1, endMonth: 11, endDay: 20 },
     confidence: "fixed",
     why: "The self-assessed income-tax deadline falls in this window, so a Revenue \"refund\" or \"amount due\" message lands while tax is already on your mind.",
     lures: [
@@ -1006,7 +1026,13 @@ const IE_SEASONS: ScamSeason[] = [
     // Re-checked 2026-09-29: citations reachable. The Irish sweeps since this date
     // recorded no new text-side signal — the reported APP-fraud rise is a volume
     // signal, not a new lure phrasing. Content unchanged.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: the window ended before the deadline did. Paper returns are due 31
+    // October, and returns filed and paid in ROS later: 18 November in 2026. That date
+    // moves, and 2027's isn't published, so the window runs to the 20th. Revenue "will
+    // never contact you by email, SMS or phone call to inform you of a tax refund or
+    // bill". The old citation was a 404.
+    reviewed: "2027-01-02",
   },
   {
     id: "black-friday",
@@ -1021,10 +1047,13 @@ const IE_SEASONS: ScamSeason[] = [
       "Prices far below the going rate on hard-to-get items",
     ],
     advice: "Type the retailer's address in yourself rather than tapping an ad or text. Pay by card, and be wary of a shop that only takes bank transfer.",
-    sources: [IE.ccpc, IE.fraudsmart],
+    sources: [IE.ccpcshopping, IE.fraudsmart],
     // Re-checked 2026-09-29: citations reachable. The Irish sweeps since this
     // date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: confirmed against the CCPC's November 2026 Black Friday tips, now cited.
+    // Content unchanged.
+    reviewed: "2027-01-02",
   },
   {
     id: "christmas-parcels",
@@ -1132,6 +1161,7 @@ const NZ = {
   // Citing "CERT NZ" now names an organisation that no longer publishes.
   cert: { label: "Own Your Online (NCSC)", url: "https://www.ownyouronline.govt.nz/personal/get-protected/" },
   certromance: { label: "Own Your Online (NCSC)", url: "https://www.ownyouronline.govt.nz/personal/know-the-risks/common-risks-and-threats/romance-or-dating-scams/" },
+  workandincome: { label: "Work and Income", url: "https://www.workandincome.govt.nz/products/a-z-benefits/winter-energy-payment.html" },
   nzcouriers: { label: "New Zealand Couriers", url: "https://help.nzcouriers.co.nz/service-updates/scams-and-fraud-safety" },
   netsafe: { label: "Netsafe", url: "https://netsafe.org.nz/scams/" },
   ird: { label: "Inland Revenue", url: "https://www.ird.govt.nz/managing-my-tax/scams" },
@@ -1155,7 +1185,11 @@ const NZ_SEASONS: ScamSeason[] = [
     sources: [NZ.ird, NZ.consumerprotection],
     // Re-checked 2026-09-29: citations reachable. The New Zealand sweeps since
     // this date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: confirmed against Inland Revenue's scam pages and its end-of-year
+    // timeline: no links in texts or emails, and assessments from late May to the end
+    // of July. Content unchanged.
+    reviewed: "2027-01-02",
   },
   {
     id: "black-friday",
@@ -1222,10 +1256,13 @@ const NZ_SEASONS: ScamSeason[] = [
       "\"Winter Energy Payment — verify your details\"",
     ],
     advice: "Log in to your power account directly to check any balance or credit. Government payments like the Winter Energy Payment are applied automatically — never after you enter card details.",
-    sources: [NZ.consumerprotection, NZ.cert],
+    sources: [NZ.workandincome, NZ.consumerprotection],
     // Re-checked 2026-09-29: citations reachable. The New Zealand sweeps since
     // this date recorded no new text-side signal. Content unchanged.
-    reviewed: "2026-09-29",
+    //
+    // 2027-01-02: Work and Income confirms the payment is automatic, from 1 May to 1
+    // October, with nothing to apply for. Now cited. Content unchanged.
+    reviewed: "2027-01-02",
   },
   {
     id: "summer-holiday",
