@@ -21,6 +21,7 @@
 // arguments when a background refresh fails.
 
 import { unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { isSharedHost } from "./sharedHosts";
 
 const URLHAUS_EXPORTS = "https://urlhaus-api.abuse.ch/v2/files/exports";
@@ -42,6 +43,15 @@ const MAX_ENTRIES = 5000;         // cap to bound memory and parse time
  * request every five minutes.
  */
 const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
+
+/**
+ * How long the download may take. It runs on after the response, so the routes
+ * that call this set `maxDuration = 60` to leave room for it.
+ */
+const DOWNLOAD_TIMEOUT_MS = 50_000;
+
+/** How long a caller waits for a download before answering without the list. */
+const CALLER_WAIT_MS = 2_000;
 
 const cells = (line: string): string[] =>
   line.split(",").map((cell) => cell.replace(/["#]/g, "").trim());
@@ -95,14 +105,17 @@ async function download(): Promise<string[]> {
 
   const res = await fetch(`${URLHAUS_EXPORTS}/${encodeURIComponent(authKey)}/recent.csv`, {
     headers: { "User-Agent": "veriguard/1.0 (abuse-reporting tool)" },
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
     // Only the parsed result is cached, below. Next must not also store the
     // response, which it would do under this URL.
     cache: "no-store",
   });
   if (!res.ok) throw new BlocklistError(`the feed answered ${res.status}`);
 
-  const hostnames = parseHostnames(await res.text());
+  const csv = await res.text().catch((err: unknown) => {
+    throw new BlocklistError(`the download stopped part-way (${(err as Error)?.name})`);
+  });
+  const hostnames = parseHostnames(csv);
   // The feed is never empty, so this is an error page or a changed format.
   // Caching it would switch the list off for six hours and look like success.
   if (hostnames.size === 0) throw new BlocklistError("the feed had no usable entries");
@@ -142,14 +155,28 @@ const fetchBlocklist = unstable_cache(refresh, ["urlhaus-blocklist"], { revalida
 /**
  * The set of malicious hostnames from the live URLhaus feed.
  *
- * Empty when the feed is unavailable, and only then, so the detector degrades
- * rather than breaking the check flow. A caller that shows a verdict should
- * treat an empty set as "this check did not run" and say so on a clean result.
+ * Empty when the feed is unavailable or still downloading, and only then, so the
+ * detector degrades rather than breaking the check flow. A caller that shows a
+ * verdict should treat an empty set as "this check did not run" and say so on a
+ * clean result.
+ *
+ * Call it while handling a request: a download that outlasts the wait is
+ * finished with `after`, so the next caller finds the list ready.
  */
 export async function getUrlhausBlocklist(): Promise<Set<string>> {
-  try {
-    return new Set(await fetchBlocklist());
-  } catch {
-    return new Set();
-  }
+  const list = fetchBlocklist().then(
+    (hostnames) => new Set(hostnames),
+    () => new Set<string>(),
+  );
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), CALLER_WAIT_MS);
+  });
+  const ready = await Promise.race([list, waited]);
+  clearTimeout(timer);
+  if (ready) return ready;
+
+  after(() => list);
+  return new Set();
 }

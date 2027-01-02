@@ -9,6 +9,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // A pass-through, so each call reaches the loader. The caching itself is Next's.
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 
+// Work handed over to run after the response.
+const { afterResponse } = vi.hoisted(() => ({ afterResponse: [] as (() => Promise<unknown>)[] }));
+vi.mock("next/server", () => ({ after: (work: () => Promise<unknown>) => afterResponse.push(work) }));
+
 const KEY = "test-auth-key-0123456789";
 const row = (url: string, status = "online") =>
   `"1","2026-12-01 00:00:00","${url}","${status}","","malware_download","","",""`;
@@ -21,6 +25,7 @@ let getUrlhausBlocklist: () => Promise<Set<string>>;
 let parseHostnames: (csv: string) => Set<string>;
 
 beforeEach(async () => {
+  afterResponse.length = 0;
   vi.resetModules(); // the backoff is module state
   vi.useFakeTimers();
   vi.stubEnv("URLHAUS_AUTH_KEY", KEY);
@@ -57,6 +62,55 @@ describe("the request", () => {
   it("shares one request between concurrent callers", async () => {
     await Promise.all([getUrlhausBlocklist(), getUrlhausBlocklist(), getUrlhausBlocklist()]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a slow feed", () => {
+  const slow = (ms: number) => () =>
+    new Promise<Response>((resolve) => setTimeout(() => resolve(feed(row("http://evil.example/"))), ms));
+
+  it("is waited for when it takes under two seconds", async () => {
+    fetchMock.mockImplementation(slow(1_900));
+    const answer = getUrlhausBlocklist();
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect((await answer).has("evil.example")).toBe(true);
+    expect(afterResponse).toHaveLength(0);
+  });
+
+  it("doesn't hold up the answer, and is finished after the response", async () => {
+    fetchMock.mockImplementation(slow(40_000));
+    const answered = vi.fn();
+    const answer = getUrlhausBlocklist().then((list) => (answered(), list));
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(answered).toHaveBeenCalled();
+    expect((await answer).size).toBe(0);
+
+    expect(afterResponse).toHaveLength(1);
+    const finished = afterResponse[0]();
+    await vi.advanceTimersByTimeAsync(38_000);
+    expect(await finished).toEqual(new Set(["evil.example"]));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("gets 50 seconds to download", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    await getUrlhausBlocklist();
+    expect(limit).toHaveBeenCalledWith(50_000);
+  });
+
+  it("leaves room for that in every route that asks for the list", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const route of ["check", "inbound", "blocklist"]) {
+      expect(readFileSync(`app/api/${route}/route.ts`, "utf8")).toContain("export const maxDuration = 60;");
+    }
+  });
+
+  it("says so when the download stops part-way", async () => {
+    const cut = new ReadableStream({ start: (c) => c.error(new DOMException("timed out", "TimeoutError")) });
+    fetchMock.mockImplementation(async () => new Response(cut));
+    expect((await getUrlhausBlocklist()).size).toBe(0);
+    expect(String(logged.mock.calls[0])).toContain("the download stopped part-way (TimeoutError)");
   });
 });
 
