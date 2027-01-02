@@ -1,5 +1,56 @@
 # Changelog
 
+## [0.43.0](https://github.com/alekslinde/veriguard/compare/app-v0.42.0...app-v0.43.0) (2027-01-02)
+
+
+### Features
+
+* **detector:** catch story scams in new words ([#679](https://github.com/alekslinde/veriguard/pull/679)) ([1cdbb87](https://github.com/alekslinde/veriguard/commit/1cdbb876dad3d0034b592b178c46279e2e6a506d))
+* **detector:** flag fake BancoPosta texts ([#673](https://github.com/alekslinde/veriguard/pull/673)) ([a4968e7](https://github.com/alekslinde/veriguard/commit/a4968e7028c6456311b8906f0c6e2abdac85775e))
+* **email:** fill in the whole report form ([#672](https://github.com/alekslinde/veriguard/pull/672)) ([2116912](https://github.com/alekslinde/veriguard/commit/2116912724d557e60c4a5c51bf73d9a21db6bea4))
+* **email:** make the verdict reply readable ([#671](https://github.com/alekslinde/veriguard/pull/671)) ([7f59ad8](https://github.com/alekslinde/veriguard/commit/7f59ad8032f0ae0c1884783b8d8796c01f7c351d))
+* **detector:** flag fake charity appeals and US WhatsApp handoffs ([#668](https://github.com/alekslinde/veriguard/pull/668)) ([5c4a14b](https://github.com/alekslinde/veriguard/commit/5c4a14b14b9779b8750a1a274a84d7fc4888913d))
+* **detector:** flag jobs you have to pay for ([#667](https://github.com/alekslinde/veriguard/pull/667)) ([d85cb93](https://github.com/alekslinde/veriguard/commit/d85cb932fb231869ebde6ec799a07752e7607b82))
+* **detector:** reword findings in plain words ([#638](https://github.com/alekslinde/veriguard/pull/638)) ([fd5c1e4](https://github.com/alekslinde/veriguard/commit/fd5c1e4d53912c9497a9fa93e227d648be4fe7bd))
+* **ui:** add plain-language verdicts ([#637](https://github.com/alekslinde/veriguard/pull/637)) ([3e4dbbb](https://github.com/alekslinde/veriguard/commit/3e4dbbb8eae9336e7aa20f891aa2fcd93dd586da))
+* **detector:** catch five pressure scripts ([#627](https://github.com/alekslinde/veriguard/pull/627)) ([3699945](https://github.com/alekslinde/veriguard/commit/3699945c2e1be3cd985b90c08750454e493a5f88))
+* **detector:** flag fees paid up front ([#626](https://github.com/alekslinde/veriguard/pull/626)) ([683078c](https://github.com/alekslinde/veriguard/commit/683078c36d6f053395b26cd9af5eecd5a53f95bb))
+* **detector:** warn on easy-money offers ([#625](https://github.com/alekslinde/veriguard/pull/625)) ([4ae82a8](https://github.com/alekslinde/veriguard/commit/4ae82a8a362a07e8086efc56bbe6325dd7bd5488))
+* **detector:** add four coercion scripts ([#623](https://github.com/alekslinde/veriguard/pull/623)) ([ca0f72e](https://github.com/alekslinde/veriguard/commit/ca0f72e2e7724765b7a090bdfd7befe7d9fd8360))
+* **detector:** add sweep gaps that passed FP tests ([#620](https://github.com/alekslinde/veriguard/pull/620)) ([45bef80](https://github.com/alekslinde/veriguard/commit/45bef80c6e9591fe7c10c07604bffb2f991283c2))
+* **detector:** close smaller sweep gaps ([#617](https://github.com/alekslinde/veriguard/pull/617)) ([e7c86a3](https://github.com/alekslinde/veriguard/commit/e7c86a359caa17bc6f404c2337acbc2aed3c82ad))
+
+### Fixes
+
+* **detector:** leave prize news and advice alone ([#680](https://github.com/alekslinde/veriguard/pull/680)) ([ea07e50](https://github.com/alekslinde/veriguard/commit/ea07e50422dfbb59e48a9b5002e44ada17a98a67))
+* **detector:** don't call unlisted numbers made up ([#678](https://github.com/alekslinde/veriguard/pull/678)) ([06c600d](https://github.com/alekslinde/veriguard/commit/06c600d75de4a7ed636a6e3e163e6027283073ce))
+* **detector:** leave everyday messages alone ([#674](https://github.com/alekslinde/veriguard/pull/674)) ([9e7fcd8](https://github.com/alekslinde/veriguard/commit/9e7fcd88419f2cc35fb763c620c1b671d4dfeed0))
+* **email:** show links whole in the reply ([#670](https://github.com/alekslinde/veriguard/pull/670)) ([a5c1d5c](https://github.com/alekslinde/veriguard/commit/a5c1d5ca85ac7bea68dd54f38ba1f41e5d156699))
+* **detector:** allow replies to the same company ([#664](https://github.com/alekslinde/veriguard/pull/664)) ([0401016](https://github.com/alekslinde/veriguard/commit/0401016a0b2b16c38ecac70d5a6e1bc796a39a3c))
+* **detector:** show each header check's points ([#663](https://github.com/alekslinde/veriguard/pull/663)) ([5f2e227](https://github.com/alekslinde/veriguard/commit/5f2e227c38574c94eb3cb3c8e6db04fee33d212f))
+* **detector:** read inner links as browsers do ([#662](https://github.com/alekslinde/veriguard/pull/662)) ([416b407](https://github.com/alekslinde/veriguard/commit/416b407c3101087e2817e681cf9109f6a43474ec))
+* **detector:** read IPFS and IPv6 hosts ([#661](https://github.com/alekslinde/veriguard/pull/661)) ([da31494](https://github.com/alekslinde/veriguard/commit/da31494fba75d5a55fdcfb6e30f6f6a5841709e6))
+* **detector:** read fake-bill amounts as written ([#657](https://github.com/alekslinde/veriguard/pull/657)) ([8469006](https://github.com/alekslinde/veriguard/commit/84690062aed4d886cec21b6d713d4372b726d17b))
+* **detector:** end two false alarms ([#648](https://github.com/alekslinde/veriguard/pull/648)) ([0ea5090](https://github.com/alekslinde/veriguard/commit/0ea50902259595a410270abbbf5ddee82ed65ba6))
+* **detector:** judge demands beside a warning ([#647](https://github.com/alekslinde/veriguard/pull/647)) ([b2ca6b7](https://github.com/alekslinde/veriguard/commit/b2ca6b7acaeec77c78d72658c07da6dd59f69314))
+* **detector:** end two call-prompt false alarms ([#645](https://github.com/alekslinde/veriguard/pull/645)) ([942830e](https://github.com/alekslinde/veriguard/commit/942830ee5f44f9aa53a15fc1a43843da8a640687))
+* **detector:** read fee amounts and account no ([#642](https://github.com/alekslinde/veriguard/pull/642)) ([8b07232](https://github.com/alekslinde/veriguard/commit/8b0723237471818e4333b3112f06a557fcc29323))
+* **email:** score the email inside another ([#635](https://github.com/alekslinde/veriguard/pull/635)) ([25eae76](https://github.com/alekslinde/veriguard/commit/25eae7666b17a2699c20519d3f7dda804dc70db2))
+* **email:** drop a false "nothing matched" line ([#634](https://github.com/alekslinde/veriguard/pull/634)) ([3ea0bac](https://github.com/alekslinde/veriguard/commit/3ea0bacbb4528f97b198c5f56ba5561376c5c9cf))
+* **ui:** keep pages working on iOS 15 ([#633](https://github.com/alekslinde/veriguard/pull/633)) ([8e24705](https://github.com/alekslinde/veriguard/commit/8e24705c8c5f1c8a21c3e1b68a3fff842a1ff711))
+* **detector:** read runs of whitespace once ([#632](https://github.com/alekslinde/veriguard/pull/632)) ([c8a5eb7](https://github.com/alekslinde/veriguard/commit/c8a5eb757e32f0ef58329851a8c2a53320b7e9fe))
+* **email:** tell a reply from a forward ([#631](https://github.com/alekslinde/veriguard/pull/631)) ([4b47f26](https://github.com/alekslinde/veriguard/commit/4b47f26db36b56fd031e57d26da410989ccb8cb3))
+* **api:** redact more ways to write a number ([#630](https://github.com/alekslinde/veriguard/pull/630)) ([94731ad](https://github.com/alekslinde/veriguard/commit/94731ade668288346e3bc3e86662b1ebdc98751a))
+* **detector:** narrow the routine-notice rule ([#629](https://github.com/alekslinde/veriguard/pull/629)) ([45055fb](https://github.com/alekslinde/veriguard/commit/45055fbbb164210311037981da3563df73ebd2b4))
+* **detector:** read links however they're written ([#628](https://github.com/alekslinde/veriguard/pull/628)) ([2f03208](https://github.com/alekslinde/veriguard/commit/2f0320805e15907bc148cb066d237ebb9208ea6c))
+* **detector:** allow everyday payment talk ([#624](https://github.com/alekslinde/veriguard/pull/624)) ([e8ee519](https://github.com/alekslinde/veriguard/commit/e8ee519e48a3dcefb42807584873c71e10d2181b))
+* **detector:** stop flagging genuine account mail ([#621](https://github.com/alekslinde/veriguard/pull/621)) ([a57d8da](https://github.com/alekslinde/veriguard/commit/a57d8dae39d3003c18882a9d52b884c7fa88ae59))
+* **detector:** stop accusing companies' own mail ([#619](https://github.com/alekslinde/veriguard/pull/619)) ([422d2fb](https://github.com/alekslinde/veriguard/commit/422d2fb0790600f37d5fbb936c8e396fee8948e8))
+* **detector:** allow query numbers on notices ([#616](https://github.com/alekslinde/veriguard/pull/616)) ([b737055](https://github.com/alekslinde/veriguard/commit/b737055db55eb961780919f8c4cfe7186dac6c87))
+* **api:** let any origin read the blocklist ([#615](https://github.com/alekslinde/veriguard/pull/615)) ([f11183a](https://github.com/alekslinde/veriguard/commit/f11183a77b42aa0de08aad13475ee793efaaee1f))
+* **api:** close end-to-end audit findings ([#613](https://github.com/alekslinde/veriguard/pull/613)) ([71d2581](https://github.com/alekslinde/veriguard/commit/71d2581cb559de39440c7e6c1e4b8fbfd41d013a))
+* **detector:** stop calling short codes fabricated ([#612](https://github.com/alekslinde/veriguard/pull/612)) ([fd84982](https://github.com/alekslinde/veriguard/commit/fd84982e031b1b69f7b75dc13be07d51d092e620))
+
 ## [0.42.0](https://github.com/alekslinde/veriguard/compare/app-v0.41.0...app-v0.42.0) (2026-12-22)
 
 
