@@ -110,7 +110,38 @@ describe("a slow feed", () => {
     const cut = new ReadableStream({ start: (c) => c.error(new DOMException("timed out", "TimeoutError")) });
     fetchMock.mockImplementation(async () => new Response(cut));
     expect((await getUrlhausBlocklist()).size).toBe(0);
-    expect(String(logged.mock.calls[0])).toContain("the download stopped part-way (TimeoutError)");
+    expect(String(logged.mock.calls[0])).toContain("the download stopped part-way (TimeoutError after 0 KB, 0 hosts)");
+  });
+
+  /** Sends the text, then fails the way a timed-out download does. */
+  const cutAfter = (text: string) => async () => {
+    let sent = false;
+    return new Response(new ReadableStream({
+      pull(c) {
+        if (sent) return c.error(new DOMException("timed out", "TimeoutError"));
+        sent = true;
+        c.enqueue(new TextEncoder().encode(text));
+      },
+    }));
+  };
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => row(`http://evil${i}.example/`)).join("\n");
+
+  it("keeps the whole rows that arrived, and drops the one cut short", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cutRow = row("http://cut.example/").slice(0, -12);
+    fetchMock.mockImplementation(cutAfter(`${rows(100)}\n${cutRow}`));
+    const list = await getUrlhausBlocklist();
+    expect(list.size).toBe(100);
+    expect(list.has("cut.example")).toBe(false);
+    expect(String(warned.mock.calls[0])).toContain("100 hosts");
+    expect(JSON.stringify(warned.mock.calls)).not.toContain(KEY);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("treats a few rows as a failure, so they don't stand in for the list", async () => {
+    fetchMock.mockImplementation(cutAfter(rows(99) + "\n"));
+    expect((await getUrlhausBlocklist()).size).toBe(0);
+    expect(String(logged.mock.calls[0])).toContain("99 hosts");
   });
 });
 

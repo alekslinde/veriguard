@@ -50,6 +50,13 @@ const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
  */
 const DOWNLOAD_TIMEOUT_MS = 50_000;
 
+/**
+ * The fewest hosts worth keeping from a download that stopped early. Below this
+ * it counts as a failure, rather than a handful of hosts standing in for the
+ * list until the next refresh.
+ */
+const MIN_PARTIAL_ENTRIES = 100;
+
 /** How long a caller waits for a download before answering without the list. */
 const CALLER_WAIT_MS = 2_000;
 
@@ -99,6 +106,29 @@ export function parseHostnames(csv: string): Set<string> {
 /** A failure described in our own words, so it is safe to log. */
 class BlocklistError extends Error {}
 
+/**
+ * The feed's text. If the download stops early, the whole rows that arrived and
+ * the name of the error that stopped it: each row stands on its own, so part of
+ * the feed is still a usable list.
+ */
+async function readRows(res: Response): Promise<{ csv: string; stopped?: string }> {
+  if (!res.body) return { csv: "" };
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  const chunks: string[] = [];
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return { csv: chunks.join("") + decoder.decode() };
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+  } catch (err) {
+    const csv = chunks.join("");
+    // The last row may be cut short.
+    return { csv: csv.slice(0, csv.lastIndexOf("\n") + 1), stopped: (err as Error)?.name ?? "unknown error" };
+  }
+}
+
 async function download(): Promise<string[]> {
   const authKey = process.env.URLHAUS_AUTH_KEY?.trim();
   if (!authKey) throw new BlocklistError("URLHAUS_AUTH_KEY is not set");
@@ -112,10 +142,15 @@ async function download(): Promise<string[]> {
   });
   if (!res.ok) throw new BlocklistError(`the feed answered ${res.status}`);
 
-  const csv = await res.text().catch((err: unknown) => {
-    throw new BlocklistError(`the download stopped part-way (${(err as Error)?.name})`);
-  });
+  const { csv, stopped } = await readRows(res);
   const hostnames = parseHostnames(csv);
+  if (stopped) {
+    const got = `${stopped} after ${Math.round(csv.length / 1024)} KB, ${hostnames.size} hosts`;
+    if (hostnames.size < MIN_PARTIAL_ENTRIES) {
+      throw new BlocklistError(`the download stopped part-way (${got})`);
+    }
+    console.warn(`URLhaus blocklist: using the part that arrived (${got})`);
+  }
   // The feed is never empty, so this is an error page or a changed format.
   // Caching it would switch the list off for six hours and look like success.
   if (hostnames.size === 0) throw new BlocklistError("the feed had no usable entries");
