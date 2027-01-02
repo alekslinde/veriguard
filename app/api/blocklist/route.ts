@@ -47,6 +47,9 @@ import { PUBLIC_READ_HEADERS } from "@/lib/cors";
  */
 const EDGE_TTL_SECONDS = Math.floor(BLOCKLIST_TTL_SECONDS / 4);
 
+// Room for the download to finish after the response.
+export const maxDuration = 60;
+
 /** CORS preflight. A plain GET sends none; this answers a client that does. */
 export async function OPTIONS() {
   return new NextResponse(null, {

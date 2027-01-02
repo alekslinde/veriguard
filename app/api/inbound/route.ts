@@ -34,6 +34,9 @@ import { describePartialCheck, trimToLastLine } from "@/lib/partialCheck";
 // email — the only network calls are the trusted abuse.ch blocklist fetch and
 // HEAD requests to allowlisted URL shorteners.
 
+// Room for the blocklist download to finish after the response.
+export const maxDuration = 60;
+
 const MAX_RAW_BYTES = 1_000_000; // 1 MB — defence in depth; Worker also caps.
 
 function secretOk(req: NextRequest): boolean {

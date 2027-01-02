@@ -22,6 +22,9 @@ import { rateLimitedResponse } from "@/lib/readGuard";
 // The URLhaus blocklist fetch below is to a fixed trusted endpoint (abuse.ch),
 // NOT to any user-supplied URL — it does not violate the contract above.
 
+// Room for the blocklist download to finish after the response.
+export const maxDuration = 60;
+
 // Upper bound on the content this route will analyse, in characters. See the
 // rejection below for why it is a rejection and not a truncation.
 const MAX_CONTENT_LENGTH = 100_000;
@@ -107,8 +110,8 @@ export async function POST(req: NextRequest) {
     // default region when neither is available (e.g. local dev).
     const resolvedRegion = resolveRegion(req.headers, region);
 
-    // Fetch the live blocklist in parallel with nothing else — it's cached for
-    // 6 hours so this is effectively free on all but the first request per window.
+    // The live blocklist is cached for 6 hours. With no copy yet this waits two
+    // seconds at most, then the check goes ahead without it and says so.
     const blocklist = await getUrlhausBlocklist();
 
     // Pull each identifier out of the input and assess it on its own. All
