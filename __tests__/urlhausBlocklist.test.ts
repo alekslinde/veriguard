@@ -93,10 +93,11 @@ describe("a slow feed", () => {
     expect(logged).not.toHaveBeenCalled();
   });
 
-  it("gets 50 seconds to download", async () => {
+  it("gets 35 seconds for the export and 15 more for the recent additions", async () => {
     const limit = vi.spyOn(AbortSignal, "timeout");
+    fetchMock.mockImplementation(async () => new Response("gone", { status: 410 }));
     await getUrlhausBlocklist();
-    expect(limit).toHaveBeenCalledWith(50_000);
+    expect(limit.mock.calls).toEqual([[35_000], [15_000]]);
   });
 
   it("leaves room for that in every route that asks for the list", async () => {
@@ -110,7 +111,81 @@ describe("a slow feed", () => {
     const cut = new ReadableStream({ start: (c) => c.error(new DOMException("timed out", "TimeoutError")) });
     fetchMock.mockImplementation(async () => new Response(cut));
     expect((await getUrlhausBlocklist()).size).toBe(0);
-    expect(String(logged.mock.calls[0])).toContain("the download stopped part-way (TimeoutError)");
+    expect(String(logged.mock.calls[0])).toContain("the download stopped part-way (TimeoutError after 0 KB, 0 hosts)");
+  });
+
+  /** Sends the text, then fails the way a timed-out download does. */
+  const cutAfter = (text: string) => async () => {
+    let sent = false;
+    return new Response(new ReadableStream({
+      pull(c) {
+        if (sent) return c.error(new DOMException("timed out", "TimeoutError"));
+        sent = true;
+        c.enqueue(new TextEncoder().encode(text));
+      },
+    }));
+  };
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => row(`http://evil${i}.example/`)).join("\n");
+
+  it("keeps the whole rows that arrived, and drops the one cut short", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cutRow = row("http://cut.example/").slice(0, -12);
+    fetchMock.mockImplementation(cutAfter(`${rows(100)}\n${cutRow}`));
+    const list = await getUrlhausBlocklist();
+    expect(list.size).toBe(100);
+    expect(list.has("cut.example")).toBe(false);
+    expect(String(warned.mock.calls[0])).toContain("100 hosts");
+    expect(JSON.stringify(warned.mock.calls)).not.toContain(KEY);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("treats a few rows as a failure, so they don't stand in for the list", async () => {
+    fetchMock.mockImplementation(cutAfter(rows(99) + "\n"));
+    expect((await getUrlhausBlocklist()).size).toBe(0);
+    expect(String(logged.mock.calls[0])).toContain("99 hosts");
+  });
+});
+
+describe("the recent additions", () => {
+  const recent = (...urls: unknown[]) => Response.json({ query_status: "ok", urls });
+  let warned: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  it("stand in for an export that fails, online hosts only", async () => {
+    fetchMock
+      .mockImplementationOnce(async () => new Response("busy", { status: 503 }))
+      .mockImplementationOnce(async () => recent(
+        { url: "http://Evil.example/a", url_status: "online" },
+        { url: "http://down.example/a", url_status: "offline" },
+        { url: "https://github.com/someone/x.exe", url_status: "online" },
+        { url: "not a url", url_status: "online" },
+        null,
+      ));
+    expect([...(await getUrlhausBlocklist())]).toEqual(["evil.example"]);
+
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe("https://urlhaus-api.abuse.ch/v1/urls/recent/");
+    expect(init).toMatchObject({ cache: "no-store", headers: { "Auth-Key": KEY } });
+    expect(String(warned.mock.calls[0])).toContain("using recent additions, 1 hosts (the feed answered 503)");
+    expect(JSON.stringify(warned.mock.calls)).not.toContain(KEY);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("aren't asked for when the export arrives", async () => {
+    await getUrlhausBlocklist();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["an empty list", async () => recent(), "the feed had no usable entries"],
+    ["a null body", async () => Response.json(null), "the feed had no usable entries"],
+    ["an error page", async () => new Response("<html>"), "the request failed (SyntaxError)"],
+  ])("count as a failure on %s, and the log gives both reasons", async (_label, reply, reason) => {
+    fetchMock.mockImplementationOnce(async () => new Response("busy", { status: 503 })).mockImplementationOnce(reply);
+    expect((await getUrlhausBlocklist()).size).toBe(0);
+    expect(String(logged.mock.calls[0])).toContain(`the feed answered 503; recent additions: ${reason}`);
   });
 });
 
@@ -128,7 +203,7 @@ describe("a feed that does not arrive", () => {
     fetchMock.mockImplementation(reply);
 
     for (let i = 0; i < 5; i++) expect((await getUrlhausBlocklist()).size).toBe(0);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2); // the export, then the recent additions
     expect(logged).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logged.mock.calls)).not.toContain(KEY);
 
