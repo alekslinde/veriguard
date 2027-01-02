@@ -102,7 +102,7 @@ const NO_FEE = /\bno\s+(?:(?!until|unless|before|if|when|without)[a-z]+\s+)?fees
 
 /** Fees people pay every day, and a surcharge for how they pay. These count only when something waits. */
 const EVERYDAY_FEE =
-  /\b(?:booking|parking|entry|court|hire|card)\s+fees?\b(?:[^.!?\n]{0,20}\bif\s+you\s+pay\b)?/gi;
+  /\b(?:booking|parking|entry|court|hire|card|selling|seller|listing|monthly|annual|yearly|membership|subscription)\s+fees?\b(?:[^.!?\n]{0,20}\bif\s+you\s+pay\b)?/gi;
 
 /** Fees that only a held parcel has, so no shop puts them on a receipt. */
 const HELD_PARCEL_FEE = /\b(?:customs|clearance|release|re-?delivery)\s+fees?\b/i;

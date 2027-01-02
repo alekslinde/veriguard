@@ -14,6 +14,7 @@
 
 import { freeMeansAvailable, isEverydayMoneyTalk } from "./everydayMoney";
 import type { RegionPack } from "./regions";
+import { withoutWarnings } from "./signals/warnings";
 
 /**
  * A clause that WARNS against sharing something, rather than asking for it.
@@ -122,6 +123,47 @@ function warnedTerms({ text, matches, hasDestination }: Message): Set<string> {
   );
 }
 
+/**
+ * Advice about a scam names what the scam asks for: "scammers ask you to move money to
+ * a safe account", "we never ask for gift cards". Not a bare "scammers", which a lure
+ * says as well.
+ */
+const DESCRIBES_A_SCAM =
+  /\b(?:scammers?|fraudsters?|criminals) (?:\w+ ){0,2}(?:pretend|pose|say|claim|ask|tell|call|text|use|want|send|offer)\b|\b(?:will|would|we|they|officers?|agents?|banks?) never (?:\w+ ){0,2}(?:ask|call|text|e-?mail|message|demand|request|contact)\b/i;
+
+/** A clause about not paying asks for nothing: "you never pay to claim it". */
+const NOT_PAYING = /\b(?:never|not|don['’]?t|no need to|nothing to) (?:\w+ ){0,2}pay\b/i;
+/** What a prize lure tells the reader to do, or hurries them with. */
+const SOMETHING_TO_DO =
+  /\b(?:claim|redeem|reply|replying|respond|call|ring|text|whatsapp|telegram|message|dm|click|tap|contact|visit|e-?mail|send|pay|transfer|verify|confirm|provide|register|details|fees?|charges?|tax|codes?|buy|purchase|please|need|(?:can|could|will|would) you|urgent|hurry|expires?)\b/i;
+/** And how it says who won: "you have been selected", "you are a winner". */
+const YOU_ARE_THE_WINNER =
+  /\byou(?:['’](?:re|ve)| are| have| were) (?:\w+ ){0,4}(?:winners?|won|selected|chosen)\b|\byour (?:\w+ )?(?:number|name|email|entry|ticket)\b/i;
+/** Or what for: $500 and up. A school raffle's prize is a hamper. */
+const LARGE_SUM = /[$£€]\s?(?:[5-9]\d{2}|\d{1,3},\d{3}|\d{4,})\b|\bmillion\b/i;
+
+/** The words for a win. The reward list also has investment offers, and no news has those. */
+const WIN_WORDS = new Set([
+  "won", "winner", "prize", "congratulations", "reward", "cash", "gift card", "voucher", "lucky",
+  "jackpot", "claim", "unclaimed",
+]);
+
+/**
+ * Whether prize words are only news: "you won the raffle, the hamper is at the front
+ * desk". A prize lure needs the reader to do something, or at least a prize worth
+ * asking about. Something "free" is an offer, unless the message is about not paying.
+ */
+const isPrizeNews = (text: string, words: readonly string[], hasDestination: boolean): boolean =>
+  !hasDestination &&
+  words.every((w) => WIN_WORDS.has(w) || (w === "free" && NOT_PAYING.test(text))) &&
+  !YOU_ARE_THE_WINNER.test(text) &&
+  !LARGE_SUM.test(text) &&
+  !askClauses(text).some((clause) => !NOT_PAYING.test(clause) && SOMETHING_TO_DO.test(clause));
+
+/** "Someone got in, I had to change my password": the writer's own, and no ask. */
+const onlyTheirOwnPassword = (text: string): boolean =>
+  (text.match(/\bpasswords?\b/gi) ?? []).length === (text.match(/\bmy passwords?\b/gi) ?? []).length;
+
 interface Message {
   /** As submitted. */
   text: string;
@@ -152,13 +194,15 @@ export interface RewardsAndAsks {
 }
 
 export function readRewardsAndAsks(message: Message): RewardsAndAsks {
-  const { text, pack, matches, hasDestination, isOwnPasswordNotice } = message;
+  const { pack, matches, hasDestination, isOwnPasswordNotice } = message;
+  const everydayMoney = isEverydayMoneyTalk(message.text, hasDestination);
+  // With a link or a number to go to, a warning may be there to reassure.
+  const text = hasDestination ? message.text : withoutWarnings(message.text, DESCRIBES_A_SCAM);
   const lower = text.toLowerCase();
-  const everydayMoney = isEverydayMoneyTalk(text, hasDestination);
 
   const claimIsNoun = claimIsAlwaysNoun(text);
   const freeIsTime = everydayMoney && freeMeansAvailable(text);
-  const rewards = pack.rewardWords.filter(
+  const mentioned = pack.rewardWords.filter(
     (w) =>
       matches(lower, w) &&
       !(w === "claim" && claimIsNoun) &&
@@ -167,13 +211,19 @@ export function readRewardsAndAsks(message: Message): RewardsAndAsks {
       !(w === "cash" && everydayMoney && !/\bcash\b(?! app\b)/i.test(text)),
   );
 
-  const warned = warnedTerms(message);
+  // One word of news is still shown. It's the count that made it look like a lure.
+  const prizeNews = mentioned.length > 1 && isPrizeNews(text, mentioned, hasDestination);
+  const rewards = prizeNews ? mentioned.slice(0, 1) : mentioned;
+
+  const warned = warnedTerms({ ...message, text });
+  const ownPassword = !hasDestination && onlyTheirOwnPassword(text);
   const passwordIsNews = matches(lower, "password") && isOwnPasswordNotice();
   const requested = pack.requestWords.filter(
     (w) =>
       matches(lower, w) &&
       !warned.has(w) &&
-      !(passwordIsNews && w === "password") &&
+      !((passwordIsNews || ownPassword) && w === "password") &&
+      !(prizeNews && w === "gift card") &&
       // Between friends a gift card is a present, not a payment being demanded.
       !(everydayMoney && w === "gift card" && rewards.every((hit) => hit === "gift card")),
   );

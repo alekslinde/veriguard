@@ -154,15 +154,15 @@ const cases: Array<{
   {
     label: "a gift card beside a prize",
     text: "I'm picking up a gift card and a prize for the team.",
-    sms: { score: 39, rows: [[reward("prize", "gift card"), 24], [request("gift card"), 15]] },
-    email: { score: 27, rows: [[reward("prize", "gift card"), 17], [request("gift card"), 10]] },
+    sms: { score: 12, rows: [[reward("prize"), 12]] },
+    email: { score: 8, rows: [[reward("prize"), 8]] },
     custom: { score: 24, rows: [[listed("prize", "gift card", "gift card"), 24]] },
   },
   {
     label: "a gift card beside a voucher, between friends",
     text: "I'm picking up a gift card and a voucher for the team.",
-    sms: { score: 39, rows: [[reward("gift card", "voucher"), 24], [request("gift card"), 15]] },
-    email: { score: 27, rows: [[reward("gift card", "voucher"), 17], [request("gift card"), 10]] },
+    sms: { score: 12, rows: [[reward("gift card"), 12]] },
+    email: { score: 8, rows: [[reward("gift card"), 8]] },
     custom: { score: 24, rows: [[listed("gift card", "voucher", "gift card"), 24]] },
   },
   {
